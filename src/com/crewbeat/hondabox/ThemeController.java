@@ -43,7 +43,7 @@ public final class ThemeController implements LocationListener {
     public void showLocation(){
         ThemeSettings.Palette p=ThemeSettings.resolve(activity).palette;
         LinearLayout box=new LinearLayout(activity);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(dp(22),dp(8),dp(22),dp(8));
-        TextView explanation=new TextView(activity);explanation.setText(I18n.t(R.string.ui_enter_coordinates_or_obtain_them));explanation.setTextSize(14);explanation.setTextColor(p.text);box.addView(explanation);
+        TextView explanation=new TextView(activity);explanation.setText(I18n.t(R.string.ui_enter_coordinates_or_obtain_them));explanation.setTextSize(14);explanation.setTextColor(p.text);if(activity instanceof SettingsActivity){DuduSettingsUi ui=new DuduSettingsUi(activity);box.addView(ui.heading(I18n.t(R.string.ui_theme_location),explanation.getText().toString()));}else box.addView(explanation);
         EditText lat=new EditText(activity),lon=new EditText(activity);lat.setHint(I18n.t(R.string.ui_latitude_90_90));lon.setHint(I18n.t(R.string.ui_longitude_180_180));
         int type=InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL|InputType.TYPE_NUMBER_FLAG_SIGNED;lat.setInputType(type);lon.setInputType(type);lat.setTextColor(p.text);lon.setTextColor(p.text);lat.setHintTextColor(p.muted);lon.setHintTextColor(p.muted);lat.setBackgroundTintList(android.content.res.ColorStateList.valueOf(p.accent));lon.setBackgroundTintList(android.content.res.ColorStateList.valueOf(p.accent));
         if(ThemeSettings.hasLocation(activity)){lat.setText(String.format(Locale.US,"%.5f",ThemeSettings.latitude(activity)));lon.setText(String.format(Locale.US,"%.5f",ThemeSettings.longitude(activity)));}
@@ -57,7 +57,7 @@ public final class ThemeController implements LocationListener {
                 if(!SolarTimes.valid(a,o))throw new IllegalArgumentException();stopGps();gpsStatus="";ThemeSettings.location(activity,a,o,false);dialog.dismiss();changed.run();
             }catch(RuntimeException e){lat.setError(I18n.t(R.string.ui_enter_numbers_latitude_90_90));}});
             dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v->{dialog.dismiss();requestGps();});
-        });dialog.show();
+        });dialog.show();DuduSettingsUi.styleDialog(activity,dialog);
     }
     private boolean permission(){return activity.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)==PackageManager.PERMISSION_GRANTED||activity.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED;}
     private void requestGps(){ThemeSettings.gps(activity,true);if(!permission())activity.requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION},REQUEST);else startGps();}

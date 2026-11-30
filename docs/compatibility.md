@@ -2,7 +2,7 @@
 
 Compatibility is **car + wiring + physical adapter + selected FYT profile + firmware**, not the brand name alone. A profile label such as XC(BSJ), XBS or LZ(HZ) does not identify the adapter hardware/firmware. Honda Box reads the FYT service; it does not connect directly to Honda CAN or bypass the box.
 
-| Vehicle / FYT selection | Profile | Adapter evidence | Support in 0.8.36 |
+| Vehicle / FYT selection | Profile | Adapter evidence | Support in 0.8.37 |
 | --- | --- | --- | --- |
 | Accord VIII / Acura TSX II / Spirior 2009–2013, XC(BSJ) | **6291908** | Owner-tested BSJ V704, identification `XC-GBJR-0722V704` | Main supported configuration: climate, OEM source/volume, radio/CD/USB/iPod display and menu. Outgoing audio commands remain firmware-dependent. |
 | Second Accord / pre-facelift capture, same XC(BSJ) selection | **6291908** | BSJ-framed data; no identification frame confirming the physical model | AUTO climate and AUX/volume fallbacks checked against capture. Radio/CD/USB/iPod not exercised in that recording. See [second-car evidence](second-car-compatibility.md). |

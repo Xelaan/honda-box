@@ -1,0 +1,41 @@
+{
+  "version": "0.8.37",
+  "date": "2026-11-30",
+  "environment": "Android API 34 emulator, 160 dpi; synthetic data only",
+  "resolutions": [
+    "1280x480",
+    "1280x720"
+  ],
+  "languages": [
+    "en",
+    "ru"
+  ],
+  "themes": [
+    "day",
+    "night"
+  ],
+  "checks": {
+    "android_media_integration": 67,
+    "android_announcement_host": 20,
+    "climate_settings_and_outside_dismiss": 38,
+    "vehicle_menu_close": 69,
+    "settings_ultrawide": 1366,
+    "settings_standard": 1366,
+    "ultrawide_policy": 7,
+    "offline_decoder": 9
+  },
+  "screenshots": {
+    "feature_gallery": 58,
+    "android_shared_overlays": 2,
+    "standard_layout_examples": 3
+  },
+  "physicalDeviceValidated": false,
+  "vehicleCommandsSent": false,
+  "notes": [
+    "Original Honda release certificate retained.",
+    "No test APKs, signing keys, private captures or firmware are included in the release package.",
+    "Android media-session regression reproduced on 0.8.36 is fixed; real cross-UID callbacks and both shared overlays passed.",
+    "Large climate outside taps dismiss the panel and reach the underlying app.",
+    "Vehicle menu close icon has a fully visible 48dp touch target."
+  ]
+}

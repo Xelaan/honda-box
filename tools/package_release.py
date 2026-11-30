@@ -142,9 +142,13 @@ def main():
                                ('docs/second-car-compatibility.md', 'second-car-compatibility.md'),
                                ('docs/releases/v' + APP_VERSION + '.md', 'RELEASE-NOTES.md'),
                                ('LICENSE', 'LICENSE'), ('NOTICE.md', 'NOTICE.md'),
+                               ('third_party/misans/LICENSE.pdf', 'MiSans-LICENSE.pdf'),
+                               ('third_party/misans/README.md', 'MiSans-SOURCE.md'),
                                ('third_party/shizuku/Shizuku-app-LICENSE.txt', 'Shizuku-LICENSE.txt'),
                                ('tools/stock_overlay_adb.py', 'stock_overlay_adb.py')]:
             shutil.copyfile(ROOT / source, stage / target)
+        with (stage / 'NOTICE.md').open('a', encoding='utf-8') as notice:
+            notice.write('\nMiSans font license in this pack: [MiSans-LICENSE.pdf](MiSans-LICENSE.pdf). Provenance: [MiSans-SOURCE.md](MiSans-SOURCE.md).\n')
         (stage / 'INSTALL-ADB.py').write_text(installer([entry[0] for entry in entries]), encoding='utf-8')
         (stage / 'READ-ME-FIRST.txt').write_text(
             'Honda Box ' + APP_VERSION + '\n\n'

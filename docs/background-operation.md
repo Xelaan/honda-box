@@ -4,7 +4,7 @@ Configure the head unit to launch **Honda Box Service** (`com.crewbeat.hondabox`
 
 ## In-app setup guides
 
-Open **Honda Box → Settings → Background operation**. The **FYT setup**, **DUDU setup** and **Check & help** buttons open offline, scrollable instructions in the selected app language and theme. Reading a guide does not start the service or modify platform settings. Settings navigation happens only when its button is tapped.
+Open **Honda Box → Settings → System → Setup guides**. The `?` buttons beside **FYT setup**, **DUDU setup** and **Check & help** open offline, scrollable instructions in the selected app language and theme. Reading a guide does not start the service or modify platform settings. Settings navigation happens only when its button is tapped.
 
 The FYT guide can open the installed `com.syu.settings` launcher; when unavailable it explains the fallback and opens Android Settings. The system-settings button does not claim to deep-link into a DUDU-specific page.
 
@@ -34,7 +34,7 @@ Verify cold boot and a genuine deep-sleep ACC OFF/ON cycle separately on the hea
 
 ## Русский
 
-В **Honda Box → Настройки → Фоновая работа** добавлены кнопки **«Настройка FYT»**, **«Настройка DUDU»** и **«Проверка и помощь»**. Инструкции доступны без интернета, поддерживают русский/английский и обе темы. Они не меняют разрешения или списки автозапуска за пользователя. Кнопка FYT открывает штатное приложение настроек, а при его отсутствии — настройки Android с пояснением.
+В **Honda Box → Настройки → Система → Инструкции по настройке** доступны инструкции **«Настройка FYT»**, **«Настройка DUDU»** и **«Проверка и помощь»**, открываемые кнопкой `?`. Инструкции доступны без интернета, поддерживают русский/английский и обе темы. Они не меняют разрешения или списки автозапуска за пользователя. Кнопка FYT открывает штатное приложение настроек, а при его отсутствии — настройки Android с пояснением.
 
 Руководства различают прошивку DUDU OS и DUDU Launcher поверх штатной FYT. Названия и наличие пунктов зависят от прошивки. В проверке отдельно описаны настоящая перезагрузка Android, глубокий сон, ручная остановка, разрешения оверлеев, нежелательное открытие плеера и короткая запись лога.
 

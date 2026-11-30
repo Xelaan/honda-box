@@ -2,9 +2,11 @@
 
 An Android companion for Honda's original audio and climate system on FYT head units, with profile-specific BSJ/XBS and LZ/HZ support. Native Java, built without Gradle or a cloud service. [Русский](README.ru.md).
 
-Developed and tested on **Honda Accord VIII / Acura TSX II / Spirior 2009–2013**, FYT profile **6291908**, BSJ V704. Version **0.8.36** adds a separate **Civic 2006–2011 LZ(HZ) climate decoder** (LOW 15729093 verified against a capture; HIGH 15794629 shares the handler but needs a car check). The separately captured XBS profile9175479 remains partial, including the Acura capture. See the [supported cars / CAN boxes and evidence matrix](docs/compatibility.md). Requires **Android 7.0 / API 24+**. The main package is `com.crewbeat.hondabox`.
+**Latest release: [v0.8.37](docs/releases/v0.8.37.md)** — DUDU-style settings, reliable Android track/volume overlays, and tap-outside dismissal for the large climate panel.
 
-At the bottom of Settings, **Process as Honda Accord** optionally applies the profile 6291908 processing/workarounds to other selected CAN profiles, except the dedicated Civic LOW/HIGH profiles. It is off by default; native 6291908 handling is always enabled. This covers fan-based climate power, inferred DUAL, BSJ source/media decoding, USB/iPod detection, menu/preset caches and player commands. The configured CAN profile stays unchanged, and received caches remain isolated by actual profile. Changing the setting reconnects read-only FYT subscriptions. Compatibility with another adapter still needs checking on the car.
+Developed and tested on **Honda Accord VIII / Acura TSX II / Spirior 2009–2013**, FYT profile **6291908**, BSJ V704. Civic 2006–2011 LZ(HZ) has a separate climate decoder: LOW 15729093 is capture-verified; HIGH 15794629 shares the handler and still needs a vehicle check. XBS profile 9175479 remains partial. See the [supported cars / CAN boxes and evidence matrix](docs/compatibility.md). Requires **Android 7.0 / API 24+**. The main package is `com.crewbeat.hondabox`.
+
+Settings → Vehicle → CANBUS compatibility → **Process as Honda Accord** optionally applies the profile 6291908 processing/workarounds to other selected CAN profiles, except the dedicated Civic LOW/HIGH profiles. It is off by default; native 6291908 handling is always enabled. This covers fan-based climate power, inferred DUAL, BSJ source/media decoding, USB/iPod detection, menu/preset caches and player commands. The configured CAN profile stays unchanged, and received caches remain isolated by actual profile. Changing the setting reconnects read-only FYT subscriptions. Compatibility with another adapter still needs checking on the car.
 
 ## Features
 
@@ -64,7 +66,7 @@ One player adapts its artwork and content to the detected device. USB displays t
 
 ### Full climate panel
 
-A full-width bottom popup appears on climate changes. It displays both temperatures, airflow direction, fan level, power, AUTO, A/C and DUAL, with day/night cabin artwork. Its settings icon opens Honda Box settings. Unsupported recirculation and rear-defrost states are omitted.
+A full-width bottom popup appears on climate changes. It displays both temperatures, airflow direction, fan level, power, AUTO, A/C and DUAL, with day/night cabin artwork. Tap the panel or outside it to dismiss it; outside taps still reach the underlying app. Its settings icon opens Honda Box settings. Unsupported recirculation and rear-defrost states are omitted.
 
 **Full climate popup**
 
@@ -90,9 +92,15 @@ An independently enabled strip stays centered at the bottom while the climate is
 
 ### Android music on AUX
 
-Settings → Players → **Android track in overlays** is an independent switch, enabled by default. Grant **notification access** using the button beside it: Android requires this access to read other apps' MediaSessions. Honda Box reads media metadata, not notification text, and does not persist it.
+Settings → Audio & media → Track announcements → **Android track in overlays** is an independent switch, enabled by default. Grant **notification access** using the button beside it: Android requires this access to read other apps' MediaSessions. Honda Box reads media metadata, not notification text, and does not keep a listening history. A diagnostic export requested by the user can include the current overlay text.
 
 When AUX is active or the OEM source is unknown, the volume overlay shows the Android track and artist; the track overlay announces new playback and opens that Android player when tapped. Known OEM radio/CD/USB/iPod sources keep their own data. Players must publish a MediaSession; missing metadata is not invented. This does not replace the OEM volume measurement or enable Android playback controls. Pause/resume around AUX has separate settings.
+
+**Android tracks in the shared Honda overlays**
+
+| Light theme | Dark theme |
+| --- | --- |
+| ![Android track and volume overlays — light](docs/images/features/android-overlays-day.png) | ![Android track and volume overlays — dark](docs/images/features/android-overlays-night.png) |
 
 ### Civic climate and Car Info
 
@@ -100,7 +108,7 @@ Civic LOW/HIGH have their own temperature scaling and power inference. If only o
 
 ### Volume overlay
 
-A translucent top indicator shows OEM volume on a 0–40 scale, the current source and its current displayed title/frequency. It appears on volume changes and can optionally remain visible.
+A translucent top indicator shows OEM volume on a 0–40 scale, the current source and its current displayed title/frequency. It appears briefly on volume changes and hides automatically. The old Keep visible option has been removed; an existing pinned preference is cleared on app startup.
 
 **OEM volume / current title**
 
@@ -128,7 +136,7 @@ Top cards announce detected track/station changes while a player is not foregrou
 
 A source overlay appears on changes and service start/wake. Verified OEM audio power status is shown as a separate OFF chip on the selector; the source overlay can remain visible while audio is off. AUX can be renamed in settings, for example to Android.
 
-Settings → Players also controls Android playback around AUX. Pausing when leaving AUX defaults to on. Returning offers Always play, Resume if auto-paused (default), or Do nothing. This uses [Android media buttons](https://developer.android.com/reference/android/media/AudioManager#dispatchMediaKeyEvent(android.view.KeyEvent)); the Android player must support them. The default does not resume music that was already paused.
+Settings → Audio & media → AUX playback controls Android playback around AUX. Pausing when leaving AUX defaults to on. Returning offers Always play, Resume if auto-paused (default), or Do nothing. This uses [Android media buttons](https://developer.android.com/reference/android/media/AudioManager#dispatchMediaKeyEvent(android.view.KeyEvent)); the Android player must support them. The default does not resume music that was already paused.
 
 **Selector / audio OFF**
 
@@ -160,7 +168,11 @@ A centered menu combines the received OEM item with a source-specific reconstruc
 
 ### Appearance and independent panel settings
 
-Day, night, Android system or automatic sunrise/sunset theme; accent presets/custom color; English, Russian or system language. Large and compact climate panels have separate switches, behavior notes and preview buttons. Other settings cover overlays, headless boot/wake reconnection and optional stock-overlay suppression through Shizuku.
+The DUDU-style settings sidebar groups Display & theme, Climate, Audio & media, Vehicle, System and About. Overview cards show current values; focused dialogs contain their related controls. Detailed explanations open through `?`. See [settings design and behavior](docs/settings-design.md).
+
+MiSans typography, matching light/dark surfaces, state badges, and explicit modal backdrops. Language and accent selectors use choice lists with a checkmark; custom AUX names use a filled text field. Help opens through `?`, while ordinary settings windows close with Back or a backdrop tap.
+
+Ultrawide screens keep section artwork in a fixed area on the right. Standard screens place a larger illustration at the right of the header. Large and compact climate settings are independent. **About → Supported hardware** explains verified, capture-based, partial and unverified car/adapter combinations. **System** groups permissions, boot/wake recovery, setup guides and optional stock-overlay suppression through Shizuku.
 
 **Language / appearance settings**
 
@@ -173,6 +185,16 @@ Day, night, Android system or automatic sunrise/sunset theme; accent presets/cus
 | Light theme | Dark theme |
 | --- | --- |
 | ![Independent climate settings — light](docs/images/features/climate-settings-day.png) | ![Independent climate settings — dark](docs/images/features/climate-settings-night.png) |
+
+**Choice lists and hardware information**
+
+| Language selection | Supported hardware |
+| --- | --- |
+| ![Language choice list](docs/images/features/language-settings-day.png) | ![Supported hardware](docs/images/features/supported-hardware-day.png) |
+
+**Standard-screen header artwork**
+
+![Settings on a standard screen](docs/images/features/settings-standard-day.png)
 
 ### Diagnostics
 
@@ -264,7 +286,7 @@ tools/              Log decoder and stock-overlay ADB helper
 docs/               Architecture, testing and publishing notes
 ```
 
-See [architecture](docs/architecture.md), [publishing](docs/publishing.md), and [contributing](CONTRIBUTING.md). The first public release is **0.8.30**, with the `com.crewbeat.hondabox` identifiers and the current UI. See [installation](docs/install.en.md) and [release notes](docs/releases/v0.8.30.md).
+See [architecture](docs/architecture.md), [publishing](docs/publishing.md), and [contributing](CONTRIBUTING.md). The first public release is **0.8.30**, with the `com.crewbeat.hondabox` identifiers and the current UI. See [installation](docs/install.en.md) and [latest release notes](docs/releases/v0.8.37.md).
 
 ## License
 

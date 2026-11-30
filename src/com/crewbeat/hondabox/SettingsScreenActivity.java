@@ -17,7 +17,7 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 
-/** Shared styling and lifecycle for the settings and diagnostic screens. */
+/** Diagnostic screen; user preferences live in SettingsActivity. */
 public abstract class SettingsScreenActivity extends Activity {
     protected abstract boolean debugScreen();
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -27,43 +27,27 @@ public abstract class SettingsScreenActivity extends Activity {
     private final java.util.ArrayList<Button> commandButtons = new java.util.ArrayList<>();
     private Button connect, stop;
     private Spinner audioTransport,audioRoute,audioHold;
-    private TextView overlayInfo, rawInfo, permissionInfo; private CheckBox overlayEnabled, overlayPinned, sourceOverlayEnabled, climateOverlayEnabled;private TextView climateOverlayInfo,carMenuOverlayInfo;
-    private BackgroundSetupGuide setupGuide;
-    private JsonExport jsonExport; private StockOverlaySettings stockOverlays;
+    private TextView rawInfo;
+    private JsonExport jsonExport;
     private final Runnable refresh = new Runnable() { @Override public void run() { render(); ui.postDelayed(this, 500); } };
 
     @Override public void onCreate(Bundle b) {
-        super.onCreate(b);ProbeState.INSTANCE.auxName(SourceSettings.auxName(this)); stockOverlays=new StockOverlaySettings(this); jsonExport=new JsonExport(this);themes=new ThemeController(this,()->{buildUi();render();}); buildUi();
+        super.onCreate(b);ProbeState.INSTANCE.auxName(SourceSettings.auxName(this)); jsonExport=new JsonExport(this);themes=new ThemeController(this,()->{buildUi();render();}); buildUi();
     }
     private void buildUi() {
-        if(setupGuide!=null){setupGuide.close();setupGuide=null;}
         languageRevision=I18n.revision(); int previousScroll=scroll==null?0:scroll.getScrollY(); boolean expanded=fields!=null&&fields.getVisibility()==View.VISIBLE;
         commandButtons.clear(); palette=ThemeSettings.resolve(this).palette; BG=palette.bg;CARD=palette.card;TEXT=palette.text;MUTED=palette.muted;ACCENT=palette.accent;
         getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);
-        getWindow().getDecorView().setSystemUiVisibility(palette.night?0:View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        getWindow().getDecorView().setSystemUiVisibility(AppWindowStyle.flags(palette.night));
         scroll = new ScrollView(this); scroll.setBackgroundColor(BG); scroll.setFillViewport(true);
         LinearLayout root = column(); root.setPadding(dp(28),dp(22),dp(28),dp(24)); scroll.addView(root); setContentView(scroll);
         LinearLayout header = row(); header.setGravity(Gravity.CENTER_VERTICAL);
 
         LinearLayout title = column(); title.addView(label(debugScreen()?"HONDA  /  DEBUG":"HONDA  /  SETTINGS", 11, ACCENT));
         title.addView(label(I18n.t(debugScreen()?R.string.debug_title:R.string.ui_settings), 27, TEXT)); header.addView(title, new LinearLayout.LayoutParams(0,-2,1));
-        TextView version = label("BOX  0.8.36", 12, MUTED); header.addView(version);header.addView(spaceX(16));Button back=button(I18n.t(R.string.ui_back),false);back.setTag("settings-back");back.setOnClickListener(v->finish());header.addView(back,new LinearLayout.LayoutParams(-2,dp(48)));root.addView(header);
+        TextView version = label("BOX  0.8.37", 12, MUTED); header.addView(version);header.addView(spaceX(16));Button back=button(I18n.t(R.string.ui_back),false);back.setTag("settings-back");back.setOnClickListener(v->finish());header.addView(back,new LinearLayout.LayoutParams(-2,dp(48)));root.addView(header);
         root.addView(space(18));
-        if(!debugScreen()){
-            LinearLayout permissions=card();permissions.addView(label(I18n.t(R.string.settings_overlay_permission_title),14,ACCENT));
-            permissionInfo=label("",12,MUTED);permissions.addView(space(8));permissions.addView(permissionInfo);
-        Button permission=button(I18n.t(R.string.ui_allow_display_over_other_apps),false);
-        permission.setOnClickListener(v->{ try { startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+getPackageName()))); }
-            catch(ActivityNotFoundException e) { Toast.makeText(this,I18n.t(R.string.ui_open_android_settings_apps_fyt),Toast.LENGTH_LONG).show(); } });
-            permissions.addView(permission);permissions.addView(space(8));
-            permissions.addView(label(I18n.t(R.string.settings_overlay_permission_notes),12,MUTED));
-            LinearLayout general=card();general.addView(label(I18n.t(R.string.settings_general),14,ACCENT));general.addView(space(10));
-            general.addView(I18n.controls(this,()->{buildUi();render();}));general.addView(space(16));
-            general.addView(label(I18n.t(R.string.settings_appearance),12,MUTED));general.addView(space(6));general.addView(themes.controls());
-            root.addView(general);root.addView(space(16));
-            root.addView(permissions);root.addView(space(16));
-            LinearLayout background=card();background.addView(BackgroundSettings.controls(this));background.addView(space(12));setupGuide=new BackgroundSetupGuide(this);background.addView(setupGuide.controls());root.addView(background);root.addView(space(16));
-        }
+
         if(debugScreen()){
         root.addView(label(I18n.t(R.string.debug_help),12,MUTED));root.addView(space(10));
         LinearLayout experiments=card();experiments.addView(label(I18n.t(R.string.debug_overlay_experiments),14,ACCENT));
@@ -89,88 +73,7 @@ public abstract class SettingsScreenActivity extends Activity {
         banner.addView(label(I18n.t(R.string.unknown_overlay_help),11,MUTED));
         root.addView(banner); root.addView(space(14));
         }
-        if(!debugScreen()){
-        LinearLayout overlayCard=card(); overlayCard.addView(label(I18n.t(R.string.settings_audio_overlays),14,ACCENT));
-        overlayCard.addView(space(10));overlayCard.addView(label(I18n.t(R.string.ui_volume),12,MUTED));
-        overlayEnabled=new CheckBox(this); overlayEnabled.setText(I18n.t(R.string.ui_show_on_volume_changes)); overlayEnabled.setTextColor(TEXT);
-        overlayEnabled.setChecked(VolumeOverlay.enabled(this)); overlayCard.addView(overlayEnabled);
-        overlayPinned=new CheckBox(this); overlayPinned.setText(I18n.t(R.string.settings_volume_pinned)); overlayPinned.setTextColor(TEXT);
-        overlayPinned.setChecked(VolumeOverlay.pinned(this)); overlayCard.addView(overlayPinned);
-        overlayCard.addView(space(14));overlayCard.addView(label(I18n.t(R.string.settings_track),12,MUTED));
-        CheckBox trackPopup=new CheckBox(this);trackPopup.setText(I18n.t(R.string.track_popup));trackPopup.setTextColor(TEXT);trackPopup.setChecked(TrackOverlay.enabled(this));trackPopup.setOnCheckedChangeListener((v,on)->TrackOverlay.enabled(this,on));overlayCard.addView(trackPopup);
-        Button trackDemo=button(I18n.t(R.string.track_demo_button),false);trackDemo.setOnClickListener(v->{
-            if(!Settings.canDrawOverlays(this)){Toast.makeText(this,I18n.t(R.string.ui_overlay_permission_not_granted),Toast.LENGTH_LONG).show();return;}
-            if(!ProbeState.INSTANCE.overlaySnapshot().running){Toast.makeText(this,I18n.t(R.string.ui_connect_first),Toast.LENGTH_SHORT).show();return;}
-            startService(new Intent(this,ProbeService.class).setAction(ProbeService.OVERLAY).putExtra("trackDemo",true));
-        });overlayCard.addView(trackDemo);
-        overlayCard.addView(space(14));overlayCard.addView(label(I18n.t(R.string.ui_audio_source),12,MUTED));
-        sourceOverlayEnabled=new CheckBox(this);sourceOverlayEnabled.setText(I18n.t(R.string.ui_show_source_on_change_3));sourceOverlayEnabled.setTextColor(TEXT);sourceOverlayEnabled.setChecked(SourceOverlay.enabled(this));overlayCard.addView(sourceOverlayEnabled);
-        overlayCard.addView(label(I18n.t(R.string.source_popup_notes),12,MUTED));
-        CheckBox sourceKeepOff=new CheckBox(this);sourceKeepOff.setText(I18n.t(R.string.source_keep_off));sourceKeepOff.setTextColor(TEXT);sourceKeepOff.setChecked(SourceOverlay.keepVisibleWhenOff(this));sourceKeepOff.setEnabled(sourceOverlayEnabled.isChecked());overlayCard.addView(sourceKeepOff);
-        sourceKeepOff.setOnCheckedChangeListener((toggle,checked)->{SourceOverlay.keepVisibleWhenOff(this,checked);overlayAction(false);});
-        overlayCard.addView(label(I18n.t(R.string.source_keep_off_notes),12,MUTED));
-        sourceOverlayEnabled.setOnCheckedChangeListener((toggle,checked)->{SourceOverlay.enabled(this,checked);sourceKeepOff.setEnabled(checked);overlayAction(false);});
-        overlayEnabled.setOnCheckedChangeListener((toggle,checked)->{ VolumeOverlay.options(this,checked,overlayPinned.isChecked()); overlayAction(false); });
-        overlayPinned.setOnCheckedChangeListener((toggle,checked)->{ VolumeOverlay.options(this,overlayEnabled.isChecked(),checked); overlayAction(false); });
-        Button demo=button(I18n.t(R.string.settings_volume_demo),false); demo.setOnClickListener(v->overlayAction(true));
-        overlayCard.addView(demo,5);overlayCard.addView(space(14));
 
-        overlayInfo=label("",12,MUTED);overlayCard.addView(space(8));overlayCard.addView(overlayInfo);
-        overlayCard.addView(space(5));overlayCard.addView(label(I18n.t(R.string.ui_after_granting_permission_enable_the),11,MUTED));
-
-        LinearLayout climateWindowCard=card();climateWindowCard.addView(label(I18n.t(R.string.settings_large_climate),14,ACCENT));
-        climateOverlayEnabled=new CheckBox(this);climateOverlayEnabled.setText(I18n.t(R.string.ui_show_climate_on_value_changes));climateOverlayEnabled.setTextColor(TEXT);climateOverlayEnabled.setChecked(ClimateOverlay.enabled(this));climateWindowCard.addView(climateOverlayEnabled);
-        climateOverlayEnabled.setOnCheckedChangeListener((toggle,checked)->{ClimateOverlay.enabled(this,checked);overlayAction(false);});
-        climateWindowCard.addView(label(I18n.t(R.string.settings_popup_climate_notes),12,MUTED));
-        Button climateDemo=button(I18n.t(R.string.settings_large_climate_demo),false);climateDemo.setOnClickListener(v->{
-            if(!ProbeState.INSTANCE.snapshot().running){Toast.makeText(this,I18n.t(R.string.ui_connect_first),Toast.LENGTH_SHORT).show();return;}
-            try{startService(new Intent(this,ProbeService.class).setAction(ProbeService.OVERLAY).putExtra("climateDemo",true));}catch(RuntimeException e){Toast.makeText(this,e.getMessage(),Toast.LENGTH_LONG).show();}
-        });climateWindowCard.addView(climateDemo);climateWindowCard.addView(space(8));climateOverlayInfo=label("",12,MUTED);climateWindowCard.addView(climateOverlayInfo);
-        LinearLayout compactClimateCard=card();compactClimateCard.addView(label(I18n.t(R.string.settings_compact_climate),14,ACCENT));
-        CheckBox stripEnabled=new CheckBox(this);stripEnabled.setText(I18n.t(R.string.climate_strip_toggle));stripEnabled.setTextColor(TEXT);stripEnabled.setChecked(ClimateStripOverlay.enabled(this));compactClimateCard.addView(stripEnabled);
-        compactClimateCard.addView(label(I18n.t(R.string.settings_compact_climate_notes),12,MUTED));
-        CheckBox stripAutoHide=new CheckBox(this);stripAutoHide.setText(I18n.t(R.string.climate_strip_always_hide));stripAutoHide.setTextColor(TEXT);stripAutoHide.setChecked(ClimateStripOverlay.alwaysAutoHide(this));stripAutoHide.setEnabled(stripEnabled.isChecked());compactClimateCard.addView(stripAutoHide);stripAutoHide.setOnCheckedChangeListener((v,on)->{ClimateStripOverlay.alwaysAutoHide(this,on);overlayAction(false);});compactClimateCard.addView(label(I18n.t(R.string.climate_strip_always_hide_notes),12,MUTED));
-        CheckBox stripButton=new CheckBox(this);stripButton.setText(I18n.t(R.string.climate_strip_button));stripButton.setTextColor(TEXT);stripButton.setChecked(ClimateStripOverlay.expandButton(this));stripButton.setEnabled(stripEnabled.isChecked());compactClimateCard.addView(stripButton);compactClimateCard.addView(label(I18n.t(R.string.climate_strip_button_notes),12,MUTED));
-        CheckBox stripButtonHide=new CheckBox(this);stripButtonHide.setText(I18n.t(R.string.climate_strip_button_hide));stripButtonHide.setTextColor(TEXT);stripButtonHide.setChecked(ClimateStripOverlay.buttonAutoHide(this));stripButtonHide.setEnabled(stripEnabled.isChecked()&&stripButton.isChecked());compactClimateCard.addView(stripButtonHide);stripButtonHide.setOnCheckedChangeListener((v,on)->{ClimateStripOverlay.buttonAutoHide(this,on);overlayAction(false);});stripButton.setOnCheckedChangeListener((v,on)->{ClimateStripOverlay.expandButton(this,on);stripButtonHide.setEnabled(stripEnabled.isChecked()&&on);overlayAction(false);});compactClimateCard.addView(label(I18n.t(R.string.climate_strip_button_hide_notes),12,MUTED));
-        stripEnabled.setOnCheckedChangeListener((v,on)->{ClimateStripOverlay.enabled(this,on);stripAutoHide.setEnabled(on);stripButton.setEnabled(on);stripButtonHide.setEnabled(on&&stripButton.isChecked());overlayAction(false);});
-        Button stripDemo=button(I18n.t(R.string.settings_strip_demo),false);stripDemo.setOnClickListener(v->{
-            if(!Settings.canDrawOverlays(this)){Toast.makeText(this,I18n.t(R.string.ui_overlay_permission_not_granted),Toast.LENGTH_LONG).show();return;}
-            if(!ProbeState.INSTANCE.overlaySnapshot().running){Toast.makeText(this,I18n.t(R.string.ui_connect_first),Toast.LENGTH_SHORT).show();return;}
-            startService(new Intent(this,ProbeService.class).setAction(ProbeService.OVERLAY).putExtra("climateStripDemo",true));
-        });compactClimateCard.addView(stripDemo);
-        compactClimateCard.addView(space(5));compactClimateCard.addView(label(I18n.t(R.string.settings_climate_preview_notes),12,MUTED));
-        LinearLayout menuCard=card();menuCard.addView(label(I18n.t(R.string.settings_car_menu),14,ACCENT));
-        CheckBox carMenuEnabled=new CheckBox(this);carMenuEnabled.setText(I18n.t(R.string.ui_show_the_vehicle_menu));carMenuEnabled.setTextColor(TEXT);carMenuEnabled.setChecked(CarMenuOverlay.enabled(this));menuCard.addView(carMenuEnabled);
-        carMenuEnabled.setOnCheckedChangeListener((toggle,checked)->{CarMenuOverlay.enabled(this,checked);overlayAction(false);});
-        Button menuDemo=button(I18n.t(R.string.ui_menu_test_15_seconds),false);menuDemo.setOnClickListener(v->{
-            if(!ProbeState.INSTANCE.snapshot().running){Toast.makeText(this,I18n.t(R.string.ui_connect_first),Toast.LENGTH_SHORT).show();return;}
-            try{startService(new Intent(this,ProbeService.class).setAction(ProbeService.OVERLAY).putExtra("carMenuDemo",true));}catch(RuntimeException e){Toast.makeText(this,e.getMessage(),Toast.LENGTH_LONG).show();}
-        });menuCard.addView(menuDemo);carMenuOverlayInfo=label("",12,MUTED);menuCard.addView(space(8));menuCard.addView(carMenuOverlayInfo);
-        menuCard.addView(space(5));menuCard.addView(label(I18n.t(R.string.ui_three_lines_from_the_vehicle),11,MUTED));
-        LinearLayout cdCard=card();cdCard.addView(label(I18n.t(R.string.settings_players),14,ACCENT));
-        CheckBox cdEnabled=new CheckBox(this);cdEnabled.setText(I18n.t(R.string.ui_open_player_on_source_change));cdEnabled.setTextColor(TEXT);cdEnabled.setChecked(AudioSourceController.enabled(this));cdCard.addView(cdEnabled);
-        cdEnabled.setOnCheckedChangeListener((toggle,checked)->{AudioSourceController.enabled(this,checked);overlayAction(false);});
-        CheckBox hideAux=new CheckBox(this);hideAux.setText(I18n.t(R.string.hide_player_on_aux));hideAux.setTextColor(TEXT);hideAux.setChecked(SourceSettings.hideOnAux(this));cdCard.addView(hideAux);
-        hideAux.setOnCheckedChangeListener((toggle,checked)->{SourceSettings.hideOnAux(this,checked);overlayAction(false);});
-        cdCard.addView(space(12));cdCard.addView(AuxPlaybackSettings.controls(this));
-        cdCard.addView(space(12));cdCard.addView(AndroidMediaSettings.controls(this));
-        cdCard.addView(space(12));cdCard.addView(label(I18n.t(R.string.aux_name_title),13,TEXT));
-        LinearLayout auxNameRow=row();auxNameRow.setGravity(Gravity.CENTER_VERTICAL);EditText auxName=new EditText(this);auxName.setSingleLine(true);auxName.setTextColor(TEXT);auxName.setHintTextColor(MUTED);auxName.setHint("AUX");auxName.setText(SourceSettings.auxName(this).equals("AUX")||SourceSettings.auxName(this).equals("Android")||SourceSettings.auxName(this).equals("Head Unit")?SourceSettings.auxCustomName(this):SourceSettings.auxName(this));auxName.setTextSize(14);auxName.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(32)});auxName.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_CAP_WORDS);auxName.setContentDescription(I18n.t(R.string.aux_name_title));
-        auxNameRow.addView(auxName,new LinearLayout.LayoutParams(dp(260),dp(48)));auxNameRow.addView(spaceX(10));Button saveAuxName=button(I18n.t(R.string.ui_save),false);auxNameRow.addView(saveAuxName);
-        saveAuxName.setOnClickListener(v->{SourceSettings.auxName(this,auxName.getText().toString());auxName.setText(SourceSettings.auxName(this));auxName.clearFocus();android.view.inputmethod.InputMethodManager keyboard=(android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE);if(keyboard!=null)keyboard.hideSoftInputFromWindow(auxName.getWindowToken(),0);Toast.makeText(this,I18n.t(R.string.aux_name_saved),Toast.LENGTH_SHORT).show();render();});String[] auxNames={"AUX","Android","Head Unit",I18n.t(R.string.aux_name_custom)};RadioGroup auxChoices=new RadioGroup(this);auxChoices.setOrientation(LinearLayout.HORIZONTAL);RadioButton[] auxOptions=new RadioButton[4];String currentAuxName=SourceSettings.auxName(this);int selectedAux=3;
-        for(int i=0;i<auxNames.length;i++){RadioButton option=new RadioButton(this);option.setId(View.generateViewId());option.setText(auxNames[i]);option.setTextColor(TEXT);option.setButtonTintList(android.content.res.ColorStateList.valueOf(ACCENT));RadioGroup.LayoutParams optionSize=new RadioGroup.LayoutParams(-2,dp(48));optionSize.rightMargin=dp(12);auxChoices.addView(option,optionSize);auxOptions[i]=option;if(i<3&&currentAuxName.equals(auxNames[i]))selectedAux=i;}
-        auxChoices.check(auxOptions[selectedAux].getId());auxNameRow.setVisibility(selectedAux==3?View.VISIBLE:View.GONE);cdCard.addView(auxChoices);
-        auxChoices.setOnCheckedChangeListener((group,id)->{for(int i=0;i<auxOptions.length;i++)if(auxOptions[i].getId()==id){boolean custom=i==3;auxNameRow.setVisibility(custom?View.VISIBLE:View.GONE);if(!custom){SourceSettings.auxName(this,auxNames[i]);auxName.clearFocus();android.view.inputmethod.InputMethodManager keyboard=(android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE);if(keyboard!=null)keyboard.hideSoftInputFromWindow(auxName.getWindowToken(),0);render();}break;}});
-        cdCard.addView(auxNameRow);cdCard.addView(label(I18n.t(R.string.aux_name_notes),12,MUTED));
-        root.addView(label(I18n.t(R.string.settings_climate),16,ACCENT));root.addView(space(6));root.addView(label(I18n.t(R.string.settings_climate_choices_help),12,MUTED));root.addView(space(12));
-        root.addView(climateWindowCard);root.addView(space(16));root.addView(compactClimateCard);root.addView(space(16));
-        root.addView(cdCard);root.addView(space(16));
-        root.addView(overlayCard);root.addView(space(16));
-        root.addView(menuCard);root.addView(space(16));
-        root.addView(stockOverlays.controls());root.addView(space(16));
-        LinearLayout compatibility=card();compatibility.addView(AccordCompatibility.controls(this));root.addView(compatibility);root.addView(space(16));
-        Button debug=button(I18n.t(R.string.debug_open),false);debug.setOnClickListener(v->startActivity(new Intent(this,DebugActivity.class)));root.addView(debug);
-        }
         if(debugScreen()){
         LinearLayout playerCard=card();playerCard.addView(label(I18n.t(R.string.ui_vehicle_audio_players),11,ACCENT));
         playerCard.addView(label(I18n.t(R.string.ui_install_the_four_radio_cd),12,MUTED));LinearLayout players=row();for(AudioMode m:AudioMode.values()){Button player=button(m.title,false);player.setOnClickListener(v->startActivity(AudioPlayerActivity.intent(this,m,false)));players.addView(player);players.addView(spaceX(8));}playerCard.addView(space(8));playerCard.addView(players);root.addView(playerCard);root.addView(space(14));
@@ -282,13 +185,7 @@ public abstract class SettingsScreenActivity extends Activity {
     private void render() {
         if(languageRevision!=I18n.revision()||palette!=ThemeSettings.resolve(this).palette)buildUi(); themes.update();
         ProbeState.Snapshot s=ProbeState.INSTANCE.snapshot();
-        if(!debugScreen()){
-        boolean allowed=Settings.canDrawOverlays(this);
-        permissionInfo.setText(I18n.t(allowed?R.string.ui_permission_granted:R.string.ui_permission_not_granted));permissionInfo.setTextColor(allowed?ACCENT:palette.warning);
-        climateOverlayInfo.setText(I18n.stored(s.climateOverlayStatus));carMenuOverlayInfo.setText(I18n.stored(s.carMenuOverlayStatus));
-        overlayInfo.setText(I18n.stored(s.overlayStatus)+I18n.t(R.string.ui_nsource)+I18n.stored(s.sourceOverlayStatus));
-            return;
-        }
+
         rawInfo.setText((ProbeState.INSTANCE.recording()?"":I18n.t(R.string.diagnostics_record_off)+"\n")+"BSJ raw [1019]: "+s.rawCount+I18n.t(R.string.ui_chunks_evicted)+s.rawDropped+I18n.t(R.string.ui_these_are_can_adapter_protocol));
         status.setText(I18n.stored(s.status)); status.setTextColor(s.connected && s.count>0 ? ACCENT : palette.warning);
         detail.setText(I18n.stored(s.detail)); connect.setEnabled(!s.running); connect.setAlpha(s.running ? .45f : 1f); stop.setEnabled(s.running); stop.setAlpha(s.running?1f:.45f);
@@ -387,11 +284,11 @@ public abstract class SettingsScreenActivity extends Activity {
     private String value(ProbeState.Snapshot s,int code) { Integer n=s.number(code); return !s.connected||n==null?"—":String.valueOf(n); }
     private void markSource() {
         String[] labels = {"FM1", "FM2", "AM1", "AM2", "CD", "AUX", "USB", "iPod", I18n.t(R.string.ui_audio_off)};
-        new AlertDialog.Builder(this).setTitle(I18n.t(R.string.ui_which_source_is_selected_using))
+        AppWindowStyle.show(new AlertDialog.Builder(this).setTitle(I18n.t(R.string.ui_which_source_is_selected_using))
             .setItems(labels, (dialog, which) -> {
                 ProbeState.INSTANCE.mark(labels[which]);
                 Toast.makeText(this,I18n.t(R.string.ui_marker) + labels[which] + I18n.t(R.string.ui_added_to_the_log),Toast.LENGTH_SHORT).show();
-            }).setNegativeButton(I18n.t(R.string.ui_cancel),null).show();
+            }).setNegativeButton(I18n.t(R.string.ui_cancel),null).create());
     }
     private Spinner audioChoice(LinearLayout container,String caption,String[] choices,int selected,String preference){
         LinearLayout line=row();line.setGravity(Gravity.CENTER_VERTICAL);
@@ -426,9 +323,9 @@ public abstract class SettingsScreenActivity extends Activity {
     @Override protected void onActivityResult(int request,int result,Intent data) {
         super.onActivityResult(request,result,data);jsonExport.result(request,result,data);
     }
-    @Override protected void onStart() { super.onStart();AndroidMediaSettings.status(this,findViewById(android.R.id.content));AndroidMediaMonitor.refresh(this);if(!debugScreen()){stockOverlays.start();themes.start();}ui.removeCallbacks(refresh);ui.post(refresh); }
+    @Override protected void onStart() { super.onStart();AndroidMediaSettings.status(this,findViewById(android.R.id.content));AndroidMediaMonitor.refresh(this);ui.removeCallbacks(refresh);ui.post(refresh); }
     @Override protected void onStop() { ui.removeCallbacks(refresh);themes.stop();super.onStop(); }
-    @Override protected void onDestroy(){if(setupGuide!=null)setupGuide.close();stockOverlays.close();super.onDestroy();}
+    @Override protected void onDestroy(){super.onDestroy();}
     @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] grants){super.onRequestPermissionsResult(code,permissions,grants);themes.permissionResult(code);}
     private void compactButtons(View view){
         if(!(view instanceof ViewGroup))return;ViewGroup parent=(ViewGroup)view;

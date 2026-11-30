@@ -8,3 +8,10 @@ Honda Box authored code is MIT licensed; see [LICENSE](LICENSE).
 - These dependency licenses are also included in the Honda Box APK under `assets/licenses/`.
 
 Cabin backgrounds and soft source illustrations were generated for this project. Owner-supplied DUDU/Tesla pictures and stock-image references were visual references; original reference images, OEM firmware and decompiled OEM applications are not part of this repository. Native vector glyphs and interface rendering are project code. MIT does not override third-party licenses or grant rights to Honda, DUDU or Tesla trademarks. Honda Box is an independent project, not an official product of those companies.
+
+## Settings typography and artwork
+
+Settings use MiSans Latin Regular by Xiaomi, embedded unmodified under the [MiSans license](third_party/misans/LICENSE.pdf). See [font provenance](third_party/misans/README.md).
+
+
+The six `res/drawable-nodpi/settings_section_*.png` illustrations were also generated for Honda Box using the built-in image-generation tool. [Prompts and asset paths](docs/settings-section-artwork.json) document their provenance.

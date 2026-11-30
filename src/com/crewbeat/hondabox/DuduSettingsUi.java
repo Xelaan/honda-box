@@ -1,0 +1,164 @@
+package com.crewbeat.hondabox;
+
+import android.app.*;
+import android.content.res.ColorStateList;
+import android.graphics.*;
+import android.graphics.drawable.*;
+import android.view.*;
+import android.widget.*;
+
+/** DUDU settings surfaces; all icons and panel illustrations are resolution-independent. */
+final class DuduSettingsUi {
+    static final int CARD_INSET=28, GRID_GAP=24, ROW_GAP=18, DIALOG_INSET=36, ROW_INSET=20, HELP_SIZE=22;
+    private static Typeface typeface;
+    static Typeface font(android.content.Context context){if(typeface==null)typeface=Typeface.createFromAsset(context.getAssets(),"fonts/MiSansLatin-Regular.ttf");return typeface;}
+    final Activity activity;
+    final java.util.ArrayList<Dialog> dialogs=new java.util.ArrayList<>();
+    void close(){for(Dialog d:new java.util.ArrayList<>(dialogs))d.dismiss();dialogs.clear();}
+    final int bg, card, field, selection, text, muted, control, accent, accentText, dialog;
+    final boolean night;
+    final float scale;
+    DuduSettingsUi(Activity a) {
+        activity=a;scale=a.getResources().getConfiguration().screenHeightDp<=540?.8f:1f; night=ThemeSettings.resolve(a).palette.night;
+        accent=ThemeSettings.accent(a)==AccentColors.DEFAULT?0xFF518EE8:ThemeSettings.resolve(a).palette.accent;
+        accentText=ThemeSettings.accent(a)==AccentColors.DEFAULT?Color.WHITE:AccentColors.foreground(accent);
+        bg=night?0xFF101112:0xFFF0F3F4; card=night?0xFF24272A:Color.WHITE;
+        field=night?0xFF373B40:Color.WHITE;selection=night?0xFF5D6675:Color.WHITE;
+        text=night?0xFFF5F5F5:0xFF363636; muted=night?0xFFA6A8AA:0xFF777B7D;
+        control=night?0xFF373B40:0xFFE3E6E7; dialog=night?0xFF24272A:0xFFEDEFF0;
+    }
+    private int windowHeight(){int measured=activity.getWindow().getDecorView().getHeight();return measured>0?measured:activity.getResources().getDisplayMetrics().heightPixels;}
+    private int windowWidth(){int width=activity.getResources().getDisplayMetrics().widthPixels;return Math.min(width-dp(32),activity.getResources().getConfiguration().screenWidthDp>=900?Math.max(dp(540),Math.round(width*.46f*scale)):dp(600));}
+    int dp(float n){return Math.round(n*scale*activity.getResources().getDisplayMetrics().density);}
+    private int touch(){return Math.round(48*activity.getResources().getDisplayMetrics().density);}
+    private float sp(float n){return Math.max(12,n*scale);}
+    LinearLayout column(){LinearLayout v=new LinearLayout(activity);v.setOrientation(1);return v;}
+    LinearLayout row(){LinearLayout v=new LinearLayout(activity);v.setGravity(Gravity.CENTER_VERTICAL);return v;}
+    TextView text(String s,int size,int color){TextView t=new TextView(activity);t.setText(s);t.setTextSize(sp(size));t.setTextColor(color);t.setTypeface(font(activity),Typeface.NORMAL);t.setLetterSpacing(0f);t.setGravity(Gravity.CENTER_VERTICAL);return t;}
+    GradientDrawable shape(int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;}
+    Drawable ripple(int color,int radius){return new RippleDrawable(ColorStateList.valueOf(night?0x22FFFFFF:0x15000000),shape(color,radius),shape(Color.WHITE,radius));}
+    void add(LinearLayout parent,View child){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(ROW_GAP);parent.addView(child,lp);}
+    Button button(String title,boolean primary,Runnable action){Button b=new Button(activity);b.setText(title);b.setAllCaps(false);b.setTextSize(sp(20));b.setTypeface(font(activity),Typeface.NORMAL);b.setLetterSpacing(0f);b.setTextColor(primary?accentText:text);b.setBackground(ripple(primary?accent:control,28));b.setStateListAnimator(null);b.setMinHeight(touch());b.setMinimumHeight(touch());b.setPadding(dp(22),dp(6),dp(22),dp(6));b.setOnClickListener(v->action.run());return b;}
+    EditText input(String value,String hint){
+        EditText input=new EditText(activity);input.setSingleLine(true);input.setTextSize(sp(20));input.setTypeface(font(activity),Typeface.NORMAL);input.setLetterSpacing(0f);
+        input.setTextColor(text);input.setHintTextColor(muted);input.setHint(hint);input.setText(value);input.setBackgroundTintList(null);
+        input.setPadding(dp(20),dp(14),dp(20),dp(14));input.setMinHeight(Math.max(touch(),dp(64)));input.setBackground(shape(field,12));
+        input.setOnFocusChangeListener((v,focused)->{GradientDrawable surface=shape(field,12);if(focused)surface.setStroke(Math.max(1,dp(1)),accent);input.setBackground(surface);});return input;
+    }
+    View icon(String kind,int color,int size){View v=new View(activity);v.setBackground(new Symbol(kind,color));v.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);v.setLayoutParams(new LinearLayout.LayoutParams(dp(size),dp(size)));return v;}
+    View helpAction(String label,Runnable action){
+        FrameLayout target=new FrameLayout(activity);target.setTag("settings-help-"+label);target.setFocusable(true);target.setContentDescription(label+" — "+I18n.t(R.string.settings_help));target.setBackground(ripple(Color.TRANSPARENT,24));target.setLayoutParams(new LinearLayout.LayoutParams(touch(),touch()));
+        View glyph=icon("help",text,HELP_SIZE);FrameLayout.LayoutParams gp=new FrameLayout.LayoutParams(dp(HELP_SIZE),dp(HELP_SIZE),Gravity.CENTER);target.addView(glyph,gp);target.setOnClickListener(v->action.run());return target;
+    }
+
+    View help(String label,String explanation){return helpAction(label,()->{LinearLayout body=column();TextView t=text(explanation,20,text);t.setTag("settings-help-text");t.setTextIsSelectable(true);t.setLineSpacing(dp(4),1);add(body,t);show(label,body,null,true);});}
+    static void styleDialog(Activity activity,AlertDialog d){
+        AppWindowStyle.hideDock(d.getWindow());if(!(activity instanceof SettingsActivity))return;
+        DuduSettingsUi ui=new DuduSettingsUi(activity);ui.styleExisting(d.getWindow().getDecorView());
+        int title=activity.getResources().getIdentifier("alertTitle","id","android");TextView heading=d.findViewById(title);if(heading!=null){heading.setTextSize(ui.sp(24));heading.setGravity(Gravity.CENTER);ViewGroup.LayoutParams titleSize=heading.getLayoutParams();titleSize.width=ViewGroup.LayoutParams.MATCH_PARENT;heading.setLayoutParams(titleSize);}
+        for(int id:new int[]{AlertDialog.BUTTON_POSITIVE,AlertDialog.BUTTON_NEGATIVE,AlertDialog.BUTTON_NEUTRAL}){Button b=d.getButton(id);if(b!=null){boolean primary=id==AlertDialog.BUTTON_POSITIVE;b.setBackground(ui.ripple(primary?ui.accent:ui.control,24));b.setTextColor(primary?ui.accentText:ui.text);}}
+        ViewGroup content=d.findViewById(android.R.id.content);View panel=content.findViewWithTag("settings-window-panel");
+        if(panel==null){panel=content.getChildAt(0);content.removeView(panel);panel.setTag("settings-window-panel");panel.setBackground(ui.shape(ui.dialog,28));content.addView(ui.backdrop(d,panel,ui.windowWidth(),Math.min(ui.dp(620),ui.windowHeight()-ui.dp(48))),new ViewGroup.LayoutParams(-1,-1));}
+        ui.fullWindow(d);
+        ((SettingsActivity)activity).trackDialog(d);
+    }
+
+    LinearLayout heading(String label,String explanation){LinearLayout r=row();TextView t=text(label,20,text);r.addView(t,new LinearLayout.LayoutParams(0,-2,1));if(explanation!=null)r.addView(help(label,explanation));return r;}
+    private int toggleHeight(){return dp(80);}
+    interface Toggle {void set(boolean on);}
+    CheckBox toggle(String tag,String title,boolean checked,String explanation,Toggle change){
+        CheckBox b=new CheckBox(activity);b.setTag(tag);b.setTypeface(font(activity),Typeface.NORMAL);b.setLetterSpacing(0f);b.setText(title);b.setTextColor(new ColorStateList(new int[][]{new int[]{-android.R.attr.state_enabled},new int[]{}},new int[]{muted,text}));b.setTextSize(sp(20));b.setGravity(Gravity.CENTER_VERTICAL);b.setMinHeight(toggleHeight());b.setMinimumHeight(toggleHeight());b.setPadding(dp(20),dp(8),dp(20),dp(8));b.setButtonDrawable(new ToggleDrawable());b.setCompoundDrawablePadding(dp(22));b.setBackground(ripple(field,12));b.setChecked(checked);b.setOnCheckedChangeListener((v,on)->{change.set(on);});return b;
+    }
+    void toggleRow(LinearLayout box,String tag,String title,boolean checked,String explanation,Toggle change){toggleRow(box,tag,title,checked,explanation,change,true);}
+    void toggleRow(LinearLayout box,String tag,String title,boolean checked,String explanation,Toggle change,boolean surface){
+        LinearLayout r=row();r.setPadding(surface?dp(ROW_INSET):0,0,surface?dp(8):0,0);if(surface)r.setBackground(shape(field,12));CheckBox b=toggle(tag,title,checked,explanation,change);if(!surface)b.setBackground(ripple(Color.TRANSPARENT,12));r.addView(b,new LinearLayout.LayoutParams(0,-2,1));if(explanation!=null)r.addView(help(title,explanation));String art=!surface||"vehicle-menu-enabled".equals(tag)||"background-autostart".equals(tag)||"background-recovery".equals(tag)||"players-enabled".equals(tag)||"hide-player-aux".equals(tag)||"track-enabled".equals(tag)||"android-metadata-enabled".equals(tag)||"volume-enabled".equals(tag)||"aux-pause-android".equals(tag)?null:SettingsIllustration.forSetting(tag);if(art!=null&&activity.getResources().getConfiguration().screenWidthDp>=700){View picture=new SettingsIllustration(activity,art,night,accent);r.addView(picture,new LinearLayout.LayoutParams(dp(128),toggleHeight()));}add(box,r);
+    }
+    View choiceRow(String tag,String label,boolean selected,Integer swatch,Runnable action){
+        LinearLayout row=row();row.setTag(tag);row.setFocusable(true);row.setSelected(selected);row.setContentDescription(label);row.setMinimumHeight(dp(80));row.setPadding(dp(24),dp(14),dp(24),dp(14));
+        GradientDrawable surface=shape(field,12);if(selected)surface.setStroke(Math.max(1,dp(1)),(accent&0x00FFFFFF)|0x99000000);
+        row.setBackground(new RippleDrawable(ColorStateList.valueOf(night?0x22FFFFFF:0x15000000),surface,shape(Color.WHITE,12)));
+        if(swatch!=null){View dot=new View(activity);dot.setBackground(shape(swatch,10));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(20),dp(20));lp.rightMargin=dp(18);row.addView(dot,lp);}
+        row.addView(text(label,20,text),new LinearLayout.LayoutParams(0,-2,1));if(selected)row.addView(icon("check",accent,28));
+        row.setOnClickListener(v->action.run());return row;
+    }
+    interface Choice {void set(int index);}
+    View segments(String tag,String[] labels,int selected,Choice action){LinearLayout r=row();r.setBackground(shape(control,12));for(int i=0;i<labels.length;i++){final int index=i;TextView b=text(labels[i],18,i==selected?text:muted);b.setTag(tag+"-"+i);b.setFocusable(true);b.setGravity(Gravity.CENTER);b.setPadding(dp(10),dp(10),dp(10),dp(10));b.setMinHeight(dp(52));b.setBackground(ripple(i==selected?selection:control,12));b.setSelected(i==selected);b.setContentDescription(labels[i]);b.setOnClickListener(v->action.set(index));r.addView(b,new LinearLayout.LayoutParams(0,-2,1));}return r;}
+    View tile(String tag,String title,String value,String art,Runnable action){
+        FrameLayout tile=new FrameLayout(activity);tile.setTag(tag);tile.setBackground(ripple(card,13));tile.setMinimumHeight(dp(120));tile.setClickable(true);tile.setFocusable(true);tile.setContentDescription(title+(value.isEmpty()?"":", "+value));tile.setOnClickListener(v->action.run());
+        LinearLayout labels=column();labels.setPadding(dp(CARD_INSET),dp(20),dp(CARD_INSET),dp(20));TextView name=text(title,22,text);labels.addView(name);if("settings-open-accent".equals(tag)){View swatch=new View(activity);swatch.setTag("settings-accent-preview");swatch.setContentDescription(I18n.t(R.string.accent_title));GradientDrawable color=shape(AccentColors.tone(ThemeSettings.accent(activity),night),16);color.setStroke(Math.max(1,dp(1)),night?0x44FFFFFF:0x16000000);swatch.setBackground(color);LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(dp(30),dp(30));cp.topMargin=dp(10);labels.addView(swatch,cp);}else if(!value.isEmpty()){boolean state=value.equals(I18n.t(R.string.settings_on))||value.equals(I18n.t(R.string.settings_off));boolean enabled=value.equals(I18n.t(R.string.settings_on));TextView summary=text(value,state?18:20,state?(enabled?accent:(night?0xFFD6D9DD:Color.WHITE)):muted);
+            if(state){summary.setGravity(Gravity.CENTER);summary.setMinWidth(dp(116));summary.setPadding(dp(12),dp(3),dp(12),dp(3));summary.setBackground(shape(enabled?((accent&0x00FFFFFF)|0x18000000):(night?0xFF454A51:0xFFD9DEE1),5));LinearLayout.LayoutParams badge=new LinearLayout.LayoutParams(-2,-2);badge.topMargin=dp(12);labels.addView(summary,badge);}else{summary.setPadding(0,dp(7),0,0);labels.addView(summary);}}
+        String illustration=SettingsIllustration.forSetting(tag);boolean illustrated=(illustration!=null||art!=null)&&(!SettingsSectionArt.fits(activity.getResources().getConfiguration().screenWidthDp,activity.getResources().getConfiguration().screenHeightDp)||"settings-open-theme".equals(tag)||"settings-open-accent".equals(tag)||"settings-open-climate-large".equals(tag)||"settings-open-climate-strip".equals(tag)||"settings-open-vehicle-menu".equals(tag)||"settings-open-players".equals(tag)||"settings-open-track".equals(tag)||"settings-open-volume".equals(tag)||"settings-open-source".equals(tag)||"settings-open-aux-playback".equals(tag));
+        FrameLayout.LayoutParams ll=new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER_VERTICAL);ll.rightMargin=dp(illustrated?166:15);tile.addView(labels,ll);
+        if(illustrated){View preview=illustration==null?new Preview(art):new SettingsIllustration(activity,illustration,night,accent);FrameLayout.LayoutParams pp=new FrameLayout.LayoutParams(dp(160),dp(100),Gravity.RIGHT|Gravity.CENTER_VERTICAL);pp.rightMargin=dp(8);tile.addView(preview,pp);}
+        View corner=icon("corner",control,17);FrameLayout.LayoutParams cp=new FrameLayout.LayoutParams(dp(17),dp(17),Gravity.RIGHT|Gravity.BOTTOM);cp.setMargins(0,0,dp(8),dp(8));tile.addView(corner,cp);return tile;
+    }
+    Dialog showInformation(String title,View body,Runnable dismissed){return show(title,body,dismissed,true);}
+    Dialog show(String title,View body,Runnable dismissed){return show(title,body,dismissed,false);}
+    private Dialog show(String title,View body,Runnable dismissed,boolean closeButton){
+        Dialog d=new Dialog(activity);d.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        LinearLayout shell=column();shell.setPadding(dp(DIALOG_INSET),dp(24),dp(DIALOG_INSET),dp(24));shell.setBackground(shape(dialog,28));
+        TextView heading=text(title,25,text);heading.setGravity(Gravity.CENTER);heading.setPadding(0,0,0,dp(14));shell.addView(heading,new LinearLayout.LayoutParams(-1,-2));
+        ScrollView scroll=new ScrollView(activity);scroll.setVerticalScrollBarEnabled(false);scroll.setHorizontalScrollBarEnabled(false);scroll.setTag("settings-dialog-scroll");scroll.setFillViewport(false);scroll.setClipToPadding(false);scroll.addView(body);shell.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        if(closeButton){Button close=button(I18n.t(R.string.player_title_help_close),true,()->d.dismiss());close.setTag("settings-help-close");LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(dp(240),touch());bp.gravity=Gravity.CENTER;bp.topMargin=dp(12);shell.addView(close,bp);}
+        int width=activity.getResources().getDisplayMetrics().widthPixels,height=windowHeight();
+        int dialogWidth=windowWidth();int measureWidth=View.MeasureSpec.makeMeasureSpec(dialogWidth-dp(DIALOG_INSET*2),View.MeasureSpec.EXACTLY);
+        body.measure(measureWidth,View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));heading.measure(measureWidth,View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));
+        int desiredHeight=body.getMeasuredHeight()+heading.getMeasuredHeight()+dp(48)+(closeButton?dp(12)+touch():0);
+        int dialogHeight=Math.min(Math.max(dp(170),desiredHeight),Math.min(dp(620),height-dp(48)));
+        d.setContentView(backdrop(d,shell,dialogWidth,dialogHeight));fullWindow(d);
+        dialogs.add(d);if(activity instanceof SettingsActivity)((SettingsActivity)activity).trackDialog(d);d.setOnDismissListener(v->{dialogs.remove(d);if(dismissed!=null)dismissed.run();});d.show();fullWindow(d);return d;
+    }
+    private FrameLayout backdrop(Dialog d,View panel,int width,int height){
+        FrameLayout overlay=new FrameLayout(activity);overlay.setTag("settings-window-overlay");
+        View scrim=new View(activity);scrim.setTag("settings-backdrop");scrim.setBackgroundColor(0x73000000);scrim.setContentDescription(I18n.t(R.string.player_title_help_close));scrim.setOnClickListener(v->d.dismiss());overlay.addView(scrim,new FrameLayout.LayoutParams(-1,-1));
+        panel.setClickable(true);overlay.addView(panel,new FrameLayout.LayoutParams(width,height,Gravity.CENTER));overlay.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{int available=b-t-dp(48);if(available>0){FrameLayout.LayoutParams lp=(FrameLayout.LayoutParams)panel.getLayoutParams();int fitted=Math.min(height,available);if(lp.height!=fitted){lp.height=fitted;panel.setLayoutParams(lp);}}});return overlay;
+    }
+    private void fullWindow(Dialog d){Window w=d.getWindow();w.setBackgroundDrawableResource(android.R.color.transparent);w.getDecorView().setPadding(0,0,0,0);w.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);w.setDimAmount(0);w.setLayout(-1,-1);w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);w.getDecorView().setSystemUiVisibility(activity.getWindow().getDecorView().getSystemUiVisibility());}
+    /** Reuses vendor integration controls without replacing their listeners or permission handling. */
+    void styleExisting(View view){
+        view.setVerticalScrollBarEnabled(false);view.setHorizontalScrollBarEnabled(false);
+        if(view instanceof TextView){TextView t=(TextView)view;t.setTypeface(font(activity),Typeface.NORMAL);t.setLetterSpacing(0f);if(view instanceof Button)t.setTextColor(new ColorStateList(new int[][]{new int[]{-android.R.attr.state_enabled},new int[]{}},new int[]{muted,text}));else t.setTextColor(text);t.setTextSize(sp(view instanceof Button||"settings-guide-heading".equals(view.getTag())?20:18));}
+        if(view instanceof CheckBox){CheckBox b=(CheckBox)view;b.setButtonDrawable(new ToggleDrawable());b.setMinHeight(dp(60));b.setPadding(dp(14),dp(8),dp(14),dp(8));b.setBackground(ripple(field,12));}
+        else if(view instanceof Button){Button b=(Button)view;b.setAllCaps(false);b.setBackground(ripple(b.isSelected()?selection:control,24));b.setStateListAnimator(null);b.setMinHeight(touch());b.setPadding(dp(18),dp(8),dp(18),dp(8));}
+        if(view instanceof ViewGroup){ViewGroup g=(ViewGroup)view;for(int i=0;i<g.getChildCount();i++)styleExisting(g.getChildAt(i));if(g instanceof LinearLayout&&((LinearLayout)g).getOrientation()==LinearLayout.HORIZONTAL&&g.getChildCount()==2&&g.getChildAt(0) instanceof Button&&g.getChildAt(1) instanceof Button){for(int i=0;i<2;i++){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);if(i>0)lp.leftMargin=dp(8);g.getChildAt(i).setLayoutParams(lp);}}}
+    }
+    private final class ToggleDrawable extends Drawable {
+        final Paint p=new Paint(3);
+        @Override public boolean isStateful(){return true;}
+        @Override protected boolean onStateChange(int[] states){invalidateSelf();return true;}
+        @Override public int getIntrinsicWidth(){return dp(74);}
+        @Override public int getIntrinsicHeight(){return dp(36);}
+        @Override public void draw(Canvas c){boolean on=false,enabled=false;for(int s:getState()){if(s==android.R.attr.state_checked)on=true;if(s==android.R.attr.state_enabled)enabled=true;}Rect b=getBounds();float x=b.left+dp(2),y=b.exactCenterY()-dp(13);p.setColor(on?accent:(night?0xFF4C5055:0xFFD0D4D6));p.setAlpha(enabled?255:90);c.drawRoundRect(x,y,x+dp(58),y+dp(26),dp(13),dp(13),p);p.setColor(Color.WHITE);p.setAlpha(enabled?255:100);c.drawCircle(x+dp(on?44:14),y+dp(13),dp(10),p);}
+        @Override public void setAlpha(int a){}@Override public void setColorFilter(ColorFilter f){}@Override public int getOpacity(){return PixelFormat.TRANSLUCENT;}
+    }
+    private final class Symbol extends Drawable {
+        final String kind;final Paint p=new Paint(3);final int color;
+        Symbol(String k,int c){kind=k;color=c;}
+        void drawSized(Canvas c,int x,int y,int size){setBounds(x,y,x+size,y+size);draw(c);}
+        @Override public void draw(Canvas c){c.save();Rect b=getBounds();c.translate(b.left,b.top);c.scale(b.width()/32f,b.height()/32f);p.setColor(color);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.7f);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);Path path=new Path();
+            switch(kind){
+                case "display":c.drawCircle(16,16,6,p);for(int i=0;i<8;i++){double a=i*Math.PI/4;c.drawLine(16+(float)Math.cos(a)*11,16+(float)Math.sin(a)*11,16+(float)Math.cos(a)*14,16+(float)Math.sin(a)*14,p);}break;
+                case "climate":for(int i=0;i<4;i++){c.save();c.rotate(i*90,16,16);path.reset();path.moveTo(16,16);path.cubicTo(3,17,4,3,13,3);path.cubicTo(18,3,16,10,16,16);p.setStyle(Paint.Style.FILL);c.drawPath(path,p);c.restore();}break;
+                case "sound":path.moveTo(3,12);path.lineTo(9,12);path.lineTo(16,6);path.lineTo(16,26);path.lineTo(9,20);path.lineTo(3,20);path.close();c.drawPath(path,p);c.drawArc(14,8,26,24,-55,110,false,p);c.drawArc(17,3,30,29,-55,110,false,p);break;
+                case "vehicle":path.moveTo(3,15);path.lineTo(8,7);path.lineTo(24,7);path.lineTo(29,15);path.lineTo(29,26);path.lineTo(23,26);path.lineTo(21,22);path.lineTo(11,22);path.lineTo(9,26);path.lineTo(3,26);path.close();c.drawPath(path,p);c.drawLine(4,15,11,18,p);c.drawLine(11,18,21,18,p);c.drawLine(21,18,28,15,p);break;
+                case "system":c.drawRoundRect(3,5,29,25,3,3,p);c.drawLine(11,30,21,30,p);c.drawLine(16,25,16,30,p);c.drawLine(10,11,22,11,p);c.drawLine(10,18,22,18,p);break;
+                case "about":c.drawRoundRect(2,8,30,24,8,8,p);p.setStyle(Paint.Style.FILL);for(int x=9;x<=23;x+=7)c.drawCircle(x,16,1.6f,p);break;
+                case "check":p.setStrokeWidth(2.2f);path.moveTo(5,17);path.lineTo(12,24);path.lineTo(28,7);c.drawPath(path,p);break;
+                case "back":path.moveTo(21,5);path.lineTo(10,16);path.lineTo(21,27);c.drawPath(path,p);break;
+                case "help":p.setStrokeWidth(1.4f);c.drawCircle(16,16,12.5f,p);p.setStyle(Paint.Style.FILL);p.setTypeface(font(activity));p.setTextSize(16);p.setFakeBoldText(false);Rect ink=new Rect();p.getTextBounds("?",0,1,ink);c.drawText("?",16-(ink.left+ink.right)/2f,16-(ink.top+ink.bottom)/2f,p);break;
+                case "corner":p.setStyle(Paint.Style.FILL);path.moveTo(2,30);path.lineTo(30,2);path.lineTo(30,30);path.close();c.drawPath(path,p);break;
+            }c.restore();}
+        @Override public void setAlpha(int a){}@Override public void setColorFilter(ColorFilter f){}@Override public int getOpacity(){return PixelFormat.TRANSLUCENT;}
+    }
+    private final class Preview extends View {
+        final String kind;final Paint p=new Paint(3);
+        Preview(String k){super(activity);kind=k;setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);}
+        void rect(Canvas c,float l,float t,float r,float b,int color){p.setColor(color);p.setStyle(Paint.Style.FILL);c.drawRoundRect(l,t,r,b,4,4,p);}
+        @Override protected void onDraw(Canvas c){c.save();c.scale(getWidth()/120f,getHeight()/82f);int soft=night?0xFF3A3E43:0xFFE5EAF0;rect(c,4,9,116,73,soft);rect(c,9,14,111,68,night?0xFF292D31:0xFFF8FAFC);p.setColor(muted);p.setStyle(Paint.Style.FILL);p.setTextSize(13);p.setTypeface(font(activity));
+            if(kind.equals("display")){rect(c,9,14,60,68,0xFFE5EDF5);rect(c,60,14,111,68,0xFF353B44);p.setColor(0xFFE3BD63);c.drawCircle(32,36,9,p);p.setColor(0xFFC6D1E0);c.drawCircle(87,44,12,p);p.setColor(0xFF353B44);c.drawCircle(93,39,11,p);}
+            else if(kind.equals("climate")){p.setColor(text);c.drawText("22°",18,45,p);c.drawText("24°",77,45,p);new Symbol("climate",accent).drawSized(c,49,28,21);for(int i=0;i<5;i++)rect(c,33+i*12,55,40+i*12,58,i<3?accent:soft);}
+            else if(kind.equals("sound")){for(int i=0;i<9;i++){float h=8+(float)Math.sin(i*.85)*13+16;rect(c,18+i*10,41-h/2,23+i*10,41+h/2,i%3==0?accent:soft);}}
+            else if(kind.equals("vehicle")){new Symbol("vehicle",muted).drawSized(c,38,20,46);}
+            else{rect(c,17,23,65,28,soft);rect(c,17,35,103,40,soft);rect(c,17,49,78,54,soft);rect(c,86,49,103,59,accent);}c.restore();}
+    }
+}

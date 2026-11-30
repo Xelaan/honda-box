@@ -105,7 +105,7 @@ Playback control is independent of automatic player-window and overlay settings.
 
 ## Optional Accord processing
 
-The previous automatic fan fallback for every supported Honda profile has been replaced with the bottom of Settings → Process as Honda Accord (default OFF). Native 6291908 retains its verified behavior. The override applies the same handling to any positive actual CAN profile while preserving field1000 and normalized callback values in snapshots/exports. Missing/invalid profiles do not gain inferred support.
+The previous automatic fan fallback for every supported Honda profile has been replaced with Settings → Vehicle → CANBUS compatibility → Process as Honda Accord (default OFF). Native 6291908 retains its verified behavior. The override applies the same handling to any positive actual CAN profile while preserving field1000 and normalized callback values in snapshots/exports. Missing/invalid profiles do not gain inferred support.
 
 `ClimatePowerFallbackTests` exercises power missing/OFF/ON, fan missing/invalid/0..7, supported and otherwise unknown profiles, both override choices, compact eligibility, large-panel power indication, and stopped/disconnected states.
 
@@ -165,3 +165,21 @@ adb -s emulator-5560 shell am instrument -w com.crewbeat.hondabox.tests/.Android
 The suite temporarily grants notification-listener access and restores the previous setting. It verifies real cross-UID metadata callbacks, permission denial/revocation, source gating (including Civic distance98), late text refresh without repeated announcement, session selection/destruction, paused/resumed playback, Unicode, EN/RU settings, tap-to-open and actual ProbeService start/stop. **47 checks passed** on API34. No CAN commands are sent. This proves integration with Android MediaSession; player-specific support and vendor permission/sleep behavior need a head-unit check.
 
 The 0.8.36 host run also passed: 1,123 Civic, 24 clock, 55 USB/iPod marker, 14 recording, 31 media-volume, 312 radio-volume, 41 AUX playback policy, 69 solar and 9 decoder checks.
+
+## DUDU settings reorganization (2026-11-30)
+
+Built with the existing offline Android toolchain and verified on an isolated API 34 emulator at 1280×480, 160 dpi. `DuduSettingsTests` passed **1,113 checks** covering all categories and detail windows in English/Russian and day/night; MiSans regular weights; non-collapsed card heights; real persisted preferences and dependent toggles; question-mark help; explicit full-window backdrops and outside-tap dismissal; and hardware Back.
+
+The existing SetupGuideTests passed **98 checks**, AccordCompatibilityTests passed **165**, ClimateSettingsButtonTests passed **26**, and AuxSettingsVisibilityTests passed with nonzero measured controls in the new dialog. No vehicle commands were sent.
+
+During the settings-only pass, `AndroidMediaTests` failed at **new playing session selected**, before its settings UI checks. The same failure was reproduced using an untouched HEAD checkout built separately and installed in the isolated emulator; it was a pre-existing media-session regression, not a settings change. It is resolved in v0.8.37 by callback-first attachment and playback-transition-based selection.
+
+The visible review emulator is separate from the test emulator. Test-only `SettingsPreview` leaves the real SettingsActivity open for manual interaction, with the service stopped to avoid unrelated floating overlays.
+
+The ultrawide follow-up passed **1,230 settings checks** and **7 layout-policy checks**, including section artwork placement, list selection persistence, hidden scrollbars, accent swatches, omitted Done actions, and hardware Back with title-only headers. The restored overview-card illustrations were rebuilt and visually inspected in the visible widescreen preview.
+
+## Release 0.8.37 validation
+
+The signed release build passed 67 real Android MediaSession/overlay checks, 20 host announcement checks, 38 climate/settings/outside-tap checks, 69 vehicle-menu close checks, 1,366 settings checks at each of 1280×480 and 1280×720 (both themes and EN/RU), 7 layout-policy checks and 9 offline decoder tests. The earlier `new playing session selected` failure is resolved. Source/volume routing still gives known OEM sources priority.
+
+The GitHub gallery was regenerated from the actual release UI with synthetic data: 58 feature screenshots, two shared Android-overlay captures and three standard-layout examples. Android's taskbar is hidden on Honda Box screens; the larger standard-screen header art and vehicle-menu close icon were visually inspected. No physical head-unit validation or CAN command testing is claimed. Machine-readable results: [v0.8.37-validation.json](releases/v0.8.37-validation.json).

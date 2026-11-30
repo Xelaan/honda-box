@@ -1,0 +1,12 @@
+package com.crewbeat.hondabox.tests;
+import android.app.*;import android.view.*;import com.crewbeat.hondabox.*;
+/** Called on the UI thread to follow the same category/card path as a user. */
+final class SettingsTestNavigation {
+ static View open(Activity activity,String category,String page){
+  View root=activity.findViewById(android.R.id.content);
+  root.findViewWithTag("settings-category-"+category).performClick();
+  activity.findViewById(android.R.id.content).findViewWithTag("settings-open-"+page).performClick();
+  return dialogRoot(activity);
+ }
+ static View dialogRoot(Activity activity){try{java.lang.reflect.Field f=SettingsActivity.class.getDeclaredField("detail");f.setAccessible(true);return ((Dialog)f.get(activity)).getWindow().getDecorView();}catch(Exception e){throw new AssertionError(e);}}
+}

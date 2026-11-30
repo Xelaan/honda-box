@@ -28,4 +28,7 @@
     <instrumentation android:name="com.crewbeat.hondabox.tests.BsjFallbackTests" android:targetPackage="com.crewbeat.hondabox"/>
     <instrumentation android:name="com.crewbeat.hondabox.tests.CivicReplay" android:targetPackage="com.crewbeat.hondabox"/>
     <instrumentation android:name="com.crewbeat.hondabox.tests.AndroidMediaTests" android:targetPackage="com.crewbeat.hondabox"/>
+    <instrumentation android:name="com.crewbeat.hondabox.tests.DuduSettingsTests" android:targetPackage="com.crewbeat.hondabox"/>
+    <instrumentation android:name="com.crewbeat.hondabox.tests.SettingsPreview" android:targetPackage="com.crewbeat.hondabox"/>
+    <instrumentation android:name="com.crewbeat.hondabox.SettingsLayoutPolicyTests" android:targetPackage="com.crewbeat.hondabox"/>
 </manifest>

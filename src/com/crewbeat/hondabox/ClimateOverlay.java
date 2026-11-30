@@ -31,10 +31,15 @@ public final class ClimateOverlay {
     private void hideAnimated(){if(view==null||closing)return;closing=true;final ClimatePopupView target=view;final int token=++transition;
         windowView.animate().cancel();windowView.animate().translationY(height).setDuration(220).setInterpolator(new DecelerateInterpolator()).withEndAction(()->{if(token==transition&&view==target)hide();}).start();
     }
+    private void dismiss(){
+        until=demoUntil=manualUntil=0;manualDemo=false;
+        revision=ProbeState.INSTANCE.overlaySnapshot().climateRevision;
+        render();
+    }
     private void openSettings(){
         try{
             context.startActivity(new Intent(context,SettingsActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP));
-            until=demoUntil=manualUntil=0;manualDemo=false;render();
+            dismiss();
         }catch(RuntimeException e){ProbeState.INSTANCE.log("CLIMATE SETTINGS: "+e);Toast.makeText(context,I18n.t(R.string.settings_unavailable),Toast.LENGTH_SHORT).show();}
     }
     private void updateSettingsButton(){
@@ -58,11 +63,11 @@ public final class ClimateOverlay {
         if(!test&&(!s.connected||!s.supportsClimate()||(!manual&&now>=until))){if(s.connected&&s.supportsClimate())hideAnimated();else hide();state.climateOverlay(false,!s.connected?I18n.t(R.string.ui_waiting_for_can_connection):!s.supportsClimate()?I18n.t(R.string.ui_climate_schema_unverified):I18n.t(R.string.ui_waiting_for_a_climate_change),"",0);return;}
         if(failed)return;
         try{
-            if(view==null){view=new ClimatePopupView(context,temperatures);view.setOnTouchListener((v,event)->{if(event.getAction()==MotionEvent.ACTION_UP){until=0;demoUntil=0;manualUntil=0;render();}return true;});
+            if(view==null){view=new ClimatePopupView(context,temperatures);view.setOnTouchListener((v,event)->{if(event.getActionMasked()==MotionEvent.ACTION_UP)dismiss();return true;});
                 height=Math.min(dp(238),Math.round(context.getResources().getDisplayMetrics().heightPixels*.46f));
                 int type=Build.VERSION.SDK_INT>=26?WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY:WindowManager.LayoutParams.TYPE_SYSTEM_ALERT;
-                WindowManager.LayoutParams lp=new WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT,height,type,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,PixelFormat.TRANSLUCENT);
-                lp.gravity=Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL;lp.y=0;lp.alpha=1f;lp.setTitle("FYT Probe Climate Overlay");windowView=new FrameLayout(context);windowView.addView(view,new FrameLayout.LayoutParams(-1,-1));
+                WindowManager.LayoutParams lp=new WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT,height,type,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL|WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,PixelFormat.TRANSLUCENT);
+                lp.gravity=Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL;lp.y=0;lp.alpha=1f;lp.setTitle("FYT Probe Climate Overlay");windowView=new FrameLayout(context);windowView.setOnTouchListener((v,event)->{if(event.getActionMasked()==MotionEvent.ACTION_OUTSIDE){dismiss();return true;}return false;});windowView.addView(view,new FrameLayout.LayoutParams(-1,-1));
                 settingsButton=new ImageButton(context);settingsButton.setImageResource(R.drawable.ic_climate_settings);settingsButton.setPadding(dp(8),dp(8),dp(8),dp(8));settingsButton.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);settingsButton.setTag("climate-settings");settingsButton.setOnClickListener(v->openSettings());
                 FrameLayout.LayoutParams settingsLayout=new FrameLayout.LayoutParams(dp(48),dp(48),Gravity.TOP|Gravity.RIGHT);settingsLayout.topMargin=dp(18);settingsLayout.rightMargin=dp(14);windowView.addView(settingsButton,settingsLayout);updateSettingsButton();
                 windows.addView(windowView,lp);windowView.setTranslationY(height);windowView.animate().translationY(0).setDuration(280).setInterpolator(new DecelerateInterpolator()).start();

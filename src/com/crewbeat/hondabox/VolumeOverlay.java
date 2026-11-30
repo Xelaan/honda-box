@@ -19,6 +19,7 @@ public final class VolumeOverlay {
     private final Runnable tick=new Runnable(){@Override public void run(){ if(!started)return; render();ui.postDelayed(this,250); }};
     public VolumeOverlay(Context c){context=c;windows=(WindowManager)c.getSystemService(Context.WINDOW_SERVICE);}
     private static SharedPreferences prefs(Context c){return c.getSharedPreferences("overlay",Context.MODE_PRIVATE);}
+    static void clearLegacyPin(Context c){SharedPreferences p=prefs(c);if(p.contains("pinned"))p.edit().remove("pinned").apply();}
     public static boolean enabled(Context c){return prefs(c).getBoolean("enabled",true);}
     public static boolean pinned(Context c){return prefs(c).getBoolean("pinned",false);}
     public static void options(Context c,boolean enabled,boolean pinned){prefs(c).edit().putBoolean("enabled",enabled).putBoolean("pinned",pinned).apply();}

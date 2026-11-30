@@ -28,7 +28,7 @@ public class AnalyzerActivity extends Activity {
     private TextView text(String value,int size){TextView v=new TextView(this);v.setText(value);v.setTextSize(size);v.setTextColor(palette.text);v.setPadding(0,dp(6),0,dp(6));return v;}
     private Button button(String label,Runnable action){Button b=new Button(this);b.setText(label);b.setTextColor(palette.text);b.setAllCaps(false);android.graphics.drawable.GradientDrawable bg=new android.graphics.drawable.GradientDrawable();bg.setColor(palette.card);bg.setCornerRadius(dp(8));bg.setStroke(dp(1),(palette.muted&0xffffff)|0x40000000);b.setBackground(bg);b.setMinHeight(dp(40));b.setOnClickListener(v->action.run());return b;}
     private void build(){candidateKey="";languageRevision=I18n.revision();revision++;palette=ThemeSettings.resolve(this).palette;getWindow().setStatusBarColor(palette.bg);getWindow().setNavigationBarColor(palette.bg);
-        getWindow().getDecorView().setSystemUiVisibility(palette.night?0:View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        getWindow().getDecorView().setSystemUiVisibility(AppWindowStyle.flags(palette.night));
         ScrollView scroll=new ScrollView(this);scroll.setBackgroundColor(palette.bg);LinearLayout root=column();root.setPadding(dp(24),dp(16),dp(24),dp(24));scroll.addView(root);setContentView(scroll);
         root.addView(text("BSJ Experiment Analyzer",26));root.addView(text(I18n.t(R.string.ui_read_only_markers_are_your),13));
         LinearLayout actions=row();actions.addView(button(I18n.t(R.string.ui_connect),()->{Intent i=new Intent(this,ProbeService.class);if(Build.VERSION.SDK_INT>=26)startForegroundService(i);else startService(i);}));
@@ -45,8 +45,8 @@ public class AnalyzerActivity extends Activity {
         offset=new EditText(this);offset.setTextColor(palette.text);offset.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);offset.setHint(I18n.t(R.string.ui_watch_byte_offset_starting_at));offset.setHintTextColor(palette.muted);offset.setText(String.valueOf(byteOffset));
         offset.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int n){}public void onTextChanged(CharSequence s,int a,int before,int count){try{byteOffset=Integer.parseInt(s.toString());}catch(Exception e){byteOffset=-1;}revision++;load();}public void afterTextChanged(Editable e){}});selectors.addView(offset);root.addView(selectors);
         watch=text("",30);watch.setTypeface(Typeface.MONOSPACE);root.addView(watch);report=text("",13);report.setTypeface(Typeface.MONOSPACE);report.setTextIsSelectable(true);root.addView(report);
-        root.addView(button(I18n.t(R.string.ui_clear_analysis),()->new AlertDialog.Builder(this).setTitle(I18n.t(R.string.ui_clear_frames_and_experiments)).setMessage(I18n.t(R.string.ui_unsaved_analysis_windows_will_be))
-            .setNegativeButton(I18n.t(R.string.ui_cancel),null).setPositiveButton(I18n.t(R.string.ui_clear),(d,w)->{ProbeState.INSTANCE.analyzer.clear(System.currentTimeMillis());selectedGroup="";aId=bId=-1;candidateKey="";revision++;load();}).show()));
+        root.addView(button(I18n.t(R.string.ui_clear_analysis),()->AppWindowStyle.show(new AlertDialog.Builder(this).setTitle(I18n.t(R.string.ui_clear_frames_and_experiments)).setMessage(I18n.t(R.string.ui_unsaved_analysis_windows_will_be))
+            .setNegativeButton(I18n.t(R.string.ui_cancel),null).setPositiveButton(I18n.t(R.string.ui_clear),(d,w)->{ProbeState.INSTANCE.analyzer.clear(System.currentTimeMillis());selectedGroup="";aId=bId=-1;candidateKey="";revision++;load();}).create())));
         groupKeys=new ArrayList<>();windowIds=new ArrayList<>();showMode();
     }
     private AdapterView.OnItemSelectedListener select(Runnable action){return new AdapterView.OnItemSelectedListener(){public void onItemSelected(AdapterView<?> p,View v,int position,long id){action.run();}public void onNothingSelected(AdapterView<?> p){}};}

@@ -1,0 +1,35 @@
+{
+  "generation": "Built-in image-generation tool; transparent background",
+  "assets": [
+    {
+      "key": "display",
+      "prompt": "Use case: stylized-concept. Asset: a single isolated section illustration for the right side of an ultrawide automotive settings screen. DUDU-style premium restrained 3D clay product illustration, pearl-white and very pale ice-blue materials with a small calm #518EE8 blue accent, soft ambient occlusion, rounded precise edges, gentle three-quarter perspective. One coherent sculptural composition, centered with generous transparent margin, square canvas, truly transparent background. Must read clearly at 180–220 pixels tall. No text, no letters, no numbers, no logos, no watermark, no UI page, no rectangular background. Match a consistent OEM car-settings illustration family. Subject: a slim landscape head-unit display with a softly divided day/night screen: a small warm sun on the left and a white crescent moon on a muted blue right half. A translucent pale blue panel floats subtly behind it.",
+      "asset": "res/drawable-nodpi/settings_section_display.png"
+    },
+    {
+      "key": "climate",
+      "prompt": "Use case: stylized-concept. Asset: a single isolated section illustration for the right side of an ultrawide automotive settings screen. DUDU-style premium restrained 3D clay product illustration, pearl-white and very pale ice-blue materials with a small calm #518EE8 blue accent, soft ambient occlusion, rounded precise edges, gentle three-quarter perspective. One coherent sculptural composition, centered with generous transparent margin, square canvas, truly transparent background. Must read clearly at 180–220 pixels tall. No text, no letters, no numbers, no logos, no watermark, no UI page, no rectangular background. Match a consistent OEM car-settings illustration family. Subject: a clean rounded automotive air vent with a pearl-white four-blade fan in front and two smooth translucent pale-blue airflow ribbons. Restrained engineering-style 3D object, no dashboard surrounding it.",
+      "asset": "res/drawable-nodpi/settings_section_climate.png"
+    },
+    {
+      "key": "sound",
+      "prompt": "Use case: stylized-concept. Asset: a single isolated section illustration for the right side of an ultrawide automotive settings screen. DUDU-style premium restrained 3D clay product illustration, pearl-white and very pale ice-blue materials with a small calm #518EE8 blue accent, soft ambient occlusion, rounded precise edges, gentle three-quarter perspective. One coherent sculptural composition, centered with generous transparent margin, square canvas, truly transparent background. Must read clearly at 180–220 pixels tall. No text, no letters, no numbers, no logos, no watermark, no UI page, no rectangular background. Match a consistent OEM car-settings illustration family. Subject: two compact sculptural car speakers, one slightly behind the other, with pale-blue cones and a subtle floating musical note between them. Minimal premium audio illustration.",
+      "asset": "res/drawable-nodpi/settings_section_sound.png"
+    },
+    {
+      "key": "vehicle",
+      "prompt": "Use case: stylized-concept. Asset: a single isolated section illustration for the right side of an ultrawide automotive settings screen. DUDU-style premium restrained 3D clay product illustration, pearl-white and very pale ice-blue materials with a small calm #518EE8 blue accent, soft ambient occlusion, rounded precise edges, gentle three-quarter perspective. One coherent sculptural composition, centered with generous transparent margin, square canvas, truly transparent background. Must read clearly at 180–220 pixels tall. No text, no letters, no numbers, no logos, no watermark, no UI page, no rectangular background. Match a consistent OEM car-settings illustration family. Subject: a small pearl-white modern unbranded car in three-quarter view resting on a slim pale-blue configuration tablet, with a small blank settings card leaning beside it. Similar to an OEM vehicle configuration illustration.",
+      "asset": "res/drawable-nodpi/settings_section_vehicle.png"
+    },
+    {
+      "key": "system",
+      "prompt": "Use case: stylized-concept. Asset: a single isolated section illustration for the right side of an ultrawide automotive settings screen. DUDU-style premium restrained 3D clay product illustration, pearl-white and very pale ice-blue materials with a small calm #518EE8 blue accent, soft ambient occlusion, rounded precise edges, gentle three-quarter perspective. One coherent sculptural composition, centered with generous transparent margin, square canvas, truly transparent background. Must read clearly at 180–220 pixels tall. No text, no letters, no numbers, no logos, no watermark, no UI page, no rectangular background. Match a consistent OEM car-settings illustration family. Subject: a rounded pearl-white processor module with tidy short contacts on a translucent pale-blue plate, accompanied by one restrained gear and a small circular recovery arrow. Clean simple hardware and background-service concept.",
+      "asset": "res/drawable-nodpi/settings_section_system.png"
+    },
+    {
+      "key": "about",
+      "prompt": "Use case: stylized-concept. Asset: a single isolated section illustration for the right side of an ultrawide automotive settings screen. DUDU-style premium restrained 3D clay product illustration, pearl-white and very pale ice-blue materials with a small calm #518EE8 blue accent, soft ambient occlusion, rounded precise edges, gentle three-quarter perspective. One coherent sculptural composition, centered with generous transparent margin, square canvas, truly transparent background. Must read clearly at 180–220 pixels tall. No text, no letters, no numbers, no logos, no watermark, no UI page, no rectangular background. Match a consistent OEM car-settings illustration family. Subject: a slim landscape automotive head-unit display behind a small upright pearl-white information card with a single blue lowercase information-symbol shape (a vertical stem and dot, not written text). The device screen is empty pale blue. Clean product-information illustration.",
+      "asset": "res/drawable-nodpi/settings_section_about.png"
+    }
+  ]
+}

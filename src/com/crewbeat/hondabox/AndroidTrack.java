@@ -1,5 +1,5 @@
 package com.crewbeat.hondabox;
-/** Immutable media-session text; never persisted or copied into the CAN log. */
+/** Immutable current media-session text; not a listening history or CAN packet log. */
 public final class AndroidTrack {
  public static final AndroidTrack EMPTY=new AndroidTrack("","","","","",false);
  public final String packageName,appName,mediaId,title,artist;public final boolean playing;

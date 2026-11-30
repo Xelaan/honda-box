@@ -124,8 +124,11 @@ public final class DocumentationScreenshots extends Instrumentation {
         if(!state.overlaySnapshot().carMenuOverlayVisible)throw new AssertionError("OEM menu not visible");close();
         seed("usb");player(AudioMode.USB);runOnMainSync(()->activity.findViewById(android.R.id.content).findViewWithTag("player-controls-info").performClick());capture("player-help");close();
         ClimateOverlay.enabled(context,true);seed("radio");activity=startActivitySync(new Intent(context,SettingsActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));capture("settings");
-        View heading=findText(activity.findViewById(android.R.id.content),I18n.t(R.string.settings_large_climate));
-        if(heading!=null){scrollTo(heading);capture("climate-settings");}close();
+        runOnMainSync(()->activity.findViewById(android.R.id.content).findViewWithTag("settings-category-climate").performClick());capture("climate-settings");close();
+        String[][] scenes={{"sound","settings-audio"},{"vehicle","settings-vehicle"},{"system","settings-system"},{"about","settings-about"}};
+        for(String[] scene:scenes){activity=startActivitySync(new Intent(context,SettingsActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));runOnMainSync(()->activity.findViewById(android.R.id.content).findViewWithTag("settings-category-"+scene[0]).performClick());capture(scene[1]);close();}
+        String[][] windows={{"display","language","language-settings"},{"display","accent","accent-settings"},{"climate","climate-strip","compact-settings-window"},{"sound","track","android-track-settings"},{"sound","volume","volume-settings"},{"about","hardware","supported-hardware"}};
+        for(String[] window:windows){activity=startActivitySync(new Intent(context,SettingsActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));runOnMainSync(()->SettingsTestNavigation.open(activity,window[0],window[1]));capture(window[2]);close();}
         seed("radio");activity=startActivitySync(new Intent(context,DebugActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         scrollTo(activity.findViewById(android.R.id.content).findViewWithTag("debug-radio-fields"));capture("debug-radio");close();ClimateOverlay.enabled(context,false);
     }
@@ -145,8 +148,8 @@ public final class DocumentationScreenshots extends Instrumentation {
         for(String name:new String[]{"theme","language","overlay","background","diagnostics"})old.put(name,context.getSharedPreferences(name,0).getAll());
         try{
             if(!Build.FINGERPRINT.contains("generic")&&!Build.FINGERPRINT.contains("emulator")&&!Build.HARDWARE.equals("ranchu")&&!Build.HARDWARE.equals("goldfish"))throw new AssertionError("Emulator only");
-            context.stopService(new Intent(context,ProbeService.class));SystemClock.sleep(300);
-            I18n.language(context,"en");ThemeSettings.accent(context,AccentColors.DEFAULT);DiagnosticSettings.enabled(context,false);
+            BackgroundSettings.stop(context);SystemClock.sleep(300);
+            I18n.language(context,"en");ThemeSettings.accent(context,AccentColors.DEFAULT);DiagnosticSettings.enabled(context,false);AndroidMediaSettings.enabled(context,false);SourceSettings.auxName(context,"AUX");SourceSettings.aux(context,3);
             ClimateOverlay.enabled(context,false);ClimateStripOverlay.enabled(context,true);
             ClimateStripOverlay.expandButton(context,true);ClimateStripOverlay.buttonAutoHide(context,false);ClimateStripOverlay.alwaysAutoHide(context,false);
             VolumeOverlay.options(context,true,false);TrackOverlay.enabled(context,true);SourceOverlay.enabled(context,true);

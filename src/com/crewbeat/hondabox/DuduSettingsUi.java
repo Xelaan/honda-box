@@ -42,6 +42,9 @@ final class DuduSettingsUi {
     Drawable ripple(int color,int radius){return new RippleDrawable(ColorStateList.valueOf(night?0x22FFFFFF:0x15000000),shape(color,radius),shape(Color.WHITE,radius));}
     void add(LinearLayout parent,View child){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(ROW_GAP);parent.addView(child,lp);}
     Button button(String title,boolean primary,Runnable action){Button b=new Button(activity);b.setText(title);b.setAllCaps(false);b.setTextSize(sp(20));b.setTypeface(font(activity),Typeface.NORMAL);b.setLetterSpacing(0f);b.setTextColor(primary?accentText:text);b.setBackground(ripple(primary?accent:control,28));b.setStateListAnimator(null);b.setMinHeight(touch());b.setMinimumHeight(touch());b.setPadding(dp(22),dp(6),dp(22),dp(6));b.setOnClickListener(v->action.run());return b;}
+    ImageButton iconButton(String kind,String label,Runnable action){
+        ImageButton b=new ImageButton(activity);StateListDrawable icons=new StateListDrawable();icons.addState(new int[]{-android.R.attr.state_enabled},new Symbol(kind,muted));icons.addState(new int[]{android.R.attr.state_selected},new Symbol(kind,accent));icons.addState(new int[]{},new Symbol(kind,text));b.setImageDrawable(icons);b.setScaleType(ImageView.ScaleType.FIT_CENTER);b.setBackground(ripple(control,28));int inset=Math.round(10*activity.getResources().getDisplayMetrics().density);b.setPadding(inset,inset,inset,inset);b.setMinimumWidth(touchTarget());b.setMinimumHeight(touchTarget());b.setContentDescription(label);if(android.os.Build.VERSION.SDK_INT>=26)b.setTooltipText(label);b.setOnClickListener(view->action.run());return b;
+    }
     EditText input(String value,String hint){
         EditText input=new EditText(activity);input.setSingleLine(true);input.setTextSize(sp(20));input.setTypeface(font(activity),Typeface.NORMAL);input.setLetterSpacing(0f);
         input.setTextColor(text);input.setHintTextColor(muted);input.setHint(hint);input.setText(value);input.setBackgroundTintList(null);
@@ -53,6 +56,11 @@ final class DuduSettingsUi {
         ImageButton b=new ImageButton(activity);b.setTag("settings-restart-service");b.setContentDescription(I18n.t(R.string.settings_restart_service));
         b.setImageDrawable(new Symbol("restart",muted));b.setScaleType(ImageView.ScaleType.FIT_CENTER);b.setBackground(ripple(Color.TRANSPARENT,20));b.setPadding(dp(8),dp(8),dp(8),dp(8));
         b.setLayoutParams(new LinearLayout.LayoutParams(dp(40),dp(40)));b.setOnClickListener(v->action.run());return b;
+    }
+    View backAction(String tag,Runnable action){
+        ImageButton b=new ImageButton(activity);b.setTag(tag);b.setContentDescription(I18n.t(R.string.ui_back));
+        b.setImageDrawable(new Symbol("back",text));b.setScaleType(ImageView.ScaleType.FIT_CENTER);b.setBackground(ripple(Color.TRANSPARENT,20));b.setPadding(dp(10),dp(10),dp(10),dp(10));
+        b.setLayoutParams(new LinearLayout.LayoutParams(touchTarget(),touchTarget()));b.setOnClickListener(v->action.run());return b;
     }
     View helpAction(String label,Runnable action){
         FrameLayout target=new FrameLayout(activity);target.setTag("settings-help-"+label);target.setFocusable(true);target.setContentDescription(label+" — "+I18n.t(R.string.settings_help));target.setBackground(ripple(Color.TRANSPARENT,24));target.setLayoutParams(new LinearLayout.LayoutParams(touch(),touch()));
@@ -182,15 +190,25 @@ final class DuduSettingsUi {
     private final class Symbol extends Drawable {
         final String kind;final Paint p=new Paint(3);final int color;
         Symbol(String k,int c){kind=k;color=c;}
+        @Override public int getIntrinsicWidth(){return 32;}
+        @Override public int getIntrinsicHeight(){return 32;}
         void drawSized(Canvas c,int x,int y,int size){setBounds(x,y,x+size,y+size);draw(c);}
         @Override public void draw(Canvas c){c.save();Rect b=getBounds();c.translate(b.left,b.top);c.scale(b.width()/32f,b.height()/32f);p.setColor(color);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.7f);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);Path path=new Path();
             switch(kind){
+                case "search":c.drawCircle(13,13,8,p);c.drawLine(19,19,28,28,p);break;
+                case "bluetooth":path.moveTo(9,8);path.lineTo(24,23);path.lineTo(16,30);path.lineTo(16,2);path.lineTo(24,9);path.lineTo(9,24);c.drawPath(path,p);break;
+                case "power":c.drawArc(5,5,27,27,-50,280,false,p);c.drawLine(16,2,16,16,p);break;
+                case "demo":c.drawLine(12,3,20,3,p);path.moveTo(13,3);path.lineTo(13,12);path.lineTo(5,25);path.quadTo(3,29,8,29);path.lineTo(24,29);path.quadTo(29,29,27,25);path.lineTo(19,12);path.lineTo(19,3);c.drawPath(path,p);c.drawLine(9,20,23,20,p);break;
                 case "display":c.drawCircle(16,16,6,p);for(int i=0;i<8;i++){double a=i*Math.PI/4;c.drawLine(16+(float)Math.cos(a)*11,16+(float)Math.sin(a)*11,16+(float)Math.cos(a)*14,16+(float)Math.sin(a)*14,p);}break;
                 case "climate":for(int i=0;i<4;i++){c.save();c.rotate(i*90,16,16);path.reset();path.moveTo(16,16);path.cubicTo(3,17,4,3,13,3);path.cubicTo(18,3,16,10,16,16);p.setStyle(Paint.Style.FILL);c.drawPath(path,p);c.restore();}break;
                 case "sound":path.moveTo(3,12);path.lineTo(9,12);path.lineTo(16,6);path.lineTo(16,26);path.lineTo(9,20);path.lineTo(3,20);path.close();c.drawPath(path,p);c.drawArc(14,8,26,24,-55,110,false,p);c.drawArc(17,3,30,29,-55,110,false,p);break;
                 case "vehicle":path.moveTo(3,15);path.lineTo(8,7);path.lineTo(24,7);path.lineTo(29,15);path.lineTo(29,26);path.lineTo(23,26);path.lineTo(21,22);path.lineTo(11,22);path.lineTo(9,26);path.lineTo(3,26);path.close();c.drawPath(path,p);c.drawLine(4,15,11,18,p);c.drawLine(11,18,21,18,p);c.drawLine(21,18,28,15,p);break;
                 case "system":c.drawRoundRect(3,5,29,25,3,3,p);c.drawLine(11,30,21,30,p);c.drawLine(16,25,16,30,p);c.drawLine(10,11,22,11,p);c.drawLine(10,18,22,18,p);break;
                 case "about":c.drawRoundRect(2,8,30,24,8,8,p);p.setStyle(Paint.Style.FILL);for(int x=9;x<=23;x+=7)c.drawCircle(x,16,1.6f,p);break;
+                case "engine":path.moveTo(7,10);path.lineTo(12,10);path.lineTo(15,7);path.lineTo(24,7);path.lineTo(24,12);path.lineTo(29,12);path.lineTo(29,24);path.lineTo(11,24);path.lineTo(7,20);path.close();c.drawPath(path,p);c.drawLine(3,12,3,22,p);c.drawLine(3,17,7,17,p);c.drawLine(15,3,23,3,p);c.drawLine(19,3,19,7,p);break;
+                case "faults":path.moveTo(16,3);path.lineTo(30,27);path.lineTo(2,27);path.close();c.drawPath(path,p);c.drawLine(16,11,16,18,p);c.drawPoint(16,23,p);break;
+                case "list":for(int y=7;y<=25;y+=9){c.drawCircle(5,y,1.2f,p);c.drawLine(11,y,28,y,p);}break;
+                case "calculate":c.drawRoundRect(6,2,26,30,3,3,p);c.drawLine(10,10,22,10,p);for(int y=16;y<=25;y+=9)for(int x=11;x<=21;x+=10)c.drawCircle(x,y,1.2f,p);break;
                 case "check":p.setStrokeWidth(2.2f);path.moveTo(5,17);path.lineTo(12,24);path.lineTo(28,7);c.drawPath(path,p);break;
                 case "restart":c.drawArc(5,5,27,27,40,285,false,p);path.moveTo(27,3);path.lineTo(27,11);path.lineTo(19,11);c.drawPath(path,p);break;
                 case "back":path.moveTo(21,5);path.lineTo(10,16);path.lineTo(21,27);c.drawPath(path,p);break;

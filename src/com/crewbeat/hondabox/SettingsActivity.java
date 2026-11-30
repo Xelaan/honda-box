@@ -17,6 +17,7 @@ public final class SettingsActivity extends Activity {
     private ThemeController themes;
     private StockOverlaySettings stock;
     private ObdSettings obd;
+    private JsonExport obdExport;
     private BackgroundSetupGuide guide;
     private Dialog detail;
     private String detailKey;
@@ -212,4 +213,6 @@ public final class SettingsActivity extends Activity {
     @Override protected void onStop(){resumed=false;handler.removeCallbacks(refresh);themes.stop();super.onStop();}
     @Override protected void onDestroy(){rebuilding=true;closeDetail();if(ui!=null)ui.close();super.onDestroy();}
     @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] grants){super.onRequestPermissionsResult(code,permissions,grants);themes.permissionResult(code);if(code==ObdSettings.REQUEST&&obd!=null)obd.permissionResult();}
+    void exportObdLog(){if(obdExport==null)obdExport=new JsonExport(this);obdExport.start();}
+    @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);if(obdExport!=null)obdExport.result(request,result,data);}
 }

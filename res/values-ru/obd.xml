@@ -181,4 +181,17 @@
     <string name="obd_fuel_rate">Расход топлива ЭБУ</string>
     <string name="obd_torque_percent">Момент · % от опорного</string>
     <string name="obd_torque_reference">Опорный момент</string>
+    <string name="obd_export_log">Сохранить диагностический журнал</string>
+    <string name="obd_fault_unknown">Расшифровка отсутствует. Код может зависеть от производителя.</string>
+    <string name="obd_dtc_p0420">Эффективность каталитической системы ниже порога · банк 1</string>
+    <string name="obd_dtc_p0301">Обнаружены пропуски воспламенения в цилиндре 1</string>
+    <string name="obd_dtc_p0171">Слишком бедная топливовоздушная смесь · банк 1</string>
+    <string name="obd_age_note">Последние показания сохраняются при пропусках и переподключениях. До 10 секунд — обычная яркость, до 30 секунд — приглушённая, затем — тусклая. Нажмите на значение, чтобы увидеть источник и давность.</string>
+    <string name="obd_last_sample">Последнее измерение</string>
+    <string name="obd_raw_value">Исходное значение</string>
+    <string name="obd_stop_short">Стоп</string>
+    <string name="obd_exit_short">Выйти</string>
+    <string name="obd_profile_short">Параметры</string>
+    <string name="obd_reset_short">Сброс</string>
+    <string name="obd_filter_short">Фильтр</string>
 </resources>

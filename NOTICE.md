@@ -21,3 +21,5 @@ The six `res/drawable-nodpi/settings_section_*.png` illustrations were also gene
 The full local beta includes adapted parameter definitions from [OBDb SAEJ1979](https://github.com/OBDb/SAEJ1979) and [OBDb Acura-TSX](https://github.com/OBDb/Acura-TSX), by their respective contributors, under CC BY-SA 4.0. The APK contains source attribution and the data license under `assets/obd/`; the Setup Pack also includes these notices. The public wrapper/UI does not contain those datasets. The optional provider implementation has its own license in its separate source directory.
 
 No Torque/TorqueScan code or assets, proprietary Honda diagnostic database, vehicle recordings or firmware are included in the beta package. The Honda-derived research database remains local and ignored.
+
+Optional OBD beta builds include generic diagnostic-code titles from [OBDex](https://github.com/foerbsnavi/OBDex), dedicated to the public domain under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). English titles are extracted without repair advice; selected Russian translations are authored for Honda Box. The source data and attribution are bundled with the optional provider.

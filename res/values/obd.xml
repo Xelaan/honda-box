@@ -181,4 +181,17 @@
     <string name="obd_fuel_rate">ECU fuel rate</string>
     <string name="obd_torque_percent">Actual torque · % of reference</string>
     <string name="obd_torque_reference">Reference torque</string>
+    <string name="obd_export_log">Save diagnostic log</string>
+    <string name="obd_fault_unknown">Description unavailable. This may be a manufacturer-specific code.</string>
+    <string name="obd_dtc_p0420">Catalyst system efficiency below threshold · bank 1</string>
+    <string name="obd_dtc_p0301">Cylinder 1 misfire detected</string>
+    <string name="obd_dtc_p0171">Fuel mixture too lean · bank 1</string>
+    <string name="obd_age_note">Last readings stay visible when a request is missed or the adapter reconnects. Values are bright for 10 seconds, muted until 30 seconds, then dim. Tap a value for its source and age.</string>
+    <string name="obd_last_sample">Last reading</string>
+    <string name="obd_raw_value">Raw value</string>
+    <string name="obd_stop_short">Stop</string>
+    <string name="obd_exit_short">Exit</string>
+    <string name="obd_profile_short">Profile</string>
+    <string name="obd_reset_short">Reset</string>
+    <string name="obd_filter_short">Filter</string>
 </resources>

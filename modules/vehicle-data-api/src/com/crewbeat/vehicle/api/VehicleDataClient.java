@@ -49,8 +49,9 @@ public interface VehicleDataClient {
     }
     enum FaultOutcome { OK, NO_RESPONSE, MALFORMED }
     final class FaultCode {
-        public final String code, ecu;
-        public FaultCode(String code,String ecu){this.code=code;this.ecu=ecu;}
+        public final String code, ecu, descriptionEn, descriptionRu;
+        public FaultCode(String code,String ecu){this(code,ecu,"","");}
+        public FaultCode(String code,String ecu,String en,String ru){this.code=code;this.ecu=ecu;descriptionEn=en;descriptionRu=ru;}
     }
     final class FaultGroup {
         public final String kind;public final FaultOutcome outcome;
@@ -61,6 +62,17 @@ public interface VehicleDataClient {
         public final boolean reading;public final long readAt;public final List<FaultGroup> groups;
         public FaultReport(boolean reading,long at,List<FaultGroup> groups){this.reading=reading;readAt=at;this.groups=Collections.unmodifiableList(new ArrayList<>(groups));}
     }
+    final class DiagnosticEntry {
+        public final long atMs;public final String kind,detail;
+        public DiagnosticEntry(long at,String kind,String detail){atMs=at;this.kind=kind;this.detail=detail;}
+    }
+    final class Diagnostics {
+        public final String stage,lastError;public final int connectionAttempts;
+        public final List<DiagnosticEntry> entries;
+        public Diagnostics(String stage,String error,int attempts,List<DiagnosticEntry> entries){this.stage=stage;lastError=error;connectionAttempts=attempts;this.entries=Collections.unmodifiableList(new ArrayList<>(entries));}
+    }
+    /** Bounded local connection/adapter trace; exporting is always a user action. */
+    default Diagnostics diagnostics(){return new Diagnostics("","",0,Collections.emptyList());}
     FaultReport faults();
     /** Explicit standard OBD stored/pending/permanent code read. No clearing operation exists. */
     void readFaults();
@@ -72,8 +84,9 @@ public interface VehicleDataClient {
         }
     }
     final class Calculated {
-        public final String id,unit,quality,requires;public final Double value;
-        public Calculated(String id,Double value,String unit,String quality,String requires){this.id=id;this.value=value;this.unit=unit;this.quality=quality;this.requires=requires;}
+        public final String id,unit,quality,requires;public final Double value;public final long updatedAt;
+        public Calculated(String id,Double value,String unit,String quality,String requires){this(id,value,unit,quality,requires,0);}
+        public Calculated(String id,Double value,String unit,String quality,String requires,long at){this.id=id;this.value=value;this.unit=unit;this.quality=quality;this.requires=requires;updatedAt=at;}
     }
     VehicleProfile profile();
     void configureProfile(VehicleProfile profile);

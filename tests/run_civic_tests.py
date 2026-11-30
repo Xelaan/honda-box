@@ -16,8 +16,9 @@ with tempfile.TemporaryDirectory(prefix="honda-civic-tests-") as directory:
     generated.mkdir(); classes.mkdir()
     subprocess.run([str(build.android_tool("aapt")), "package", "-f", "-M", str(root / "AndroidManifest.xml"),
                     "-I", str(build.ANDROID), "-J", str(generated), "-S", str(root / "res"), "-A", str(root / "assets")], check=True)
+    build.generate_build_info(generated)
     cp = os.pathsep.join([str(build.ANDROID)] + [str(p) for p in (root / "third_party/shizuku").glob("*.jar")])
-    sources = list((root / "src").rglob("*.java")) + list(generated.rglob("*.java"))
+    sources = list((root / "src").rglob("*.java")) + list(generated.rglob("*.java")) + list((root / "modules/vehicle-data-api/src").rglob("*.java"))
     sources += [root / "tests/host" / (suite + ".java") for suite in suites]
     subprocess.run([str(build.executable("javac")), "-encoding", "UTF-8", "-source", "8", "-target", "8",
                     "-classpath", cp, "-d", str(classes)] + list(map(str, sources)), check=True)

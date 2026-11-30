@@ -16,6 +16,7 @@ public final class SettingsActivity extends Activity {
     private DuduSettingsUi ui;
     private ThemeController themes;
     private StockOverlaySettings stock;
+    private ObdSettings obd;
     private BackgroundSetupGuide guide;
     private Dialog detail;
     private String detailKey;
@@ -33,7 +34,7 @@ public final class SettingsActivity extends Activity {
     private static final int[] TITLES={R.string.settings_display,R.string.settings_climate,R.string.settings_sound,R.string.settings_vehicle,R.string.settings_system,R.string.settings_about};
     private static final String[] ICONS={"display","climate","sound","vehicle","system","about"};
     private String t(int id){return I18n.t(id);}
-    @Override public void onCreate(Bundle state){super.onCreate(state);themes=new ThemeController(this,this::build);if(state!=null){category=state.getInt("category",0);detailKey=state.getString("detail");}build();}
+    @Override public void onCreate(Bundle state){super.onCreate(state);themes=new ThemeController(this,this::build);if(state!=null){category=state.getInt("category",0);detailKey=state.getString("detail");}else{category=Math.max(0,Math.min(5,getIntent().getIntExtra("settingsCategory",0)));detailKey=getIntent().getStringExtra("settingsDetail");}build();}
     @Override protected void onSaveInstanceState(Bundle b){super.onSaveInstanceState(b);b.putInt("category",category);b.putString("detail",detailKey);}
     private void build(){
         String reopen=detailKey;int scroll=content==null?0:content.getScrollY();int dialogScroll=0;
@@ -45,11 +46,15 @@ public final class SettingsActivity extends Activity {
         LinearLayout root=ui.column();root.setBackgroundColor(ui.bg);
         LinearLayout main=new LinearLayout(this);main.setOrientation(getResources().getConfiguration().screenWidthDp<600?1:0);root.addView(main,new LinearLayout.LayoutParams(-1,0,1));
         boolean narrow=getResources().getConfiguration().screenWidthDp<600;
-        LinearLayout nav=ui.column();if(narrow)nav.setOrientation(LinearLayout.HORIZONTAL);nav.setPadding(ui.layoutDp(24),ui.dp(16),ui.layoutDp(14),ui.dp(8));
-        for(int i=0;i<TITLES.length;i++){final int index=i;LinearLayout item=ui.row();item.setTag("settings-category-"+ICONS[i]);item.setPadding(ui.layoutDp(44),ui.dp(8),ui.layoutDp(12),ui.dp(8));item.setMinimumHeight(Math.max(ui.touchTarget(),ui.dp(56)));item.setBackground(ui.ripple(category==i?ui.card:ui.bg,14));item.setSelected(category==i);item.setContentDescription(t(TITLES[i]));item.setFocusable(true);item.addView(ui.icon(ICONS[i],ui.text,28));TextView title=ui.text(t(TITLES[i]),23,ui.text);LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(0,-2,1);tp.leftMargin=ui.layoutDp(22);item.addView(title,tp);item.setOnClickListener(v->{category=index;detailKey=null;content=null;build();});LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(narrow?ui.dp(210):-1,-2);ip.bottomMargin=ui.dp(4);nav.addView(item,ip);}
+        LinearLayout nav=ui.column();if(narrow)nav.setOrientation(LinearLayout.HORIZONTAL);nav.setPadding(ui.dp(24),ui.dp(16),ui.dp(14),ui.dp(8));
+        for(int i=0;i<TITLES.length;i++){final int index=i;LinearLayout item=ui.row();item.setTag("settings-category-"+ICONS[i]);item.setPadding(ui.dp(36),ui.dp(8),ui.dp(12),ui.dp(8));item.setMinimumHeight(Math.max(ui.touchTarget(),ui.dp(56)));item.setBackground(ui.ripple(category==i?ui.card:ui.bg,14));item.setSelected(category==i);item.setContentDescription(t(TITLES[i]));item.setFocusable(true);item.addView(ui.icon(ICONS[i],ui.text,28));TextView title=ui.text(t(TITLES[i]),23,ui.text);LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(0,-2,1);tp.leftMargin=ui.dp(22);item.addView(title,tp);item.setOnClickListener(v->{category=index;detailKey=null;content=null;build();});LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(narrow?ui.dp(210):-1,-2);ip.bottomMargin=ui.dp(4);nav.addView(item,ip);}
         View navigation;if(narrow){HorizontalScrollView tabs=new HorizontalScrollView(this);tabs.setHorizontalScrollBarEnabled(false);tabs.addView(nav);navigation=tabs;}else{ScrollView sidebar=new ScrollView(this);sidebar.setVerticalScrollBarEnabled(false);sidebar.addView(nav);navigation=sidebar;}LinearLayout rail=ui.column();rail.addView(navigation,new LinearLayout.LayoutParams(-1,0,1));
-        LinearLayout statusLine=ui.row();statusLine.setPadding(ui.dp(44),ui.dp(8),ui.dp(18),ui.dp(12));connectionLight=new View(this);statusLine.addView(connectionLight,new LinearLayout.LayoutParams(ui.dp(8),ui.dp(8)));connection=ui.text("",15,ui.muted);LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(0,-2,1);sp.leftMargin=ui.dp(12);statusLine.addView(connection,sp);rail.addView(statusLine,new LinearLayout.LayoutParams(-1,-2));
-        main.addView(rail,new LinearLayout.LayoutParams(narrow?-1:ui.layoutDp(Math.min(420,getResources().getConfiguration().screenWidthDp*.26f)),narrow?ui.dp(124):-1));
+        LinearLayout statusLine=ui.row(),statusContent=ui.row();statusLine.setPadding(ui.dp(44),ui.dp(8),ui.dp(18),ui.dp(12));
+        connectionLight=new View(this);statusContent.addView(connectionLight,new LinearLayout.LayoutParams(ui.dp(8),ui.dp(8)));
+        connection=ui.text("",15,ui.muted);connection.setTag("settings-service-status");LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-2,-2,1);sp.leftMargin=ui.dp(12);statusContent.addView(connection,sp);
+        statusContent.addView(ui.restartAction(()->{try{BackgroundSettings.restart(this);updateStatus();}catch(RuntimeException e){ProbeState.INSTANCE.log("SERVICE RESTART ERROR: "+e);Toast.makeText(this,t(R.string.settings_unavailable),Toast.LENGTH_SHORT).show();}}));
+        statusLine.addView(statusContent,new LinearLayout.LayoutParams(-2,-2));rail.addView(statusLine,new LinearLayout.LayoutParams(-1,-2));
+        main.addView(rail,new LinearLayout.LayoutParams(narrow?-1:ui.dp(Math.min(420,getResources().getConfiguration().screenWidthDp*.26f)),narrow?ui.dp(124):-1));
         content=new ScrollView(this);content.setVerticalScrollBarEnabled(false);content.setHorizontalScrollBarEnabled(false);content.setTag("settings-content");content.setFillViewport(true);page=ui.column();page.setPadding(ui.layoutDp(16),ui.dp(28),ui.layoutDp(24),ui.dp(24));content.addView(page);main.addView(content,new LinearLayout.LayoutParams(narrow?-1:0,narrow?0:-1,1));
         int screenWidth=getResources().getConfiguration().screenWidthDp,screenHeight=getResources().getConfiguration().screenHeightDp;
         boolean ultraWide=SettingsSectionArt.fits(screenWidth,screenHeight);
@@ -60,7 +65,30 @@ public final class SettingsActivity extends Activity {
         content.post(()->content.scrollTo(0,scroll));rebuilding=false;if(reopen!=null){openDetail(reopen);if(detail!=null){final int y=dialogScroll;ScrollView s=detail.findViewById(android.R.id.content).findViewWithTag("settings-dialog-scroll");if(s!=null)s.post(()->s.scrollTo(0,y));}}
     }
     private String on(boolean value){return t(value?R.string.settings_on:R.string.settings_off);}
-    private void tile(String key,int title,String value,String art){tiles(ui.tile("settings-open-"+key,t(title),value,art,()->openDetail(key)));}
+    private boolean singleSwitch(String key){return "climate-large".equals(key)||"volume".equals(key)||"vehicle-menu".equals(key)||"compatibility".equals(key);}
+    private Boolean enabledSetting(String key){switch(key){
+        case "climate-large":return ClimateOverlay.enabled(this);case "climate-strip":return ClimateStripOverlay.enabled(this);
+        case "volume":return VolumeOverlay.enabled(this);case "track":return TrackOverlay.enabled(this);case "source":return SourceOverlay.enabled(this);
+        case "players":return AudioSourceController.enabled(this);case "vehicle-menu":return CarMenuOverlay.enabled(this);
+        case "compatibility":return AccordCompatibility.enabled(this);case "background":return BackgroundSettings.autoStart(this);default:return null;
+    }}
+    private void settingEnabled(String key,boolean on){switch(key){
+        case "climate-large":ClimateOverlay.enabled(this,on);break;case "climate-strip":ClimateStripOverlay.enabled(this,on);break;
+        case "volume":VolumeOverlay.options(this,on,false);break;case "track":TrackOverlay.enabled(this,on);break;case "source":SourceOverlay.enabled(this,on);break;
+        case "players":AudioSourceController.enabled(this,on);break;case "vehicle-menu":CarMenuOverlay.enabled(this,on);break;
+        case "compatibility":AccordCompatibility.enabled(this,on);break;case "background":BackgroundSettings.autoStart(this,on);break;
+        default:throw new IllegalArgumentException(key);
+    }notifyOverlay();build();}
+    private int cardHelpText(String key){switch(key){case "players":return R.string.settings_players_help;case "aux-playback":return R.string.aux_playback_notes;case "track":return R.string.settings_track_help;case "climate-strip":return R.string.settings_compact_climate_notes;case "source":return R.string.source_popup_notes;default:return 0;}}
+    private int cardHelpTitle(String key){switch(key){case "players":return R.string.settings_players_short;case "aux-playback":return R.string.settings_aux_playback_short;case "track":return R.string.settings_track_short;case "climate-strip":return R.string.settings_compact_climate;case "source":return R.string.settings_audio_source;default:throw new IllegalArgumentException(key);}}
+    private void tile(String key,int title,String value,String art){
+        Runnable help=singleSwitch(key)?()->openDetail(key):cardHelpText(key)!=0?()->openDetail("help:"+key):null;
+        Boolean enabled=enabledSetting(key);if(enabled==null){tiles(ui.tile("settings-open-"+key,t(title),value,art,()->openDetail(key),help));return;}
+        tiles(ui.toggleTile("settings-open-"+key,t(title),enabled,art,singleSwitch(key)?null:()->openDetail(key),on->settingEnabled(key,on),help));
+    }
+    private void settingHelp(LinearLayout body,int explanation){TextView text=ui.text(t(explanation),20,ui.text);text.setTag("settings-help-text");text.setTextIsSelectable(true);text.setLineSpacing(ui.dp(4),1);ui.add(body,text);}
+    private void primary(LinearLayout body,String key,String tag,int title,int help){ui.primaryRow(body,tag,t(title),enabledSetting(key),help==0?null:t(help),on->settingEnabled(key,on),previewExtra(key)==null?null:()->{LinearLayout text=ui.column();settingHelp(text,help);ui.showInformation(t(title),text,null,previewButton(key));});}
+
     private LinearLayout tileRow;private boolean secondTile;
     private void tiles(View tile){
         boolean wide=getResources().getConfiguration().screenWidthDp>=900;
@@ -72,40 +100,44 @@ public final class SettingsActivity extends Activity {
     private void appearance(){tileRow=null;section(R.string.settings_appearance_short);tile("theme",R.string.settings_day_night,themeName(),"display");tile("accent",R.string.accent_title,"","sound");section(R.string.language);tile("language",R.string.language,I18n.language(this).equals("en")?"English":I18n.language(this).equals("ru")?"Русский":t(R.string.system_language),null);}
     private void climate(){tileRow=null;section(R.string.settings_climate_panels);tile("climate-large",R.string.settings_large_climate,on(ClimateOverlay.enabled(this)),"climate");tile("climate-strip",R.string.settings_compact_climate,on(ClimateStripOverlay.enabled(this)),"climate");section(R.string.settings_access);tile("permission",R.string.settings_overlay_permission_title,t(Settings.canDrawOverlays(this)?R.string.ui_permission_granted:R.string.ui_permission_not_granted),null);}
     private void sound(){tileRow=null;section(R.string.settings_playback);tile("players",R.string.settings_players_short,on(AudioSourceController.enabled(this)),"sound");tile("aux",R.string.settings_aux,SourceSettings.auxName(this),null);tile("aux-playback",R.string.settings_aux_playback_short,t(returnLabel()),null);section(R.string.settings_overlays_short);tile("volume",R.string.settings_volume_popup,on(VolumeOverlay.enabled(this)),"sound");tile("track",R.string.settings_track_short,on(TrackOverlay.enabled(this)),null);tile("source",R.string.settings_audio_source,on(SourceOverlay.enabled(this)),null);}
-    private void vehicle(){tileRow=null;section(R.string.settings_vehicle_display);tile("vehicle-menu",R.string.settings_car_menu,on(CarMenuOverlay.enabled(this)),"vehicle");tile("compatibility",R.string.settings_compatibility,on(AccordCompatibility.enabled(this)),"vehicle");}
+    private void vehicle(){tileRow=null;section(R.string.settings_vehicle_display);tile("vehicle-menu",R.string.settings_car_menu,on(CarMenuOverlay.enabled(this)),"vehicle");tile("compatibility",R.string.settings_compatibility,on(AccordCompatibility.enabled(this)),"vehicle");section(R.string.obd_connection_section);tile("obd",R.string.obd_adapter,t(R.string.obd_connection_types),"vehicle");tile("obd-calculation",R.string.obd_calculation_profile,t(R.string.obd_calculated),null);}
     private void system(){tileRow=null;section(R.string.settings_service);tile("background",R.string.background_operation,on(BackgroundSettings.autoStart(this)),"system");tile("permission",R.string.settings_overlay_permission_title,t(Settings.canDrawOverlays(this)?R.string.ui_permission_granted:R.string.ui_permission_not_granted),null);tile("stock",R.string.stock_title,t(R.string.settings_shizuku),null);tile("guides",R.string.setup_guides,t(R.string.settings_boot_wake),null);}
-    private void about(){tileRow=null;section(R.string.settings_information);String version="";try{version=getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(Exception ignored){}tile("about",R.string.settings_about_app,"Honda Box · "+version,"vehicle");tile("hardware",R.string.settings_supported_hardware,t(R.string.settings_hardware_subtitle),null);tiles(ui.tile("settings-open-debug",t(R.string.debug_title),t(R.string.settings_diagnostics),null,()->startActivity(new Intent(this,DebugActivity.class))));}
+    private String appVersion(){try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(Exception ignored){return "—";}}
+    private void about(){tileRow=null;section(R.string.settings_information);tile("about",R.string.settings_about_app,"Honda Box · "+appVersion(),"vehicle");tile("hardware",R.string.settings_supported_hardware,t(R.string.settings_hardware_subtitle),null);tiles(ui.tile("settings-open-debug",t(R.string.debug_title),t(R.string.settings_diagnostics),null,()->startActivity(new Intent(this,DebugActivity.class))));}
     private int returnLabel(){switch(AuxPlaybackSettings.onReturn(this)){case ALWAYS_PLAY:return R.string.aux_return_always;case IF_AUTO_PAUSED:return R.string.aux_return_if_paused;default:return R.string.aux_return_nothing;}}
     private void updateStatus(){if(connection!=null){ProbeState.Snapshot s=ProbeState.INSTANCE.overlaySnapshot();boolean connected=s.running&&s.connected;connection.setText(t(connected?R.string.settings_connected:s.running?R.string.settings_connecting:R.string.settings_stopped));connectionLight.setBackground(ui.shape(connected?0xFF59A876:0xFFD66A6A,4));connectionLight.setContentDescription(connection.getText());}}
     void trackDialog(Dialog d){if(!ui.dialogs.contains(d))ui.dialogs.add(d);}
-    private void closeDetail(){if(detail!=null){Dialog previous=detail;detail=null;previous.dismiss();}if(stock!=null){stock.close();stock=null;}if(guide!=null){guide.close();guide=null;}}
+    private void closeDetail(){if(obd!=null){obd.close();obd=null;}if(detail!=null){Dialog previous=detail;detail=null;previous.dismiss();}if(stock!=null){stock.close();stock=null;}if(guide!=null){guide.close();guide=null;}}
     private void openDetail(String key){
         if("android-media".equals(key))key="track";
-        closeDetail();detailKey=key;LinearLayout body=ui.column();int title;
-        switch(key){
+        closeDetail();detailKey=key;LinearLayout body=ui.column();int title;boolean cardHelp=key.startsWith("help:");
+        if(cardHelp){key=key.substring(5);title=cardHelpTitle(key);settingHelp(body,cardHelpText(key));}
+        else switch(key){
             case "theme":title=R.string.settings_day_night;themeControls(body);break;
             case "accent":title=R.string.accent_title;accentChoices(body);break;
             case "language":title=R.string.language;languageChoices(body);break;
-            case "climate-large":title=R.string.settings_large_climate;toggle(body,"climate-large-enabled",R.string.settings_large_climate,ClimateOverlay.enabled(this),R.string.settings_popup_climate_notes,v->ClimateOverlay.enabled(this,v));preview(body,"climateDemo",R.string.settings_large_climate_demo);break;
+            case "climate-large":title=R.string.settings_large_climate;settingHelp(body,R.string.settings_popup_climate_notes);break;
             case "climate-strip":title=R.string.settings_compact_climate;stripControls(body);break;
-            case "volume":title=R.string.settings_volume_popup;toggle(body,"volume-enabled",R.string.ui_show_on_volume_changes,VolumeOverlay.enabled(this),R.string.settings_volume_help,v->VolumeOverlay.options(this,v,false));preview(body,"demo",R.string.settings_volume_demo);break;
-            case "track":title=R.string.settings_track_short;toggle(body,"track-enabled",R.string.track_popup,TrackOverlay.enabled(this),R.string.settings_track_help,v->TrackOverlay.enabled(this,v));androidTrackControls(body);preview(body,"trackDemo",R.string.track_demo_button);break;
-            case "source":title=R.string.settings_audio_source;toggle(body,"source-enabled",R.string.ui_show_source_on_change_3,SourceOverlay.enabled(this),R.string.source_popup_notes,v->{SourceOverlay.enabled(this,v);build();});CheckBox off=toggle(body,"source-keep-off",R.string.source_keep_off,SourceOverlay.keepVisibleWhenOff(this),R.string.source_keep_off_notes,v->SourceOverlay.keepVisibleWhenOff(this,v));off.setEnabled(SourceOverlay.enabled(this));break;
-            case "players":title=R.string.settings_players_short;toggle(body,"players-enabled",R.string.ui_open_player_on_source_change,AudioSourceController.enabled(this),R.string.settings_players_help,v->AudioSourceController.enabled(this,v));toggle(body,"hide-player-aux",R.string.hide_player_on_aux,SourceSettings.hideOnAux(this),R.string.settings_hide_aux_help,v->SourceSettings.hideOnAux(this,v));break;
+            case "volume":title=R.string.settings_volume_popup;settingHelp(body,R.string.settings_volume_help);break;
+            case "track":title=R.string.settings_track_short;primary(body,"track","track-enabled",R.string.track_popup,R.string.settings_track_help);androidTrackControls(body);break;
+            case "source":title=R.string.settings_audio_source;primary(body,"source","source-enabled",R.string.ui_show_source_on_change_3,R.string.source_popup_notes);CheckBox off=toggle(body,"source-keep-off",R.string.source_keep_off,SourceOverlay.keepVisibleWhenOff(this),R.string.source_keep_off_notes,v->SourceOverlay.keepVisibleWhenOff(this,v));off.setEnabled(SourceOverlay.enabled(this));break;
+            case "players":title=R.string.settings_players_short;primary(body,"players","players-enabled",R.string.ui_open_player_on_source_change,R.string.settings_players_help);toggle(body,"hide-player-aux",R.string.hide_player_on_aux,SourceSettings.hideOnAux(this),R.string.settings_hide_aux_help,v->SourceSettings.hideOnAux(this,v));break;
             case "aux":title=R.string.settings_aux;auxName(body);break;
             case "aux-playback":title=R.string.settings_aux_playback_short;toggle(body,"aux-pause-android",R.string.aux_pause_android,AuxPlaybackSettings.pauseOnLeave(this),R.string.aux_playback_notes,v->AuxPlaybackSettings.pauseOnLeave(this,v));ui.add(body,ui.heading(t(R.string.aux_return_playback),t(R.string.aux_playback_notes)));String[] choices={t(R.string.aux_return_always),t(R.string.aux_return_if_paused),t(R.string.aux_return_nothing)};choiceList(body,"aux-return",choices,AuxPlaybackSettings.onReturn(this).ordinal(),i->{AuxPlaybackSettings.onReturn(this,AuxPlaybackPolicy.ReturnAction.values()[i]);build();});break;
 
-            case "vehicle-menu":title=R.string.settings_car_menu;toggle(body,"vehicle-menu-enabled",R.string.ui_show_the_vehicle_menu,CarMenuOverlay.enabled(this),R.string.ui_three_lines_from_the_vehicle,v->CarMenuOverlay.enabled(this,v));preview(body,"carMenuDemo",R.string.ui_menu_test_15_seconds);break;
-            case "compatibility":title=R.string.settings_compatibility;ui.toggleRow(body,"process-as-honda-accord",t(R.string.accord_compatibility_toggle),AccordCompatibility.enabled(this),t(R.string.accord_compatibility_notes),v->{AccordCompatibility.enabled(this,v);notifyOverlay();},false);break;
+            case "vehicle-menu":title=R.string.settings_car_menu;settingHelp(body,R.string.ui_three_lines_from_the_vehicle);break;
+            case "obd-calculation":title=R.string.obd_calculation_profile;ui.add(body,new CalculationSettings(this,()->{closeDetail();detailKey=null;build();}).controls());break;
+            case "obd":title=R.string.obd_adapter;obd=new ObdSettings(this);ui.add(body,obd.controls());break;
+            case "compatibility":title=R.string.settings_compatibility;settingHelp(body,R.string.accord_compatibility_notes);break;
             case "permission":title=R.string.settings_overlay_permission_title;ui.add(body,ui.heading(t(Settings.canDrawOverlays(this)?R.string.ui_permission_granted:R.string.ui_permission_not_granted),t(R.string.settings_overlay_permission_notes)));ui.add(body,ui.button(t(R.string.ui_allow_display_over_other_apps),true,()->launch(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+getPackageName())))));break;
             case "background":title=R.string.background_operation;background(body);break;
-            case "stock":title=R.string.stock_title;stock=new StockOverlaySettings(this);View controls=stock.controls();removeText((ViewGroup)controls,t(R.string.stock_title));removeText((ViewGroup)controls,t(R.string.stock_scope));controls.setPadding(0,0,0,0);controls.setBackgroundColor(Color.TRANSPARENT);ui.styleExisting(controls);ui.add(body,ui.heading(t(R.string.settings_shizuku),t(R.string.stock_scope)));ui.add(body,controls);stock.start();break;
+            case "stock":title=R.string.stock_title;stock=new StockOverlaySettings(this);ui.add(body,stock.controls());stock.start();break;
             case "hardware":title=R.string.settings_supported_hardware;supportedHardware(body);break;
             case "guides":title=R.string.setup_guides;guide=new BackgroundSetupGuide(this);View guides=guide.controls();ui.add(body,guides);break;
-            default:title=R.string.settings_about_app;ui.add(body,ui.heading("Honda Box",t(R.string.settings_about_help)));TextView version=ui.text(getPackageName(),17,ui.muted);version.setTextIsSelectable(true);ui.add(body,version);ui.add(body,ui.text("MiSans · Xiaomi",16,ui.muted));break;
+            default:title=R.string.settings_about_app;TextView version=ui.text(t(R.string.settings_app_version)+": "+appVersion(),20,ui.text);version.setTag("settings-app-version");ui.add(body,version);TextView date=ui.text(t(R.string.settings_build_date)+": "+BuildInfo.DATE,17,ui.muted);date.setTag("settings-build-date");ui.add(body,date);settingHelp(body,R.string.settings_about_help);ui.add(body,ui.text("© "+BuildInfo.DATE.substring(0,4)+" Alex Naymushin",17,ui.muted));ui.add(body,ui.text("MiSans · Xiaomi",16,ui.muted));break;
         }
         final Dialog[] opened={null};
-        Runnable closed=()->{if(detail!=opened[0])return;detail=null;detailKey=null;if(stock!=null){stock.close();stock=null;}if(guide!=null){guide.close();guide=null;}if(!rebuilding)build();};opened[0]="hardware".equals(key)?ui.showInformation(t(title),body,closed):ui.show(t(title),body,closed);detail=opened[0];
+        Runnable closed=()->{if(detail!=opened[0])return;detail=null;detailKey=null;if(obd!=null){obd.close();obd=null;}if(stock!=null){stock.close();stock=null;}if(guide!=null){guide.close();guide=null;}if(!rebuilding)build();};opened[0]=(cardHelp||"hardware".equals(key)||singleSwitch(key))?ui.showInformation(t(title),body,closed,previewButton(key)):ui.show(t(title),body,closed);detail=opened[0];
     }
     private void supportedHardware(LinearLayout body){
         body.setTag("supported-hardware-content");
@@ -132,11 +164,10 @@ public final class SettingsActivity extends Activity {
         ui.add(body,ui.choiceRow("settings-accent-custom",t(R.string.accent_custom),custom,current,()->new AccentController(this,this::build).showPicker()));ui.add(body,ui.heading(t(R.string.settings_help),t(R.string.accent_notes)));
     }
     private void stripControls(LinearLayout body){
-        LinearLayout intro=ui.row();intro.addView(ui.text(t(R.string.settings_compact_summary),20,ui.text),new LinearLayout.LayoutParams(0,-2,1));intro.addView(ui.help(t(R.string.settings_compact_climate),t(R.string.settings_compact_climate_notes)));ui.add(body,intro);
-        toggle(body,"climate-strip-enabled",R.string.settings_strip_enabled,ClimateStripOverlay.enabled(this),0,v->{ClimateStripOverlay.enabled(this,v);build();});
+        primary(body,"climate-strip","climate-strip-enabled",R.string.settings_compact_climate,R.string.settings_compact_climate_notes);
         CheckBox hide=toggle(body,"climate-strip-autohide",R.string.settings_strip_hide,ClimateStripOverlay.alwaysAutoHide(this),R.string.climate_strip_always_hide_notes,v->ClimateStripOverlay.alwaysAutoHide(this,v));hide.setEnabled(ClimateStripOverlay.enabled(this));
         CheckBox expand=toggle(body,"climate-strip-expand",R.string.settings_strip_buttons,ClimateStripOverlay.expandButton(this),R.string.climate_strip_button_notes,v->{ClimateStripOverlay.expandButton(this,v);build();});expand.setEnabled(ClimateStripOverlay.enabled(this));
-        CheckBox buttonHide=toggle(body,"climate-strip-button-hide",R.string.settings_strip_buttons_hide,ClimateStripOverlay.buttonAutoHide(this),R.string.climate_strip_button_hide_notes,v->ClimateStripOverlay.buttonAutoHide(this,v));buttonHide.setEnabled(ClimateStripOverlay.enabled(this)&&ClimateStripOverlay.expandButton(this));preview(body,"climateStripDemo",R.string.settings_strip_demo);
+        CheckBox buttonHide=toggle(body,"climate-strip-button-hide",R.string.settings_strip_buttons_hide,ClimateStripOverlay.buttonAutoHide(this),R.string.climate_strip_button_hide_notes,v->ClimateStripOverlay.buttonAutoHide(this,v));buttonHide.setEnabled(ClimateStripOverlay.enabled(this)&&ClimateStripOverlay.expandButton(this));
     }
     private void themeControls(LinearLayout body){
         ui.add(body,ui.heading(t(R.string.settings_theme_mode),t(R.string.theme_auto_criterion)));
@@ -164,18 +195,21 @@ public final class SettingsActivity extends Activity {
         ui.add(body,ui.button(t(R.string.battery_settings),false,()->launch(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))));
         ui.add(body,ui.button(t(R.string.dudu_settings),false,()->launch(new Intent(Settings.ACTION_SETTINGS))));
     }
-    private void preview(LinearLayout body,String extra,int title){
-        LinearLayout row=ui.row();row.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);Button b=ui.button(t(title),false,()->{
+    private String previewExtra(String key){switch(key){case "climate-large":return "climateDemo";case "climate-strip":return "climateStripDemo";case "volume":return "demo";case "track":return "trackDemo";case "vehicle-menu":return "carMenuDemo";default:return null;}}
+    private Button previewButton(String key){
+        String extra=previewExtra(key);if(extra==null)return null;
+        Button b=ui.button(t(R.string.settings_preview_overlay),false,()->{
             if(!Settings.canDrawOverlays(this)){Toast.makeText(this,t(R.string.ui_overlay_permission_not_granted),Toast.LENGTH_LONG).show();return;}
             if(!ProbeState.INSTANCE.overlaySnapshot().running){Toast.makeText(this,t(R.string.ui_connect_first),Toast.LENGTH_SHORT).show();return;}
             try{startService(new Intent(this,ProbeService.class).setAction(ProbeService.OVERLAY).putExtra(extra,true));}catch(RuntimeException e){Toast.makeText(this,t(R.string.settings_unavailable),Toast.LENGTH_LONG).show();}
-        });b.setPadding(ui.dp(14),ui.dp(4),ui.dp(14),ui.dp(4));row.addView(b,new LinearLayout.LayoutParams(-2,-2));ui.add(body,row);
+        });b.setTag("settings-preview-"+extra);return b;
     }
     private void notifyOverlay(){if(ProbeState.INSTANCE.overlaySnapshot().running)try{startService(new Intent(this,ProbeService.class).setAction(ProbeService.OVERLAY));}catch(RuntimeException ignored){}}
     private void launch(Intent intent){try{startActivity(intent);}catch(RuntimeException e){Toast.makeText(this,t(R.string.settings_unavailable),Toast.LENGTH_LONG).show();}}
     private void removeText(ViewGroup parent,String text){for(int i=parent.getChildCount()-1;i>=0;i--){View v=parent.getChildAt(i);if(v instanceof TextView&&((TextView)v).getText().toString().equals(text))parent.removeViewAt(i);else if(v instanceof ViewGroup)removeText((ViewGroup)v,text);}}
     @Override protected void onResume(){super.onResume();resumed=true;build();themes.start();handler.removeCallbacks(refresh);handler.post(refresh);}
+    @Override protected void onPause(){if(obd!=null)obd.close();super.onPause();}
     @Override protected void onStop(){resumed=false;handler.removeCallbacks(refresh);themes.stop();super.onStop();}
     @Override protected void onDestroy(){rebuilding=true;closeDetail();if(ui!=null)ui.close();super.onDestroy();}
-    @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] grants){super.onRequestPermissionsResult(code,permissions,grants);themes.permissionResult(code);}
+    @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] grants){super.onRequestPermissionsResult(code,permissions,grants);themes.permissionResult(code);if(code==ObdSettings.REQUEST&&obd!=null)obd.permissionResult();}
 }

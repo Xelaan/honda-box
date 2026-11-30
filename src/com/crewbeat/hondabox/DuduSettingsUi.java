@@ -9,7 +9,7 @@ import android.widget.*;
 
 /** DUDU settings surfaces; all icons and panel illustrations are resolution-independent. */
 final class DuduSettingsUi {
-    static final int CARD_INSET=28, GRID_GAP=24, ROW_GAP=18, DIALOG_INSET=36, ROW_INSET=20, HELP_SIZE=22;
+    static final int CARD_INSET=28, GRID_GAP=24, ROW_GAP=18, DIALOG_INSET=36, ROW_INSET=20, HELP_SIZE=24;
     private static Typeface typeface;
     static Typeface font(android.content.Context context){if(typeface==null)typeface=Typeface.createFromAsset(context.getAssets(),"fonts/MiSansLatin-Regular.ttf");return typeface;}
     final Activity activity;
@@ -29,7 +29,7 @@ final class DuduSettingsUi {
         control=night?0xFF373B40:0xFFE3E6E7; dialog=night?0xFF24272A:0xFFEDEFF0;
     }
     private int windowHeight(){int measured=activity.getWindow().getDecorView().getHeight();return measured>0?measured:activity.getResources().getDisplayMetrics().heightPixels;}
-    private int windowWidth(){int width=activity.getResources().getDisplayMetrics().widthPixels;return Math.min(width-dp(32),activity.getResources().getConfiguration().screenWidthDp>=900?Math.max(dp(540),Math.round(width*.46f*scale)):dp(600));}
+    private int windowWidth(){int width=activity.getResources().getDisplayMetrics().widthPixels;return Math.min(width-layoutDp(32),activity.getResources().getConfiguration().screenWidthDp>=900?Math.max(layoutDp(540),Math.round(width*.46f*layoutScale)):layoutDp(600));}
     int dp(float n){return Math.round(n*scale*activity.getResources().getDisplayMetrics().density);}
     int layoutDp(float n){return Math.round(n*layoutScale*activity.getResources().getDisplayMetrics().density);}
     int touchTarget(){return Math.round(44*activity.getResources().getDisplayMetrics().density);}
@@ -49,6 +49,11 @@ final class DuduSettingsUi {
         input.setOnFocusChangeListener((v,focused)->{GradientDrawable surface=shape(field,12);if(focused)surface.setStroke(Math.max(1,dp(1)),accent);input.setBackground(surface);});return input;
     }
     View icon(String kind,int color,int size){View v=new View(activity);v.setBackground(new Symbol(kind,color));v.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);v.setLayoutParams(new LinearLayout.LayoutParams(dp(size),dp(size)));return v;}
+    View restartAction(Runnable action){
+        ImageButton b=new ImageButton(activity);b.setTag("settings-restart-service");b.setContentDescription(I18n.t(R.string.settings_restart_service));
+        b.setImageDrawable(new Symbol("restart",muted));b.setScaleType(ImageView.ScaleType.FIT_CENTER);b.setBackground(ripple(Color.TRANSPARENT,20));b.setPadding(dp(8),dp(8),dp(8),dp(8));
+        b.setLayoutParams(new LinearLayout.LayoutParams(dp(40),dp(40)));b.setOnClickListener(v->action.run());return b;
+    }
     View helpAction(String label,Runnable action){
         FrameLayout target=new FrameLayout(activity);target.setTag("settings-help-"+label);target.setFocusable(true);target.setContentDescription(label+" — "+I18n.t(R.string.settings_help));target.setBackground(ripple(Color.TRANSPARENT,24));target.setLayoutParams(new LinearLayout.LayoutParams(touch(),touch()));
         View glyph=icon("help",text,HELP_SIZE);FrameLayout.LayoutParams gp=new FrameLayout.LayoutParams(dp(HELP_SIZE),dp(HELP_SIZE),Gravity.CENTER);target.addView(glyph,gp);target.setOnClickListener(v->action.run());return target;
@@ -66,7 +71,32 @@ final class DuduSettingsUi {
         ((SettingsActivity)activity).trackDialog(d);
     }
 
-    LinearLayout heading(String label,String explanation){LinearLayout r=row();TextView t=text(label,20,text);r.addView(t,new LinearLayout.LayoutParams(0,-2,1));if(explanation!=null)r.addView(help(label,explanation));return r;}
+    LinearLayout heading(String label,String explanation){return heading(label,label,explanation);}
+    LinearLayout heading(String label,String helpLabel,String explanation){return heading(label,helpLabel,explanation,null);}
+    LinearLayout heading(String label,String helpLabel,String explanation,Runnable onHelp){
+        LinearLayout r=row(),group=row();TextView t=text(label,20,text);
+        group.addView(t,new LinearLayout.LayoutParams(-2,-2,1));if(explanation!=null||onHelp!=null)group.addView(onHelp==null?help(helpLabel,explanation):helpAction(helpLabel,onHelp));
+        r.addView(group,new LinearLayout.LayoutParams(-2,-2));return r;
+    }
+    Button stateButton(String tag,String label,boolean checked,Toggle change){return stateButton(tag,label,checked,change,false);}
+    private Button stateButton(String tag,String label,boolean checked,Toggle change,boolean compact){
+        Button b=new Button(activity){@Override public void onInitializeAccessibilityNodeInfo(android.view.accessibility.AccessibilityNodeInfo info){super.onInitializeAccessibilityNodeInfo(info);info.setCheckable(true);info.setChecked(isSelected());}};
+        b.setTag(tag);b.setAllCaps(false);b.setTypeface(font(activity),Typeface.NORMAL);b.setTextSize(sp(18));b.setLetterSpacing(0f);b.setStateListAnimator(null);
+        b.setMinWidth(dp(116));b.setMinimumWidth(dp(116));b.setMinHeight(compact?0:touchTarget());b.setMinimumHeight(compact?0:touchTarget());b.setPadding(dp(12),compact?dp(3):0,dp(12),compact?dp(3):0);
+        updateStateButton(b,label,checked,compact);b.setOnClickListener(v->{boolean next=!b.isSelected();updateStateButton(b,label,next,compact);change.set(next);});return b;
+    }
+    private void updateStateButton(Button b,String label,boolean enabled,boolean compact){
+        String value=I18n.t(enabled?R.string.settings_on:R.string.settings_off);b.setText(value);b.setSelected(enabled);b.setContentDescription(label+", "+value);
+        b.setTextColor(enabled?accent:(night?0xFFD6D9DD:Color.WHITE));
+        int background=enabled?((accent&0x00FFFFFF)|0x18000000):(night?0xFF454A51:0xFFD9DEE1);
+        Paint.FontMetricsInt metrics=b.getPaint().getFontMetricsInt();int inset=compact?0:Math.max(0,(touchTarget()-(metrics.bottom-metrics.top+dp(6)))/2);
+        b.setBackground(new InsetDrawable(ripple(background,5),0,inset,0,inset));
+    }
+    void primaryRow(LinearLayout body,String tag,String label,boolean enabled,String explanation,Toggle change){primaryRow(body,tag,label,enabled,explanation,change,null);}
+    void primaryRow(LinearLayout body,String tag,String label,boolean enabled,String explanation,Toggle change,Runnable onHelp){
+        LinearLayout r=row();r.addView(heading(label,label,explanation,onHelp),new LinearLayout.LayoutParams(0,-2,1));
+        LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-2,-2);bp.leftMargin=dp(8);r.addView(stateButton(tag,label,enabled,change),bp);add(body,r);
+    }
     private int toggleHeight(){return dp(80);}
     interface Toggle {void set(boolean on);}
     CheckBox toggle(String tag,String title,boolean checked,String explanation,Toggle change){
@@ -86,23 +116,38 @@ final class DuduSettingsUi {
     }
     interface Choice {void set(int index);}
     View segments(String tag,String[] labels,int selected,Choice action){LinearLayout r=row();r.setBackground(shape(control,12));for(int i=0;i<labels.length;i++){final int index=i;TextView b=text(labels[i],18,i==selected?text:muted);b.setTag(tag+"-"+i);b.setFocusable(true);b.setGravity(Gravity.CENTER);b.setPadding(dp(10),dp(10),dp(10),dp(10));b.setMinHeight(dp(52));b.setBackground(ripple(i==selected?selection:control,12));b.setSelected(i==selected);b.setContentDescription(labels[i]);b.setOnClickListener(v->action.set(index));r.addView(b,new LinearLayout.LayoutParams(0,-2,1));}return r;}
-    View tile(String tag,String title,String value,String art,Runnable action){
-        FrameLayout tile=new FrameLayout(activity);tile.setTag(tag);tile.setBackground(ripple(card,13));tile.setMinimumHeight(dp(120));tile.setClickable(true);tile.setFocusable(true);tile.setContentDescription(title+(value.isEmpty()?"":", "+value));tile.setOnClickListener(v->action.run());
-        LinearLayout labels=column();labels.setPadding(dp(CARD_INSET),dp(20),dp(CARD_INSET),dp(20));TextView name=text(title,22,text);labels.addView(name);if("settings-open-accent".equals(tag)){View swatch=new View(activity);swatch.setTag("settings-accent-preview");swatch.setContentDescription(I18n.t(R.string.accent_title));GradientDrawable color=shape(AccentColors.tone(ThemeSettings.accent(activity),night),16);color.setStroke(Math.max(1,dp(1)),night?0x44FFFFFF:0x16000000);swatch.setBackground(color);LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(dp(30),dp(30));cp.topMargin=dp(10);labels.addView(swatch,cp);}else if(!value.isEmpty()){boolean state=value.equals(I18n.t(R.string.settings_on))||value.equals(I18n.t(R.string.settings_off));boolean enabled=value.equals(I18n.t(R.string.settings_on));TextView summary=text(value,state?18:20,state?(enabled?accent:(night?0xFFD6D9DD:Color.WHITE)):muted);
-            if(state){summary.setGravity(Gravity.CENTER);summary.setMinWidth(dp(116));summary.setPadding(dp(12),dp(3),dp(12),dp(3));summary.setBackground(shape(enabled?((accent&0x00FFFFFF)|0x18000000):(night?0xFF454A51:0xFFD9DEE1),5));LinearLayout.LayoutParams badge=new LinearLayout.LayoutParams(-2,-2);badge.topMargin=dp(12);labels.addView(summary,badge);}else{summary.setPadding(0,dp(7),0,0);labels.addView(summary);}}
+    View tile(String tag,String title,String value,String art,Runnable action){return tile(tag,title,value,art,action,null,null,null);}
+    View tile(String tag,String title,String value,String art,Runnable action,Runnable help){return tile(tag,title,value,art,action,null,null,help);}
+    View toggleTile(String tag,String title,boolean enabled,String art,Runnable action,Toggle change,Runnable help){return tile(tag,title,"",art,action,enabled,change,help);}
+    private View tile(String tag,String title,String value,String art,Runnable action,Boolean enabled,Toggle change,Runnable help){
+        FrameLayout tile=new FrameLayout(activity);tile.setTag(tag);tile.setBackground(action==null?shape(card,13):ripple(card,13));tile.setMinimumHeight(dp(120));
+        if(action!=null){tile.setClickable(true);tile.setFocusable(true);tile.setContentDescription(title+(value.isEmpty()?"":", "+value));tile.setOnClickListener(v->action.run());}
+        LinearLayout labels=column();labels.setPadding(dp(CARD_INSET),dp(20),dp(CARD_INSET),dp(20));TextView name=text(title,22,text);
+        if(help==null){labels.addView(name);}else{LinearLayout titleRow=row();titleRow.addView(name,new LinearLayout.LayoutParams(-2,-2,1));View info=helpAction(title,help);info.setTag(tag.replace("settings-open-","settings-card-help-"));titleRow.addView(info,new LinearLayout.LayoutParams(dp(36),Math.max(name.getLineHeight(),dp(HELP_SIZE))));labels.addView(titleRow,new LinearLayout.LayoutParams(-2,-2));}
+        if(enabled!=null){Button state=stateButton(tag.replace("settings-open-","settings-toggle-"),title,enabled,change,true);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-2,-2);bp.topMargin=dp(12);labels.addView(state,bp);}
+        else if("settings-open-accent".equals(tag)){View swatch=new View(activity);swatch.setTag("settings-accent-preview");swatch.setContentDescription(I18n.t(R.string.accent_title));GradientDrawable color=shape(AccentColors.tone(ThemeSettings.accent(activity),night),16);color.setStroke(Math.max(1,dp(1)),night?0x44FFFFFF:0x16000000);swatch.setBackground(color);LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(dp(30),dp(30));cp.topMargin=dp(10);labels.addView(swatch,cp);}
+        else if(!value.isEmpty()){TextView summary=text(value,20,muted);summary.setPadding(0,dp(7),0,0);labels.addView(summary);}
         String illustration=SettingsIllustration.forSetting(tag);boolean illustrated=(illustration!=null||art!=null)&&(!SettingsSectionArt.fits(activity.getResources().getConfiguration().screenWidthDp,activity.getResources().getConfiguration().screenHeightDp)||"settings-open-theme".equals(tag)||"settings-open-accent".equals(tag)||"settings-open-climate-large".equals(tag)||"settings-open-climate-strip".equals(tag)||"settings-open-vehicle-menu".equals(tag)||"settings-open-players".equals(tag)||"settings-open-track".equals(tag)||"settings-open-volume".equals(tag)||"settings-open-source".equals(tag)||"settings-open-aux-playback".equals(tag));
         FrameLayout.LayoutParams ll=new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER_VERTICAL);ll.rightMargin=dp(illustrated?166:15);tile.addView(labels,ll);
         if(illustrated){View preview=illustration==null?new Preview(art):new SettingsIllustration(activity,illustration,night,accent);FrameLayout.LayoutParams pp=new FrameLayout.LayoutParams(dp(160),dp(100),Gravity.RIGHT|Gravity.CENTER_VERTICAL);pp.rightMargin=dp(8);tile.addView(preview,pp);}
-        View corner=icon("corner",control,17);FrameLayout.LayoutParams cp=new FrameLayout.LayoutParams(dp(17),dp(17),Gravity.RIGHT|Gravity.BOTTOM);cp.setMargins(0,0,dp(8),dp(8));tile.addView(corner,cp);return tile;
+        if(action!=null){View corner=icon("corner",control,17);FrameLayout.LayoutParams cp=new FrameLayout.LayoutParams(dp(17),dp(17),Gravity.RIGHT|Gravity.BOTTOM);cp.setMargins(0,0,dp(8),dp(8));tile.addView(corner,cp);}return tile;
     }
     Dialog showInformation(String title,View body,Runnable dismissed){return show(title,body,dismissed,true);}
+    Dialog showInformation(String title,View body,Runnable dismissed,Button footerAction){return show(title,body,dismissed,true,footerAction);}
     Dialog show(String title,View body,Runnable dismissed){return show(title,body,dismissed,false);}
-    private Dialog show(String title,View body,Runnable dismissed,boolean closeButton){
+    private Dialog show(String title,View body,Runnable dismissed,boolean closeButton){return show(title,body,dismissed,closeButton,null);}
+    private Dialog show(String title,View body,Runnable dismissed,boolean closeButton,Button footerAction){
         Dialog d=new Dialog(activity);d.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout shell=column();shell.setPadding(dp(DIALOG_INSET),dp(24),dp(DIALOG_INSET),dp(24));shell.setBackground(shape(dialog,28));
         TextView heading=text(title,25,text);heading.setGravity(Gravity.CENTER);heading.setPadding(0,0,0,dp(14));shell.addView(heading,new LinearLayout.LayoutParams(-1,-2));
         ScrollView scroll=new ScrollView(activity);scroll.setVerticalScrollBarEnabled(false);scroll.setHorizontalScrollBarEnabled(false);scroll.setTag("settings-dialog-scroll");scroll.setFillViewport(false);scroll.setClipToPadding(false);scroll.addView(body);shell.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        if(closeButton){Button close=button(I18n.t(R.string.player_title_help_close),true,()->d.dismiss());close.setTag("settings-help-close");LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(dp(240),touch());bp.gravity=Gravity.CENTER;bp.topMargin=dp(12);shell.addView(close,bp);}
+        if(closeButton){
+            LinearLayout actions=row();actions.setTag("settings-help-actions");actions.setGravity(Gravity.CENTER);
+            Button close=button(I18n.t(R.string.player_title_help_close),true,()->d.dismiss());close.setTag("settings-help-close");
+            if(footerAction!=null){actions.addView(footerAction,new LinearLayout.LayoutParams(0,touch(),1));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,touch(),1);cp.leftMargin=dp(12);actions.addView(close,cp);}
+            else actions.addView(close,new LinearLayout.LayoutParams(dp(240),touch()));
+            LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(-1,touch());fp.topMargin=dp(12);shell.addView(actions,fp);
+        }
         int width=activity.getResources().getDisplayMetrics().widthPixels,height=windowHeight();
         int dialogWidth=windowWidth();int measureWidth=View.MeasureSpec.makeMeasureSpec(dialogWidth-dp(DIALOG_INSET*2),View.MeasureSpec.EXACTLY);
         body.measure(measureWidth,View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));heading.measure(measureWidth,View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));
@@ -147,8 +192,9 @@ final class DuduSettingsUi {
                 case "system":c.drawRoundRect(3,5,29,25,3,3,p);c.drawLine(11,30,21,30,p);c.drawLine(16,25,16,30,p);c.drawLine(10,11,22,11,p);c.drawLine(10,18,22,18,p);break;
                 case "about":c.drawRoundRect(2,8,30,24,8,8,p);p.setStyle(Paint.Style.FILL);for(int x=9;x<=23;x+=7)c.drawCircle(x,16,1.6f,p);break;
                 case "check":p.setStrokeWidth(2.2f);path.moveTo(5,17);path.lineTo(12,24);path.lineTo(28,7);c.drawPath(path,p);break;
+                case "restart":c.drawArc(5,5,27,27,40,285,false,p);path.moveTo(27,3);path.lineTo(27,11);path.lineTo(19,11);c.drawPath(path,p);break;
                 case "back":path.moveTo(21,5);path.lineTo(10,16);path.lineTo(21,27);c.drawPath(path,p);break;
-                case "help":p.setStrokeWidth(1.4f);c.drawCircle(16,16,12.5f,p);p.setStyle(Paint.Style.FILL);p.setTypeface(font(activity));p.setTextSize(16);p.setFakeBoldText(false);Rect ink=new Rect();p.getTextBounds("?",0,1,ink);c.drawText("?",16-(ink.left+ink.right)/2f,16-(ink.top+ink.bottom)/2f,p);break;
+                case "help":p.setStrokeWidth(1.4f);c.drawCircle(16,16,12.5f,p);p.setStyle(Paint.Style.FILL);p.setTypeface(font(activity));p.setTextSize(19);p.setFakeBoldText(false);Rect ink=new Rect();p.getTextBounds("?",0,1,ink);c.drawText("?",16-(ink.left+ink.right)/2f,16-(ink.top+ink.bottom)/2f,p);break;
                 case "corner":p.setStyle(Paint.Style.FILL);path.moveTo(2,30);path.lineTo(30,2);path.lineTo(30,30);path.close();c.drawPath(path,p);break;
             }c.restore();}
         @Override public void setAlpha(int a){}@Override public void setColorFilter(ColorFilter f){}@Override public int getOpacity(){return PixelFormat.TRANSLUCENT;}

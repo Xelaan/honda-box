@@ -30,7 +30,7 @@ final class SettingsSectionArt extends View {
     private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
 
     static boolean fits(int widthDp,int heightDp){return widthDp>=1100&&heightDp>0&&widthDp/(float)heightDp>=2.25f;}
-    static int widthDp(int widthDp,int heightDp){return Math.round(Math.min(widthDp*.19f,heightDp*.6f));}
+    static int widthDp(int widthDp,int heightDp){return Math.round(Math.min(widthDp*.22f,heightDp*.72f));}
 
     SettingsSectionArt(Context context,int section,boolean night){this(context,section,night,false);}
     SettingsSectionArt(Context context,int section,boolean night,boolean header){
@@ -40,14 +40,14 @@ final class SettingsSectionArt extends View {
             BitmapFactory.decodeResource(getResources(),resource,options);options.inSampleSize=1;
             while(Math.max(options.outWidth,options.outHeight)/options.inSampleSize>640)options.inSampleSize*=2;
             options.inJustDecodeBounds=false;cached=new Artwork(BitmapFactory.decodeResource(getResources(),resource,options));CACHE.put(resource,cached);}
-        bitmap=cached.bitmap;source=header?cached.content:new Rect(0,0,bitmap.getWidth(),bitmap.getHeight());
+        bitmap=cached.bitmap;source=cached.content;
         if(night)paint.setColorFilter(new ColorMatrixColorFilter(new ColorMatrix(new float[]{
             .72f,0,0,0,0, 0,.76f,0,0,0, 0,0,.82f,0,0, 0,0,0,.92f,0})));
     }
     @Override protected void onDraw(Canvas canvas){
         super.onDraw(canvas);if(bitmap==null)return;
         float margin=(header?4:12)*getResources().getDisplayMetrics().density;
-        float availableWidth=getWidth()-margin*2,availableHeight=header?getHeight()-margin*2:getHeight()*.64f;
+        float availableWidth=getWidth()-margin*2,availableHeight=header?getHeight()-margin*2:getHeight()*.72f;
         float ratio=Math.min(availableWidth/source.width(),availableHeight/source.height());
         float w=source.width()*ratio,h=source.height()*ratio;
         float x=(getWidth()-w)/2,y=(getHeight()-h)/2;

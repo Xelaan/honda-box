@@ -9,6 +9,7 @@
 !/CONTRIBUTING.md
 !/AndroidManifest.xml
 !/build.py
+!/build_beta.py
 !/build_launchers.py
 !/build_tests.py
 !/src/
@@ -51,3 +52,10 @@
 !/tools/PrepareAppIcons.java
 !/tools/PrepareSplashIcons.java
 !/tools/prepare_civic_replay.py
+
+# Public wrapper contract only; optional providers/data live in a separate repository.
+!/modules/
+/modules/*
+!/modules/vehicle-data-api/
+/modules/obd-engine/
+/modules/obd-android/

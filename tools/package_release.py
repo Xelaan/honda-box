@@ -102,6 +102,7 @@ def main():
     parser.add_argument('--shizuku', type=Path, required=True,
                         help='Unmodified official Shizuku 13.6.0 APK')
     parser.add_argument('--expected-signer', help='Required SHA-256 Honda signing certificate')
+    parser.add_argument('--require-obd', action='store_true', help='Require the complete OBD beta backend/data in the main APK')
     parser.add_argument('--validation', type=Path, help='Optional public synthetic validation summary')
     args = parser.parse_args()
     if run('git', '-C', ROOT, 'status', '--porcelain').strip():
@@ -111,15 +112,28 @@ def main():
     with tempfile.TemporaryDirectory(prefix=name + '-', dir=args.output) as temp:
         stage = Path(temp)
         entries = [('Honda-Box-' + APP_VERSION + '.apk', ROOT / 'AndroidManifest.xml')]
-        for mode in ['Box', 'Radio', 'CD', 'USB']:
+        for mode in ['Box', 'Settings', 'Radio', 'CD', 'USB']:
             manifest = ROOT / 'launchers' / mode / 'AndroidManifest.xml'
-            stem = 'Honda-Box-Launcher' if mode == 'Box' else 'Honda-' + mode + '-Launcher'
+            stem = 'Honda-Box-Launcher' if mode == 'Box' else 'Honda-Box-Settings-Launcher' if mode == 'Settings' else 'Honda-' + mode + '-Launcher'
             entries.append((stem + '-' + version(manifest) + '.apk', manifest))
         rows = []
         for filename, manifest in entries:
             shutil.copyfile(args.apks / filename, stage / filename)
             package, code = manifest_info(manifest)
             rows.append(verify_apk(stage / filename, package, version(manifest), code))
+        with zipfile.ZipFile(stage / entries[0][0]) as app_zip:
+            names = set(app_zip.namelist())
+            if any(n.endswith('hondascan.db') or '/research/' in n for n in names):
+                raise ValueError('Research database must not be included in a release APK')
+            required = {'assets/obd/sae-j1979.json', 'assets/obd/tsx-signals.json', 'assets/obd/LICENSE-CC-BY-SA-4.0.txt'}
+            obd_included = required.issubset(names)
+            if args.require_obd and not obd_included:
+                raise ValueError('This release requires the complete OBD beta; use build_beta.py')
+            catalogue_count = 0
+            if obd_included:
+                catalogue_count = len(json.loads(app_zip.read('assets/obd/sae-j1979.json'))['commands'])
+                (stage / 'OBDb-LICENSE.txt').write_bytes(app_zip.read('assets/obd/LICENSE-CC-BY-SA-4.0.txt'))
+                (stage / 'OBDb-SOURCE.txt').write_text('OBDb contributors — CC BY-SA 4.0.\nhttps://github.com/OBDb/SAEJ1979\nhttps://github.com/OBDb/Acura-TSX\nSAE catalogue and adapted TSX subset. Attribution/change notes are also embedded in the APK data files.\n', encoding='utf-8')
         certificates = {row['signerSHA256'] for row in rows}
         if len(certificates) != 1:
             raise ValueError('Honda APK certificates do not match')
@@ -136,6 +150,7 @@ def main():
         for source, target in [('docs/install.ru.md', 'INSTALL.ru.md'),
                                ('docs/install.en.md', 'INSTALL.en.md'),
                                ('docs/background-operation.md', 'background-operation.md'),
+                               ('docs/obd-integration.md', 'OBD-INTEGRATION.md'),
                                ('docs/compatibility.md', 'compatibility.md'),
                                ('docs/compatibility.ru.md', 'compatibility.ru.md'),
                                ('docs/civic-lz-compatibility.md', 'civic-lz-compatibility.md'),
@@ -161,6 +176,8 @@ def main():
         for source_link, packaged_link in links.items():
             notice_text = notice_text.replace(source_link, packaged_link)
         notice_text += '\nOffline dependency licenses: [Shizuku API](Shizuku-API-LICENSE.txt), [AndroidX](AndroidX-LICENSE.txt), [MiSans](MiSans-LICENSE.pdf).\n'
+        if obd_included:
+            notice_text += '\nOptional OBD data: [CC BY-SA license](OBDb-LICENSE.txt), [sources and attribution](OBDb-SOURCE.txt).\n'
         notice_path.write_text(notice_text, encoding='utf-8')
         font_source = stage / 'MiSans-SOURCE.md'
         font_source.write_text(font_source.read_text(encoding='utf-8').replace('(LICENSE.pdf)', '(MiSans-LICENSE.pdf)'), encoding='utf-8')
@@ -168,7 +185,7 @@ def main():
         (stage / 'READ-ME-FIRST.txt').write_text(
             'Honda Box ' + APP_VERSION + '\n\n'
             'Русский: откройте INSTALL.ru.md. English: open INSTALL.en.md.\n'
-            'Install the main Honda-Box APK first, then the Honda Box / Radio / CD / USB launchers.\n'
+            'Install the main Honda-Box APK first, then the Honda Box / Settings / Radio / CD / USB launchers.\n'
             'USB and iPod share one launcher. Shizuku is optional.\n'
             'New com.crewbeat.hondabox IDs install separately from old dev.alex.* apps; preferences do not transfer.\n'
             'No firmware, test APKs, vehicle logs or signing keys are included.\n', encoding='utf-8')
@@ -185,12 +202,15 @@ def main():
         report = dict(version=APP_VERSION, sourceCommit=commit, apks=rows,
                       physicalDeviceValidated=False,
                       note='File/signature verification and synthetic emulator validation are separate from head-unit command support.')
+        report['obdBackend'] = dict(included=obd_included, standardRequestDefinitions=catalogue_count, providerSourcesPublished=False if obd_included else None)
+        if obd_included:
+            report['sourceCommitScope'] = 'Public UI/wrapper/build source; optional provider sources and data are maintained separately and excluded from the public tree.'
         if args.validation:
             report['syntheticValidation'] = json.loads(args.validation.read_text())
         (stage / 'BUILD-VERIFICATION.json').write_text(json.dumps(report, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
         paths = sorted(stage.iterdir())
         forbidden = [p.name for p in paths if p.suffix in {'.p12', '.jks', '.keystore', '.idsig'} or p.name.startswith('TEST-')]
-        if forbidden or len(list(stage.glob('*.apk'))) != 6:
+        if forbidden or len(list(stage.glob('*.apk'))) != len(entries) + 1:
             raise ValueError('Unexpected package contents: ' + repr(forbidden))
         (stage / 'SHA256SUMS.txt').write_text(''.join(digest(p) + '  ' + p.name + '\n' for p in paths), encoding='utf-8')
         archive = args.output / (name + '.zip')
@@ -209,7 +229,7 @@ def main():
         (args.output / (archive.name + '.sha256')).write_text(digest(archive) + '  ' + archive.name + '\n', encoding='utf-8')
         for filename in ['INSTALL.ru.md', 'INSTALL.en.md', 'BUILD-VERIFICATION.json', 'SHA256SUMS.txt']:
             shutil.copyfile(stage / filename, args.output / filename)
-        print('PASS: six signed APKs, five matching Honda certificates, ZIP CRC and every file checksum')
+        print('PASS: ' + str(len(rows)) + ' signed APKs, ' + str(len(entries)) + ' matching Honda certificates, ZIP CRC and every file checksum')
         print('Setup Pack:', archive)
         print('Source commit:', commit)
 

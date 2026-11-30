@@ -37,6 +37,7 @@ public class ProbeService extends Service {
         }
     }};
     private void prepareForSleep(){
+        VehicleDataAccess.get(this).setAwake(false);
         lastWakeAt=-1;
         worker.removeCallbacks(retry);worker.removeCallbacks(watchdog);
         worker.removeCallbacks(captureLogicalMenu);worker.removeCallbacks(saveMenus);worker.removeCallbacks(savePresets);menuSaveQueued=false;presetSaveQueued=false;
@@ -50,6 +51,7 @@ public class ProbeService extends Service {
     private void wakeUp(){BackgroundRecovery.notePower(this,true);wakeUp("fyt_screen");}
     private void wakeUp(String reason){
         if(!active||!BackgroundSettings.wanted(this)||!BackgroundRecovery.awake(this))return;
+        VehicleDataAccess.get(this).setAwake(true);
         long now=SystemClock.elapsedRealtime();if(lastWakeAt>=0&&now-lastWakeAt<2000)return;lastWakeAt=now;
         // Suppress player navigation even if subscriptions remained connected through sleep.
         ui.post(()->{audioScreens.backgroundStart();sourceOverlay.announceCurrentSource();});
@@ -140,6 +142,8 @@ public class ProbeService extends Service {
         String startReason=intent==null?"sticky_restart":automaticReason==null?"manual":automaticReason;
         getSharedPreferences("background",MODE_PRIVATE).edit().putString("lastStartReason",startReason).putLong("lastStartMs",System.currentTimeMillis()).apply();
         state.log("SERVICE START: "+startReason);
+        VehicleDataAccess.get(this).setServiceActive(true);
+        VehicleDataAccess.get(this).setAwake(BackgroundRecovery.awake(this));
         if(intent==null||(intent!=null&&intent.getBooleanExtra("backgroundStart",false)))audioScreens.backgroundStart();
         showNotification();
         unknownOverlay.start();trackOverlay.start();audioScreens.start();androidMedia.start();overlay.start();sourceOverlay.start();climateStrip.start();climateOverlay.start();carMenuOverlay.start();
@@ -326,6 +330,8 @@ public class ProbeService extends Service {
         if (binding != null) { try { unbindService(binding); } catch (IllegalArgumentException ignored) { } binding = null; }
     }
     @Override public void onDestroy() {
+        VehicleDataAccess.get(this).setServiceActive(false);
+        VehicleDataAccess.get(this).setAwake(false);
         try{unregisterReceiver(wakeReceiver);}catch(IllegalArgumentException ignored){}
         AndroidMediaMonitor.stop();unknownOverlay.close();trackOverlay.close();audioScreens.close();androidMedia.close();overlay.close();sourceOverlay.close();climateStrip.close();climateOverlay.close();carMenuOverlay.close(); state.running(false);
         worker.post(() -> { active = false; disconnect();worker.removeCallbacks(saveMenus);saveMenus.run();worker.removeCallbacks(savePresets);savePresets.run(); state.status(I18n.t(R.string.ui_stopped), I18n.t(R.string.ui_background_capture_stopped_you_can), false); thread.quitSafely(); });

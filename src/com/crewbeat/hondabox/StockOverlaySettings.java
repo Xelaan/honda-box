@@ -20,7 +20,7 @@ public final class StockOverlaySettings {
     private IBinder service;
     private boolean registered,closed,binding,busy,rendering;
     private String mode,error="";
-    private CheckBox toggle;private TextView status;private Button connect,restore;
+    private CheckBox toggle;private TextView status;private Button connect,restore;private DuduSettingsUi settingsUi;
     private final Shizuku.OnBinderReceivedListener received=()->ui.post(this::connectIfAllowed);
     private final Shizuku.OnBinderDeadListener died=()->ui.post(()->{service=null;binding=false;mode=null;render();});
     private final Shizuku.OnRequestPermissionResultListener permission=(code,grant)->{if(code==841)ui.post(()->{if(grant==PackageManager.PERMISSION_GRANTED)connectIfAllowed();else{error=I18n.t(R.string.stock_denied);render();}});};
@@ -32,6 +32,7 @@ public final class StockOverlaySettings {
     private int dp(int n){return Math.round(n*activity.getResources().getDisplayMetrics().density);}
     private TextView label(int text,int size,int color){TextView v=new TextView(activity);v.setText(I18n.t(text));v.setTextColor(color);v.setTextSize(size);return v;}
     public android.view.View controls(){
+        if(activity instanceof SettingsActivity)return settingsControls();
         ThemeSettings.Palette p=ThemeSettings.resolve(activity).palette;
         LinearLayout box=new LinearLayout(activity);box.setOrientation(1);box.setPadding(dp(20),dp(16),dp(20),dp(16));GradientDrawable shape=new GradientDrawable();shape.setColor(p.card);shape.setCornerRadius(dp(18));box.setBackground(shape);
         box.addView(label(R.string.stock_title,14,p.accent));toggle=new CheckBox(activity);toggle.setText(I18n.t(R.string.stock_hide));toggle.setTextColor(p.text);box.addView(toggle);
@@ -40,6 +41,16 @@ public final class StockOverlaySettings {
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,dp(48));lp.rightMargin=dp(8);buttons.addView(connect,lp);buttons.addView(restore,new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,dp(48)));box.addView(buttons);
         Button help=ConsoleControls.button(activity,I18n.t(R.string.stock_setup),p,false);help.setOnClickListener(v->setup());if(activity instanceof SettingsActivity){DuduSettingsUi ui=new DuduSettingsUi(activity);LinearLayout row=ui.row();row.addView(ui.text(I18n.t(R.string.stock_setup),19,ui.text),new LinearLayout.LayoutParams(0,-2,1));row.addView(ui.helpAction(I18n.t(R.string.stock_setup),this::setup));box.addView(row);}else box.addView(help,new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,-2));
         toggle.setOnCheckedChangeListener((v,on)->{if(!rendering)change(on);});render();return box;
+    }
+    private android.view.View settingsControls(){
+        DuduSettingsUi layout=settingsUi=new DuduSettingsUi(activity);LinearLayout box=layout.column();box.setTag("stock-controls");
+        layout.add(box,layout.heading(I18n.t(R.string.settings_shizuku),I18n.t(R.string.stock_scope)));
+        layout.toggleRow(box,"stock-hide",I18n.t(R.string.stock_hide),false,null,on->{if(!rendering)change(on);});toggle=box.findViewWithTag("stock-hide");
+        status=layout.text(I18n.t(R.string.stock_unavailable),18,layout.muted);status.setTag("stock-status");status.setLineSpacing(layout.dp(3),1);layout.add(box,status);
+        LinearLayout actions=layout.row();connect=layout.button(I18n.t(R.string.stock_connect),false,this::authorize);connect.setTag("stock-connect");restore=layout.button(I18n.t(R.string.stock_restore),false,()->change(false));restore.setTag("stock-restore");
+        android.content.res.ColorStateList buttonText=new android.content.res.ColorStateList(new int[][]{new int[]{-android.R.attr.state_enabled},new int[]{}},new int[]{layout.muted,layout.text});connect.setTextColor(buttonText);restore.setTextColor(buttonText);
+        actions.addView(connect,new LinearLayout.LayoutParams(0,-2,1));LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(0,-2,1);rp.leftMargin=layout.dp(12);actions.addView(restore,rp);layout.add(box,actions);
+        layout.add(box,layout.heading(I18n.t(R.string.stock_setup),I18n.t(R.string.stock_setup),null,this::setup));render();return box;
     }
     private boolean available(){try{return Shizuku.pingBinder()&&!Shizuku.isPreV11();}catch(RuntimeException e){return false;}}
     private boolean authorized(){try{return available()&&Shizuku.checkSelfPermission()==PackageManager.PERMISSION_GRANTED;}catch(RuntimeException e){return false;}}
@@ -76,9 +87,12 @@ public final class StockOverlaySettings {
     }
     private void setup(){String command=I18n.t(R.string.stock_command_help);
         try{android.content.pm.PackageInfo info=activity.getPackageManager().getPackageInfo("moe.shizuku.privileged.api",0);String[] version=info.versionName.split("\\.");int major=Integer.parseInt(version[0]),minor=Integer.parseInt(version[1]);command=major>13||major==13&&minor>=6?"adb shell "+info.applicationInfo.nativeLibraryDir+"/libshizuku.so":"adb shell sh /sdcard/Android/data/moe.shizuku.privileged.api/start.sh";}catch(Exception ignored){}
+        if(settingsUi!=null){LinearLayout body=settingsUi.column();TextView text=settingsUi.text(I18n.t(R.string.stock_help)+"\n\n"+command,20,settingsUi.text);text.setTag("settings-help-text");text.setTextIsSelectable(true);text.setLineSpacing(settingsUi.dp(4),1);settingsUi.add(body,text);
+            Button open=settingsUi.button(I18n.t(R.string.stock_open),false,this::openShizuku);open.setTag("stock-open-shizuku");settingsUi.showInformation(I18n.t(R.string.stock_setup),body,null,open);return;}
         TextView help=new TextView(activity);help.setPadding(dp(24),dp(16),dp(24),dp(16));help.setText(I18n.t(R.string.stock_help)+"\n\n"+command);help.setTextIsSelectable(true);
         ScrollView scroll=new ScrollView(activity);scroll.addView(help);
         AlertDialog helpDialog=new AlertDialog.Builder(activity,ThemeSettings.resolve(activity).palette.night?AlertDialog.THEME_DEVICE_DEFAULT_DARK:AlertDialog.THEME_DEVICE_DEFAULT_LIGHT).setTitle(I18n.t(R.string.stock_setup)).setView(scroll).setPositiveButton(I18n.t(R.string.stock_open),(d,w)->{try{Intent launch=activity.getPackageManager().getLaunchIntentForPackage("moe.shizuku.privileged.api");if(launch!=null)activity.startActivity(launch);else activity.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://shizuku.rikka.app/download/")));}catch(RuntimeException e){Toast.makeText(activity,I18n.t(R.string.settings_unavailable),Toast.LENGTH_LONG).show();}}).setNegativeButton(android.R.string.cancel,null).create();helpDialog.show();DuduSettingsUi.styleDialog(activity,helpDialog);
     }
-    public void close(){closed=true;ui.removeCallbacksAndMessages(null);if(registered){Shizuku.removeBinderReceivedListener(received);Shizuku.removeBinderDeadListener(died);Shizuku.removeRequestPermissionResultListener(permission);}if(service!=null||binding)try{Shizuku.unbindUserService(args,connection,!busy);}catch(RuntimeException ignored){}worker.shutdown();}
+    private void openShizuku(){try{Intent launch=activity.getPackageManager().getLaunchIntentForPackage("moe.shizuku.privileged.api");if(launch!=null)activity.startActivity(launch);else activity.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://shizuku.rikka.app/download/")));}catch(RuntimeException e){Toast.makeText(activity,I18n.t(R.string.settings_unavailable),Toast.LENGTH_LONG).show();}}
+    public void close(){closed=true;if(settingsUi!=null)settingsUi.close();ui.removeCallbacksAndMessages(null);if(registered){Shizuku.removeBinderReceivedListener(received);Shizuku.removeBinderDeadListener(died);Shizuku.removeRequestPermissionResultListener(permission);}if(service!=null||binding)try{Shizuku.unbindUserService(args,connection,!busy);}catch(RuntimeException ignored){}worker.shutdown();}
 }

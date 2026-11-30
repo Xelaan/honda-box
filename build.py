@@ -2,6 +2,8 @@
 """Offline Android build with an installed SDK/JDK and a local signing key."""
 from pathlib import Path
 import os, subprocess, zipfile, hashlib, shutil, xml.etree.ElementTree as ET
+from datetime import datetime, date
+from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parent
 SDK = Path(os.environ.get('ANDROID_SDK_ROOT') or os.environ.get('ANDROID_HOME') or (Path.home()/'Library/Android/sdk'))
@@ -34,6 +36,12 @@ def check_toolchain():
     missing=[str(p) for p in required if not p.exists()]
     if missing: raise RuntimeError('Missing build tools; see README.md:\n'+'\n'.join(missing))
 
+def generate_build_info(generated):
+    build_date = date.fromisoformat(os.environ.get('HONDA_BUILD_DATE') or datetime.now(ZoneInfo('Asia/Barnaul')).date().isoformat()).isoformat()
+    info = Path(generated) / 'com/crewbeat/hondabox/BuildInfo.java'
+    info.parent.mkdir(parents=True, exist_ok=True)
+    info.write_text('package com.crewbeat.hondabox;\npublic final class BuildInfo { public static final String DATE = "' + build_date + '"; public static final String DISPLAY_VERSION = "' + APP_VERSION.replace("-beta.", " Beta ") + '"; private BuildInfo() {} }\n')
+
 def build(manifest,source,resource,name,key,extra_sources=(),extra_classpath=None,assets=None,dependencies=()):
     check_toolchain();out=BUILD/name
     for folder in ['generated','classes','dex']:
@@ -42,6 +50,8 @@ def build(manifest,source,resource,name,key,extra_sources=(),extra_classpath=Non
     if resource: args+=['-S',resource]
     if assets: args+=['-A',assets]
     run(args)
+    if Path(manifest).resolve() == ROOT / 'AndroidManifest.xml':
+        generate_build_info(out/'generated')
     sources=sorted(Path(source).rglob('*.java'))+sorted((out/'generated').rglob('*.java'))+list(extra_sources)
     classpath=os.pathsep.join([str(ANDROID)]+([str(extra_classpath)] if extra_classpath else [])+[str(p) for p in dependencies])
     run([executable('javac'),'-encoding','UTF-8','-source','8','-target','8','-classpath',classpath,'-d',out/'classes',*sources])
@@ -72,5 +82,15 @@ def build(manifest,source,resource,name,key,extra_sources=(),extra_classpath=Non
     print('APK:',apk,flush=True);return apk
 
 def build_app():
-    return build(ROOT/'AndroidManifest.xml',ROOT/'src',ROOT/'res',APP_NAME,SIGNING_KEY,dependencies=sorted((ROOT/'third_party/shizuku').glob('*.jar')),assets=ROOT/'assets')
+    merged_assets=BUILD/'obd-app-assets'
+    shutil.rmtree(merged_assets,ignore_errors=True)
+    shutil.copytree(ROOT/'assets',merged_assets)
+    modules=sorted((ROOT/'modules/vehicle-data-api/src').rglob('*.java'))
+    if os.environ.get('HONDA_OBD_BACKEND') == '1':
+        for name in ['obd-engine','obd-android']:
+            source=ROOT/'modules'/name/'src'
+            if not source.is_dir(): raise RuntimeError('Optional OBD backend missing: '+str(source))
+            modules+=sorted(source.rglob('*.java'))
+        shutil.copytree(ROOT/'modules/obd-engine/data',merged_assets/'obd')
+    return build(ROOT/'AndroidManifest.xml',ROOT/'src',ROOT/'res',APP_NAME,SIGNING_KEY,extra_sources=modules,dependencies=sorted((ROOT/'third_party/shizuku').glob('*.jar')),assets=merged_assets)
 if __name__=='__main__': build_app()

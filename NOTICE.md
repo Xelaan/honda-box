@@ -15,3 +15,9 @@ Settings use MiSans Latin Regular by Xiaomi, embedded unmodified under the [MiSa
 
 
 The six `res/drawable-nodpi/settings_section_*.png` illustrations were also generated for Honda Box using the built-in image-generation tool. [Prompts and asset paths](docs/settings-section-artwork.json) document their provenance.
+
+## Optional OBD beta data
+
+The full local beta includes adapted parameter definitions from [OBDb SAEJ1979](https://github.com/OBDb/SAEJ1979) and [OBDb Acura-TSX](https://github.com/OBDb/Acura-TSX), by their respective contributors, under CC BY-SA 4.0. The APK contains source attribution and the data license under `assets/obd/`; the Setup Pack also includes these notices. The public wrapper/UI does not contain those datasets. The optional provider implementation has its own license in its separate source directory.
+
+No Torque/TorqueScan code or assets, proprietary Honda diagnostic database, vehicle recordings or firmware are included in the beta package. The Honda-derived research database remains local and ignored.

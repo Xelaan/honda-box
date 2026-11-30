@@ -19,6 +19,12 @@ public final class BackgroundSettings {
     public static void pause(Context c){prefs(c).edit().putBoolean("paused",true).putBoolean("wanted",false).commit();BackgroundRecovery.schedule(c);}
     public static void stop(Context c){pause(c);c.stopService(new Intent(c,ProbeService.class));}
     public static void open(Context c){BackgroundRecovery.notePower(c,true);activate(c);if(ProbeState.INSTANCE.overlaySnapshot().running)return;Intent i=new Intent(c,ProbeService.class);if(Build.VERSION.SDK_INT>=26)c.startForegroundService(i);else c.startService(i);}
+    /** Explicit user action: recreate the service without leaving it manually paused. */
+    public static void restart(Context c){
+        BackgroundRecovery.notePower(c,true);activate(c);
+        Intent intent=new Intent(c,ProbeService.class);c.stopService(intent);
+        if(Build.VERSION.SDK_INT>=26)c.startForegroundService(intent);else c.startService(intent);
+    }
     public static boolean mayAutoStart(Context c){return autoStart(c)&&!paused(c);}
     public static boolean batteryExempt(Context c){return ((PowerManager)c.getSystemService(Context.POWER_SERVICE)).isIgnoringBatteryOptimizations(c.getPackageName());}
     public static android.view.View controls(Activity a){ThemeSettings.Palette p=ThemeSettings.resolve(a).palette;LinearLayout box=new LinearLayout(a);box.setOrientation(1);TextView title=new TextView(a);title.setText(I18n.t(R.string.background_operation));title.setTextSize(14);title.setTextColor(p.accent);box.addView(title);CheckBox boot=new CheckBox(a);boot.setText(I18n.t(R.string.start_after_boot));boot.setTextColor(p.text);boot.setChecked(autoStart(a));boot.setOnCheckedChangeListener((v,on)->autoStart(a,on));box.addView(boot);

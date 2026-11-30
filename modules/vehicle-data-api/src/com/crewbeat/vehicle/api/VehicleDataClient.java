@@ -1,0 +1,101 @@
+package com.crewbeat.vehicle.api;
+
+import java.util.*;
+
+/** Transport-neutral boundary. No Android, ELM commands or Honda packet layouts escape here. */
+public interface VehicleDataClient {
+    int API_VERSION=1;
+    enum Phase { OFF, PAUSED, CONNECTING, DISCOVERING, LIVE, RETRYING, UNAVAILABLE }
+    enum Problem { NONE, PERMISSION, BLUETOOTH_OFF, NO_BLUETOOTH, CONNECTION, PROTOCOL, NO_ECU, DATA, BACKEND_MISSING, BLE_PROFILE }
+    final class Device {
+        public final String id, name, transport;
+        public Device(String id, String name) { this(id,name,"Classic"); }
+        public Device(String id,String name,String transport){this.id=id;this.name=name;this.transport=transport;}
+    }
+    final class Reading {
+        public final String id, unit, source;
+        public final String name, text;
+        public final double value;
+        public final long updatedAt, validFor;
+        public final boolean experimental;
+        public Reading(String id, double value, String unit, String source, long at, long ttl, boolean experimental) {
+            this(id,id,value,"",unit,source,at,ttl,experimental);
+        }
+        public Reading(String id,String name,double value,String text,String unit,String source,long at,long ttl,boolean experimental){
+            this.id=id;this.value=value;this.unit=unit;this.source=source;updatedAt=at;validFor=ttl;this.experimental=experimental;
+            this.name=name;this.text=text;
+        }
+        public boolean fresh(long now) { return now>=updatedAt && now-updatedAt<=validFor; }
+    }
+    final class Sensor {
+        public final String id,name,unit,source;
+        public Sensor(String id,String name,String unit,String source){this.id=id;this.name=name;this.unit=unit;this.source=source;}
+    }
+    final class Snapshot {
+        public final Phase phase;
+        public final Problem problem;
+        public final String deviceName, protocol;
+        public final Map<String,Reading> readings;
+        public final List<Sensor> sensors;
+        public final boolean enabled, enhanced, demo;
+        public Snapshot(Phase phase, Problem problem, String name, String protocol, Map<String,Reading> values, boolean enabled, boolean enhanced, boolean demo) {
+            this(phase,problem,name,protocol,values,enabled,enhanced,demo,Collections.emptyList());
+        }
+        public Snapshot(Phase phase,Problem problem,String name,String protocol,Map<String,Reading> values,boolean enabled,boolean enhanced,boolean demo,List<Sensor> sensors){
+            this.phase=phase;this.problem=problem;deviceName=name;this.protocol=protocol;
+            readings=Collections.unmodifiableMap(new LinkedHashMap<>(values));this.enabled=enabled;this.enhanced=enhanced;this.demo=demo;
+            this.sensors=Collections.unmodifiableList(new ArrayList<>(sensors));
+        }
+    }
+    enum FaultOutcome { OK, NO_RESPONSE, MALFORMED }
+    final class FaultCode {
+        public final String code, ecu;
+        public FaultCode(String code,String ecu){this.code=code;this.ecu=ecu;}
+    }
+    final class FaultGroup {
+        public final String kind;public final FaultOutcome outcome;
+        public final List<FaultCode> codes;public final Set<String> respondingEcus;
+        public FaultGroup(String kind,FaultOutcome outcome,List<FaultCode> codes,Set<String> ecus){this.kind=kind;this.outcome=outcome;this.codes=Collections.unmodifiableList(new ArrayList<>(codes));respondingEcus=Collections.unmodifiableSet(new LinkedHashSet<>(ecus));}
+    }
+    final class FaultReport {
+        public final boolean reading;public final long readAt;public final List<FaultGroup> groups;
+        public FaultReport(boolean reading,long at,List<FaultGroup> groups){this.reading=reading;readAt=at;this.groups=Collections.unmodifiableList(new ArrayList<>(groups));}
+    }
+    FaultReport faults();
+    /** Explicit standard OBD stored/pending/permanent code read. No clearing operation exists. */
+    void readFaults();
+    final class VehicleProfile {
+        public final String fuel,currency;public final double engineLitres,massKg,tankLitres,pricePerLitre;
+        public VehicleProfile(String fuel,double engineLitres,double massKg,double tankLitres,double pricePerLitre,String currency){
+            if(!Arrays.asList("auto","petrol","diesel").contains(fuel)||!Double.isFinite(engineLitres)||!Double.isFinite(massKg)||!Double.isFinite(tankLitres)||!Double.isFinite(pricePerLitre)||engineLitres<0||engineLitres>20||massKg<0||massKg>20000||tankLitres<0||tankLitres>1000||pricePerLitre<0||pricePerLitre>1000000)throw new IllegalArgumentException("vehicle profile");
+            this.fuel=fuel;this.engineLitres=engineLitres;this.massKg=massKg;this.tankLitres=tankLitres;this.pricePerLitre=pricePerLitre;this.currency=currency==null?"":currency.trim();
+        }
+    }
+    final class Calculated {
+        public final String id,unit,quality,requires;public final Double value;
+        public Calculated(String id,Double value,String unit,String quality,String requires){this.id=id;this.value=value;this.unit=unit;this.quality=quality;this.requires=requires;}
+    }
+    VehicleProfile profile();
+    void configureProfile(VehicleProfile profile);
+    List<Calculated> calculated();
+    void resetLocalTrip(String trip);
+    Snapshot snapshot();
+    List<Device> pairedDevices();
+    void startDiscovery();
+    void stopDiscovery();
+    boolean discovering();
+    String selectedDeviceId();
+    void setEnhanced(boolean enabled);
+    void connect(String deviceId, boolean enhanced);
+    void disconnect();
+    /** Poll only while a data or connection UI is visible; leaving closes the connection. */
+    void setScreenActive(boolean active);
+    /** Existing Honda Box foreground service can keep recording while another screen is open. */
+    void setServiceActive(boolean active);
+    void setAwake(boolean awake);
+    void setEnginePage(boolean engine);
+    /** 0 overview, 1 engine, 2 all sensors, 3 calculated inputs. */
+    void setReadMode(int mode);
+    /** Explicit, clearly labelled simulation; never opens a Bluetooth connection. */
+    void setDemo(boolean demo);
+}

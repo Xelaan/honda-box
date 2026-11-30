@@ -62,4 +62,8 @@
     <string name="hardware_unverified_body">Accord 8 XC(BSJ): 3604932.\nCrosstour 2011–2012 XC(BSJ): 6357444.\nAccord 8 HIWORLD: 12321220.\nВ FYT есть связанный код, но для этих комбинаций ещё нужны записи с автомобилей и проверка. Совместимость с другими автомобилями и производителями CAN-блоков не установлена.</string>
     <string name="hardware_selection_title">Выбор профиля</string>
     <string name="hardware_selection_body">Годы выше — обозначения профилей FYT, а не гарантия для всех кузовов и рынков. Выбирайте профиль, соответствующий реальному автомобилю и адаптеру. Не переключайте Civic на Accord только ради включения функций. Honda Box читает службу FYT и не подключается напрямую к CAN-шине автомобиля.</string>
+    <string name="settings_preview_overlay">Показать пример</string>
+    <string name="settings_restart_service">Перезапустить службу</string>
+    <string name="settings_app_version">Версия</string>
+    <string name="settings_build_date">Дата сборки</string>
 </resources>

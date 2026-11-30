@@ -58,7 +58,7 @@ public final class AudioPlayerActivity extends Activity {
     private AlertDialog showHelp(String title,String message,int width){
         AlertDialog dialog=new AlertDialog.Builder(this,palette.night?AlertDialog.THEME_DEVICE_DEFAULT_DARK:AlertDialog.THEME_DEVICE_DEFAULT_LIGHT)
             .setTitle(title).setMessage(message).setPositiveButton(I18n.t(R.string.player_title_help_close),null).create();
-        AppWindowStyle.show(dialog);dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(palette.accent);
+        dialog.show();dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(palette.accent);
         TextView text=dialog.findViewById(android.R.id.message);if(text!=null)text.setTextColor(palette.text);
         Window window=dialog.getWindow();if(window!=null){window.setBackgroundDrawable(shape(palette.card,20));window.setLayout(Math.min(dp(width),getResources().getDisplayMetrics().widthPixels-dp(48)),WindowManager.LayoutParams.WRAP_CONTENT);}
         return dialog;
@@ -76,7 +76,7 @@ public final class AudioPlayerActivity extends Activity {
         if(!command.selectsSource()&&(AudioMode.reported(s)!=mode||s.audioSource()==null||s.audioSource()<1))return;
         startService(new Intent(this,ProbeService.class).setAction(ProbeService.COMMAND).putExtra("command",command.name()));}
     private void buildUi(){dismissHelp();languageRevision=I18n.revision();palette=ThemeSettings.resolve(this).palette;setTitle(screenTitle());getWindow().setStatusBarColor(palette.bg);getWindow().setNavigationBarColor(palette.bg);
-        getWindow().getDecorView().setSystemUiVisibility(AppWindowStyle.flags(palette.night));
+        getWindow().getDecorView().setSystemUiVisibility(palette.night?0:View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         boolean wide=getResources().getConfiguration().screenWidthDp>=650;layoutWidthPx=0;
         LinearLayout root=column();playerRoot=root;root.setPadding(dp(28),dp(18),dp(28),dp(14));root.setBackgroundColor(palette.bg);setContentView(root);
         header=row();header.setGravity(Gravity.CENTER_VERTICAL);heading=text(screenTitle(),28,palette.text);heading.setTypeface(Typeface.create("sans-serif-medium",0));heading.setContentDescription(I18n.t(R.string.ui_audio_player)+screenTitle());header.addView(heading,new LinearLayout.LayoutParams(0,dp(48),1));

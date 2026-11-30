@@ -65,6 +65,13 @@ public final class DocumentationScreenshots extends Instrumentation {
         java.lang.reflect.Field f=type.getDeclaredField(name);f.setAccessible(true);return f.get(owner);
     }
     private void capture(String feature)throws Exception{
+        // Screenshot-only chrome suppression. This runner is never shipped in the app.
+        runOnMainSync(()->{if(activity==null)return;int flags=View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY;
+            activity.getWindow().getDecorView().setSystemUiVisibility(activity.getWindow().getDecorView().getSystemUiVisibility()|flags);
+            try{if(activity instanceof SettingsActivity){Dialog dialog=(Dialog)field(activity,SettingsActivity.class,"detail");if(dialog!=null)dialog.getWindow().getDecorView().setSystemUiVisibility(flags);}
+                else if(activity instanceof AudioPlayerActivity)for(String key:new String[]{"titleHelp","playerHelp"}){Dialog dialog=(Dialog)field(activity,AudioPlayerActivity.class,key);if(dialog!=null)dialog.getWindow().getDecorView().setSystemUiVisibility(flags);}}
+            catch(Exception e){throw new AssertionError(e);}
+        });
         SystemClock.sleep(600);
         Bitmap bitmap=getUiAutomation().takeScreenshot();
         if(bitmap==null||bitmap.getWidth()!=1280||bitmap.getHeight()!=480)throw new AssertionError("Expected 1280x480 emulator");

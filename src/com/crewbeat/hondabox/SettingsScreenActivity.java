@@ -38,14 +38,14 @@ public abstract class SettingsScreenActivity extends Activity {
         languageRevision=I18n.revision(); int previousScroll=scroll==null?0:scroll.getScrollY(); boolean expanded=fields!=null&&fields.getVisibility()==View.VISIBLE;
         commandButtons.clear(); palette=ThemeSettings.resolve(this).palette; BG=palette.bg;CARD=palette.card;TEXT=palette.text;MUTED=palette.muted;ACCENT=palette.accent;
         getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);
-        getWindow().getDecorView().setSystemUiVisibility(AppWindowStyle.flags(palette.night));
+        getWindow().getDecorView().setSystemUiVisibility(palette.night?0:View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         scroll = new ScrollView(this); scroll.setBackgroundColor(BG); scroll.setFillViewport(true);
         LinearLayout root = column(); root.setPadding(dp(28),dp(22),dp(28),dp(24)); scroll.addView(root); setContentView(scroll);
         LinearLayout header = row(); header.setGravity(Gravity.CENTER_VERTICAL);
 
         LinearLayout title = column(); title.addView(label(debugScreen()?"HONDA  /  DEBUG":"HONDA  /  SETTINGS", 11, ACCENT));
         title.addView(label(I18n.t(debugScreen()?R.string.debug_title:R.string.ui_settings), 27, TEXT)); header.addView(title, new LinearLayout.LayoutParams(0,-2,1));
-        TextView version = label("BOX  0.8.37", 12, MUTED); header.addView(version);header.addView(spaceX(16));Button back=button(I18n.t(R.string.ui_back),false);back.setTag("settings-back");back.setOnClickListener(v->finish());header.addView(back,new LinearLayout.LayoutParams(-2,dp(48)));root.addView(header);
+        TextView version = label("BOX  0.8.38", 12, MUTED); header.addView(version);header.addView(spaceX(16));Button back=button(I18n.t(R.string.ui_back),false);back.setTag("settings-back");back.setOnClickListener(v->finish());header.addView(back,new LinearLayout.LayoutParams(-2,dp(48)));root.addView(header);
         root.addView(space(18));
 
         if(debugScreen()){
@@ -284,11 +284,11 @@ public abstract class SettingsScreenActivity extends Activity {
     private String value(ProbeState.Snapshot s,int code) { Integer n=s.number(code); return !s.connected||n==null?"—":String.valueOf(n); }
     private void markSource() {
         String[] labels = {"FM1", "FM2", "AM1", "AM2", "CD", "AUX", "USB", "iPod", I18n.t(R.string.ui_audio_off)};
-        AppWindowStyle.show(new AlertDialog.Builder(this).setTitle(I18n.t(R.string.ui_which_source_is_selected_using))
+        new AlertDialog.Builder(this).setTitle(I18n.t(R.string.ui_which_source_is_selected_using))
             .setItems(labels, (dialog, which) -> {
                 ProbeState.INSTANCE.mark(labels[which]);
                 Toast.makeText(this,I18n.t(R.string.ui_marker) + labels[which] + I18n.t(R.string.ui_added_to_the_log),Toast.LENGTH_SHORT).show();
-            }).setNegativeButton(I18n.t(R.string.ui_cancel),null).create());
+            }).setNegativeButton(I18n.t(R.string.ui_cancel),null).show();
     }
     private Spinner audioChoice(LinearLayout container,String caption,String[] choices,int selected,String preference){
         LinearLayout line=row();line.setGravity(Gravity.CENTER_VERTICAL);

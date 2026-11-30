@@ -17,9 +17,10 @@ final class DuduSettingsUi {
     void close(){for(Dialog d:new java.util.ArrayList<>(dialogs))d.dismiss();dialogs.clear();}
     final int bg, card, field, selection, text, muted, control, accent, accentText, dialog;
     final boolean night;
-    final float scale;
+    final float scale, layoutScale;
+    static float componentScale(int widthDp,int heightDp){float base=heightDp<=540?.8f:1f;return base*(heightDp>0&&widthDp>=600&&widthDp/(float)heightDp>=2.25f?.82f:1f);}
     DuduSettingsUi(Activity a) {
-        activity=a;scale=a.getResources().getConfiguration().screenHeightDp<=540?.8f:1f; night=ThemeSettings.resolve(a).palette.night;
+        activity=a;int widthDp=a.getResources().getConfiguration().screenWidthDp,heightDp=a.getResources().getConfiguration().screenHeightDp;layoutScale=heightDp<=540?.8f:1f;scale=componentScale(widthDp,heightDp); night=ThemeSettings.resolve(a).palette.night;
         accent=ThemeSettings.accent(a)==AccentColors.DEFAULT?0xFF518EE8:ThemeSettings.resolve(a).palette.accent;
         accentText=ThemeSettings.accent(a)==AccentColors.DEFAULT?Color.WHITE:AccentColors.foreground(accent);
         bg=night?0xFF101112:0xFFF0F3F4; card=night?0xFF24272A:Color.WHITE;
@@ -30,6 +31,8 @@ final class DuduSettingsUi {
     private int windowHeight(){int measured=activity.getWindow().getDecorView().getHeight();return measured>0?measured:activity.getResources().getDisplayMetrics().heightPixels;}
     private int windowWidth(){int width=activity.getResources().getDisplayMetrics().widthPixels;return Math.min(width-dp(32),activity.getResources().getConfiguration().screenWidthDp>=900?Math.max(dp(540),Math.round(width*.46f*scale)):dp(600));}
     int dp(float n){return Math.round(n*scale*activity.getResources().getDisplayMetrics().density);}
+    int layoutDp(float n){return Math.round(n*layoutScale*activity.getResources().getDisplayMetrics().density);}
+    int touchTarget(){return Math.round(44*activity.getResources().getDisplayMetrics().density);}
     private int touch(){return Math.round(48*activity.getResources().getDisplayMetrics().density);}
     private float sp(float n){return Math.max(12,n*scale);}
     LinearLayout column(){LinearLayout v=new LinearLayout(activity);v.setOrientation(1);return v;}
@@ -53,7 +56,7 @@ final class DuduSettingsUi {
 
     View help(String label,String explanation){return helpAction(label,()->{LinearLayout body=column();TextView t=text(explanation,20,text);t.setTag("settings-help-text");t.setTextIsSelectable(true);t.setLineSpacing(dp(4),1);add(body,t);show(label,body,null,true);});}
     static void styleDialog(Activity activity,AlertDialog d){
-        AppWindowStyle.hideDock(d.getWindow());if(!(activity instanceof SettingsActivity))return;
+        if(!(activity instanceof SettingsActivity))return;
         DuduSettingsUi ui=new DuduSettingsUi(activity);ui.styleExisting(d.getWindow().getDecorView());
         int title=activity.getResources().getIdentifier("alertTitle","id","android");TextView heading=d.findViewById(title);if(heading!=null){heading.setTextSize(ui.sp(24));heading.setGravity(Gravity.CENTER);ViewGroup.LayoutParams titleSize=heading.getLayoutParams();titleSize.width=ViewGroup.LayoutParams.MATCH_PARENT;heading.setLayoutParams(titleSize);}
         for(int id:new int[]{AlertDialog.BUTTON_POSITIVE,AlertDialog.BUTTON_NEGATIVE,AlertDialog.BUTTON_NEUTRAL}){Button b=d.getButton(id);if(b!=null){boolean primary=id==AlertDialog.BUTTON_POSITIVE;b.setBackground(ui.ripple(primary?ui.accent:ui.control,24));b.setTextColor(primary?ui.accentText:ui.text);}}

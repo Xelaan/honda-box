@@ -36,7 +36,8 @@ public final class TrackOverlay {
         boolean androidRoute=AndroidMediaSettings.enabled(context)&&AndroidMediaRoute.allowed(s);
         String androidTitle=androidChanges.update(android,now,androidRoute&&!demo&&enabled(context)&&Settings.canDrawOverlays(context));
         if(!demo&&view!=null&&(shownAndroid!=androidRoute||shownAndroid&&(!android.usable()||!android.playing||!android.identity().equals(shownAndroidKey))))hide();
-        if(!Settings.canDrawOverlays(context)||(!demo&&(!enabled(context)||!androidRoute&&(!s.connected||foreground)))){hide();return;}
+        if(foreground){demoUntil=0;demoPending=false;hide();return;}
+        if(!Settings.canDrawOverlays(context)||(!demo&&(!enabled(context)||!androidRoute&&!s.connected))){hide();return;}
         if(androidRoute)title=androidTitle;
         if(demo){title=demoPending?I18n.t(R.string.track_demo_title):null;demoPending=false;}
         if(title!=null){hide();until=demo?demoUntil:now+DURATION;shownAndroid=androidRoute&&!demo;shownAndroidPackage=android.packageName;shownAndroidKey=android.identity();

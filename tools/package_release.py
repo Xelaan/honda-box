@@ -144,11 +144,26 @@ def main():
                                ('LICENSE', 'LICENSE'), ('NOTICE.md', 'NOTICE.md'),
                                ('third_party/misans/LICENSE.pdf', 'MiSans-LICENSE.pdf'),
                                ('third_party/misans/README.md', 'MiSans-SOURCE.md'),
+                               ('third_party/shizuku/LICENSE', 'Shizuku-API-LICENSE.txt'),
+                               ('third_party/shizuku/AndroidX-LICENSE.txt', 'AndroidX-LICENSE.txt'),
                                ('third_party/shizuku/Shizuku-app-LICENSE.txt', 'Shizuku-LICENSE.txt'),
                                ('tools/stock_overlay_adb.py', 'stock_overlay_adb.py')]:
             shutil.copyfile(ROOT / source, stage / target)
-        with (stage / 'NOTICE.md').open('a', encoding='utf-8') as notice:
-            notice.write('\nMiSans font license in this pack: [MiSans-LICENSE.pdf](MiSans-LICENSE.pdf). Provenance: [MiSans-SOURCE.md](MiSans-SOURCE.md).\n')
+        notice_path = stage / 'NOTICE.md'
+        notice_text = notice_path.read_text(encoding='utf-8')
+        links = {
+            '(third_party/shizuku/README.md)': '(https://github.com/Xelaan/honda-box/blob/v' + APP_VERSION + '/third_party/shizuku/README.md)',
+            '(third_party/shizuku/AndroidX-LICENSE.txt)': '(AndroidX-LICENSE.txt)',
+            '(third_party/misans/LICENSE.pdf)': '(MiSans-LICENSE.pdf)',
+            '(third_party/misans/README.md)': '(MiSans-SOURCE.md)',
+            '(docs/settings-section-artwork.json)': '(https://github.com/Xelaan/honda-box/blob/v' + APP_VERSION + '/docs/settings-section-artwork.json)',
+        }
+        for source_link, packaged_link in links.items():
+            notice_text = notice_text.replace(source_link, packaged_link)
+        notice_text += '\nOffline dependency licenses: [Shizuku API](Shizuku-API-LICENSE.txt), [AndroidX](AndroidX-LICENSE.txt), [MiSans](MiSans-LICENSE.pdf).\n'
+        notice_path.write_text(notice_text, encoding='utf-8')
+        font_source = stage / 'MiSans-SOURCE.md'
+        font_source.write_text(font_source.read_text(encoding='utf-8').replace('(LICENSE.pdf)', '(MiSans-LICENSE.pdf)'), encoding='utf-8')
         (stage / 'INSTALL-ADB.py').write_text(installer([entry[0] for entry in entries]), encoding='utf-8')
         (stage / 'READ-ME-FIRST.txt').write_text(
             'Honda Box ' + APP_VERSION + '\n\n'

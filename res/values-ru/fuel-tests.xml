@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="obd_fuel_title">Топливо · Тесты</string>
+    <string name="obd_fuel_all">Все тесты</string>
+    <string name="obd_fuel_stop">Стоп</string>
+    <string name="obd_fuel_export">Сохранить</string>
+    <string name="obd_fuel_help">Выполняйте тесты на стоянке. Кнопка однократно проверяет указанный запрос. Обычный опрос на время тестов приостанавливается. Результаты экспериментальные и не заменяют показания топлива. Все тесты включают дизельные варианты и пассивную запись на 3 секунды.</string>
+    <string name="obd_fuel_filter_help">Необязательный фильтр приёма только для пассивной записи CAN. Пустое поле — все ID подключённой шины. Доступ к отдельной кузовной шине это не открывает.</string>
+    <string name="obd_fuel_filter_hint">CAN ID, например 123 или 18DAF111</string>
+    <string name="obd_fuel_filter_invalid">Введите 3 hex-цифры (000–7FF) или 8 (00000000–1FFFFFFF).</string>
+    <string name="obd_fuel_test_standard">Стандартное топливо · 01 2F</string>
+    <string name="obd_fuel_test_engine_11">Двигатель 11 · 22 2613</string>
+    <string name="obd_fuel_test_engine_10">Двигатель 10 · 22 2613</string>
+    <string name="obd_fuel_test_engine_alt_11">Двигатель 11 · 22 2623</string>
+    <string name="obd_fuel_test_engine_alt_10">Двигатель 10 · 22 2623</string>
+    <string name="obd_fuel_test_diesel_11">Дизель 11 · 22 2516</string>
+    <string name="obd_fuel_test_diesel_10">Дизель 10 · 22 2516</string>
+    <string name="obd_fuel_test_cluster">Топливо приборки · 22 7029</string>
+    <string name="obd_fuel_test_range">Запас хода приборки · 22 702A</string>
+    <string name="obd_fuel_test_consumption">Расход приборки · 22 702B</string>
+    <string name="obd_fuel_test_passive_can">Пассивный CAN · 3 секунды</string>
+    <string name="obd_fuel_connect_first">Подключите OBD-адаптер. Для тестов нужна активная связь.</string>
+    <string name="obd_fuel_no_demo">В деморежиме тесты отключены. Подключите адаптер.</string>
+    <string name="obd_fuel_running">Проверка</string>
+    <string name="obd_fuel_queued">В очереди</string>
+    <string name="obd_fuel_ready">Готово · тесты запускаются только кнопкой</string>
+    <string name="obd_fuel_results">Результаты</string>
+    <string name="obd_fuel_empty">Тесты ещё не запускались. Выберите запрос или «Все тесты». Исходные ответы хранятся для экспорта до смены адаптера или завершения процесса приложения.</string>
+    <string name="obd_fuel_captured_at">Запись</string>
+    <string name="obd_fuel_experimental">Эксперимент: сравните значения с приборной панелью. Сам по себе ответ или нулевое значение не подтверждает поддержку.</string>
+    <string name="obd_fuel_value_level">Кандидат уровня топлива</string>
+    <string name="obd_fuel_value_average">Кандидат среднего уровня</string>
+    <string name="obd_fuel_value_sender">Кандидат количества по датчику</string>
+    <string name="obd_fuel_value_display">Кандидат количества на приборке</string>
+    <string name="obd_fuel_value_stopped">Кандидат количества на стоянке</string>
+    <string name="obd_fuel_truncated">Достигнут лимит записи или переполнен буфер адаптера; часть кадров может отсутствовать.</string>
+    <string name="obd_fuel_full_export">Показ сокращён. Экспорт содержит весь сохранённый ответ.</string>
+    <string name="obd_fuel_raw">Показать / скрыть исходный ответ</string>
+    <string name="obd_fuel_outcome_response">Получен подходящий ответ</string>
+    <string name="obd_fuel_outcome_no_data">Нет ответа / NO DATA</string>
+    <string name="obd_fuel_outcome_negative_response">ЭБУ отклонил запрос</string>
+    <string name="obd_fuel_outcome_invalid_response">Неполный или неожиданный ответ</string>
+    <string name="obd_fuel_outcome_adapter_unsupported">Адаптер не поддерживает команду</string>
+    <string name="obd_fuel_outcome_error">Ошибка связи или адаптера</string>
+    <string name="obd_fuel_outcome_cancelled">Отменено · запустите вручную</string>
+    <string name="obd_fuel_outcome_captured">CAN записан · топливо не расшифровано</string>
+</resources>

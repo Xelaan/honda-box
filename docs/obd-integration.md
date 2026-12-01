@@ -29,7 +29,7 @@ contract, UI, translations and build hook remain public MIT project code.
 The contract exposes immutable readings and connection snapshots, paired-device
 selection, connect/disconnect, screen visibility, awake state and selected page.
 Readings carry a stable ID, units, source, experimental marker, monotonic timestamp
-and freshness lifetime. There is no arbitrary-command or packet interface in the UI.
+and freshness lifetime. There is no arbitrary-command interface in the UI. The Debug fuel-test screen exposes a fixed enum of read experiments and bounded passive capture; its raw results use dedicated immutable DTOs and never enter normal sensor readings.
 
 To extract the provider into another APK/service, replace only the factory/client
 inside `VehicleDataAccess` with a Binder implementation of this contract. Encode
@@ -135,4 +135,8 @@ coverage. Reset buttons affect only local app counters. No OEM Trip A/B or
 Maintenance Minder values are changed. GPS/phone sensor metrics are not invented
 when no provider supplies them.
 
-The complete local build is version **0.9 Beta 1** (`0.9-beta.1`, Android versionCode 53). `build_beta.py` requires and bundles the ignored provider and its attributed OBDb data. A plain `build.py` remains the public, provider-free build. Neither build packages the research database.
+The complete local build is version **0.9 Beta 8** (`0.9-beta.8`, Android versionCode 60). `build_beta.py` requires and bundles the ignored provider and its attributed OBDb data. A plain `build.py` remains the public, provider-free build. Neither build packages the research database.
+
+## Explicit fuel experiments
+
+The full beta exposes [Fuel tests](fuel-tests.md) from Debug and the OBD adapter settings. Tests are individually requested or run as a fixed batch, serialized with normal polling, and cancelled when their screen/session ownership ends. Results and complete bounded raw responses are exported under `obd.fuelTests`. They remain separate from sensor discovery, dashboard fuel and calculations.

@@ -51,8 +51,11 @@ final class VehicleListView extends LinearLayout {
  void render(){
   VehicleDataClient.Snapshot s=client.snapshot();long now=SystemClock.elapsedRealtime();String key=client.selectedDeviceId()+"|"+s.demo;
   boolean sourceChanged=!key.equals(sourceKey);if(sourceChanged){sourceKey=key;rows.clear();itemIds.clear();shown.clear();nextId=1;}
-  if(calculated){for(VehicleDataClient.Calculated c:client.calculated()){String name=calcName(c.id);put(new Row(c.id,name,number(c.value,c.unit),t("quality_"+c.quality)+(c.value==null?" · "+t("requires_"+c.requires):""),name+" "+c.id,c.updatedAt,10000));}}
-  else for(VehicleDataClient.Sensor sensor:s.sensors){VehicleDataClient.Reading r=s.readings.get(sensor.id);String name=sensorName(sensor.id,sensor.name),source=r==null?sensor.source:r.source;String value=r==null?"—":!r.text.isEmpty()?r.text:number(r.value,r.unit);put(new Row(sensor.id,name,value,source,name+" "+sensor.id+" "+source,r==null?0:r.updatedAt,r==null?0:r.validFor));}
+  Set<String> currentIds=new HashSet<>();
+  if(calculated){for(VehicleDataClient.Calculated c:client.calculated()){currentIds.add(c.id);String name=calcName(c.id);put(new Row(c.id,name,number(c.value,c.unit),t("quality_"+c.quality)+(c.value==null?" · "+t("requires_"+c.requires):""),name+" "+c.id,c.updatedAt,10000));}}
+  else for(VehicleDataClient.Sensor sensor:s.sensors){currentIds.add(sensor.id);VehicleDataClient.Reading r=s.readings.get(sensor.id);String name=sensorName(sensor.id,sensor.name),source=r==null?sensor.source:r.source;String value=r==null?"—":!r.text.isEmpty()?r.text:number(r.value,r.unit);put(new Row(sensor.id,name,value,source,name+" "+sensor.id+" "+source,r==null?0:r.updatedAt,r==null?0:r.validFor));}
+  // The provider owns retained samples; this view must not retain an old catalogue.
+  rows.keySet().retainAll(currentIds);itemIds.keySet().retainAll(currentIds);
   for(Row row:rows.values()){
    row.color=ReadingAge.color(row.at,now,p.text,p.muted,p.card);
    boolean fresh=row.at>0&&now>=row.at&&now-row.at<=row.ttl&&s.phase==VehicleDataClient.Phase.LIVE;

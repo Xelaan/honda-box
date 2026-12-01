@@ -151,6 +151,7 @@ def main():
                                ('docs/install.en.md', 'INSTALL.en.md'),
                                ('docs/background-operation.md', 'background-operation.md'),
                                ('docs/obd-integration.md', 'OBD-INTEGRATION.md'),
+                               ('docs/fuel-tests.md', 'fuel-tests.md'),
                                ('docs/compatibility.md', 'compatibility.md'),
                                ('docs/compatibility.ru.md', 'compatibility.ru.md'),
                                ('docs/civic-lz-compatibility.md', 'civic-lz-compatibility.md'),
@@ -164,6 +165,8 @@ def main():
                                ('third_party/shizuku/Shizuku-app-LICENSE.txt', 'Shizuku-LICENSE.txt'),
                                ('tools/stock_overlay_adb.py', 'stock_overlay_adb.py')]:
             shutil.copyfile(ROOT / source, stage / target)
+        notes_path = stage / 'RELEASE-NOTES.md'
+        notes_path.write_text(notes_path.read_text(encoding='utf-8').replace('(../fuel-tests.md)', '(fuel-tests.md)').replace('(v' + APP_VERSION + '-validation.json)', '(BUILD-VERIFICATION.json)'), encoding='utf-8')
         notice_path = stage / 'NOTICE.md'
         notice_text = notice_path.read_text(encoding='utf-8')
         links = {

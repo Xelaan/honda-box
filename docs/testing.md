@@ -183,3 +183,15 @@ The ultrawide follow-up passed **1,230 settings checks** and **7 layout-policy c
 The signed release build passed 67 real Android MediaSession/overlay checks, 20 host announcement checks, 38 climate/settings/outside-tap checks, 69 vehicle-menu close checks, 1,366 settings checks at each of 1280×480 and 1280×720 (both themes and EN/RU), 7 layout-policy checks and 9 offline decoder tests. The earlier `new playing session selected` failure is resolved. Source/volume routing still gives known OEM sources priority.
 
 The GitHub gallery was regenerated from the actual release UI with synthetic data: 58 feature screenshots, two shared Android-overlay captures and three standard-layout examples. Android's taskbar is hidden on Honda Box screens; the larger standard-screen header art and vehicle-menu close icon were visually inspected. No physical head-unit validation or CAN command testing is claimed. Machine-readable results: [v0.8.37-validation.json](releases/v0.8.37-validation.json).
+
+## Fuel experiments (0.9 Beta 8)
+
+`tests/run_obd_tests.py --require-backend` includes the local `FuelTests` suite: complete/wrong/partial/negative responses, zero versus missing, protocol/header restoration for 11- and 29-bit CAN, fixed candidate isolation, unsupported clone settings, bounded passive capture, failed stop prompts and monitor recovery on reconnect. The shared monitor state machine is transport-independent. Classic transport is also checked with controllable Android socket doubles.
+
+On a disposable emulator with the full beta and test runner installed:
+
+```sh
+adb -s emulator-5558 shell am instrument -w com.crewbeat.hondabox.tests/com.crewbeat.hondabox.ObdFuelTests
+```
+
+This uses a fake provider to exercise every button, EN/RU and day/night, receive-filter validation, Run all, busy/connection/Demo gating, raw expansion, JSON export and cancellation on screen exit. It also exercises the real provider queue with its worker disabled. Screenshots are labelled synthetic and saved under the app external `fuel-preview` directory. No physical Bluetooth/CAN connection is made.

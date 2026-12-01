@@ -1,0 +1,45 @@
+{
+  "version": "0.9-beta.8",
+  "date": "2026-12-01",
+  "emulator": {
+    "api": 34,
+    "resolution": "1280x480",
+    "dpi": 160,
+    "languages": [
+      "en",
+      "ru"
+    ],
+    "themes": [
+      "day",
+      "night"
+    ]
+  },
+  "checks": {
+    "fuelProtocol": 79,
+    "existingObdProtocol": 97,
+    "calculationCatalogue": 147,
+    "classicTransport": 34,
+    "fuelUiLifecycleExportQueue": 127,
+    "obdUi": 133,
+    "obdSettings": 49,
+    "retentionAndAdapterSwitching": 35,
+    "bsjSourceFallback": 132,
+    "climateAutoPower": 117
+  },
+  "standardCatalogue": {
+    "requests": 205,
+    "fields": 681
+  },
+  "fullBetaBuild": "PASS",
+  "providerFreeBuild": "PASS",
+  "providerFreeEmulator": "PASS",
+  "physicalAdapterOrVehicleTested": false,
+  "normalFuelGaugeChanged": false,
+  "experimentalTests": 11,
+  "passiveCapture": {
+    "maxMilliseconds": 3000,
+    "maxCharacters": 16384,
+    "receiveFilterOnly": true
+  },
+  "privateResearchPackaged": false
+}

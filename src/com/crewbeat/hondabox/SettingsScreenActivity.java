@@ -50,6 +50,7 @@ public abstract class SettingsScreenActivity extends Activity {
 
         if(debugScreen()){
         root.addView(label(I18n.t(R.string.debug_help),12,MUTED));root.addView(space(10));
+        Button fuelTests=button(I18n.t(R.string.obd_fuel_title),false);fuelTests.setTag("debug-fuel-tests");fuelTests.setOnClickListener(v->startActivity(new Intent(this,ObdFuelTestsActivity.class)));root.addView(fuelTests);root.addView(space(14));
         LinearLayout experiments=card();experiments.addView(label(I18n.t(R.string.debug_overlay_experiments),14,ACCENT));
         CheckBox extendClimate=new CheckBox(this);extendClimate.setTag("debug-climate-navigation");extendClimate.setText(I18n.t(R.string.debug_climate_extend_navigation));extendClimate.setTextColor(TEXT);extendClimate.setChecked(ClimateStripOverlay.extendToSystemNavigation(this));experiments.addView(extendClimate);
         extendClimate.setOnCheckedChangeListener((v,on)->ClimateStripOverlay.extendToSystemNavigation(this,on));

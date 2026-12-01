@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="obd_fuel_title">Fuel tests · Debug</string>
+    <string name="obd_fuel_all">Run all tests</string>
+    <string name="obd_fuel_stop">Stop</string>
+    <string name="obd_fuel_export">Export results</string>
+    <string name="obd_fuel_help">Park before testing. Each button reads a fixed candidate once. Normal polling pauses during tests. Results are experimental and never replace the fuel gauge. Run all includes the diesel variants and a 3-second passive capture.</string>
+    <string name="obd_fuel_filter_help">Optional receive filter for passive CAN only. Blank captures all IDs on the connected bus. This cannot access a separate body CAN bus.</string>
+    <string name="obd_fuel_filter_hint">CAN ID, e.g. 123 or 18DAF111</string>
+    <string name="obd_fuel_filter_invalid">Enter 3 hex digits (000–7FF) or 8 (00000000–1FFFFFFF).</string>
+    <string name="obd_fuel_test_standard">Standard fuel · 01 2F</string>
+    <string name="obd_fuel_test_engine_11">Engine 11 · 22 2613</string>
+    <string name="obd_fuel_test_engine_10">Engine 10 · 22 2613</string>
+    <string name="obd_fuel_test_engine_alt_11">Engine 11 · 22 2623</string>
+    <string name="obd_fuel_test_engine_alt_10">Engine 10 · 22 2623</string>
+    <string name="obd_fuel_test_diesel_11">Diesel 11 · 22 2516</string>
+    <string name="obd_fuel_test_diesel_10">Diesel 10 · 22 2516</string>
+    <string name="obd_fuel_test_cluster">Cluster fuel · 22 7029</string>
+    <string name="obd_fuel_test_range">Cluster range · 22 702A</string>
+    <string name="obd_fuel_test_consumption">Cluster consumption · 22 702B</string>
+    <string name="obd_fuel_test_passive_can">Passive CAN · 3 seconds</string>
+    <string name="obd_fuel_connect_first">Connect an OBD adapter first. Tests require a live connection.</string>
+    <string name="obd_fuel_no_demo">Tests are disabled in Demo. Connect your adapter.</string>
+    <string name="obd_fuel_running">Testing</string>
+    <string name="obd_fuel_queued">Queued</string>
+    <string name="obd_fuel_ready">Ready · tests run only when pressed</string>
+    <string name="obd_fuel_results">Test results</string>
+    <string name="obd_fuel_empty">No tests run yet. Choose a request or Run all. Raw replies are kept for export until the adapter is changed or the app process ends.</string>
+    <string name="obd_fuel_captured_at">Captured</string>
+    <string name="obd_fuel_experimental">Experimental: compare candidate values with the dashboard. A reply or a zero value alone does not confirm support.</string>
+    <string name="obd_fuel_value_level">Fuel level candidate</string>
+    <string name="obd_fuel_value_average">Average fuel candidate</string>
+    <string name="obd_fuel_value_sender">Sender quantity candidate</string>
+    <string name="obd_fuel_value_display">Gauge quantity candidate</string>
+    <string name="obd_fuel_value_stopped">Stopped quantity candidate</string>
+    <string name="obd_fuel_truncated">Capture limit or adapter buffer overflow reached; some frames may be missing.</string>
+    <string name="obd_fuel_full_export">Display shortened. The export includes the full captured response.</string>
+    <string name="obd_fuel_raw">Show / hide raw response</string>
+    <string name="obd_fuel_outcome_response">Matching response received</string>
+    <string name="obd_fuel_outcome_no_data">No response / NO DATA</string>
+    <string name="obd_fuel_outcome_negative_response">ECU rejected the request</string>
+    <string name="obd_fuel_outcome_invalid_response">Incomplete or unexpected response</string>
+    <string name="obd_fuel_outcome_adapter_unsupported">Adapter command unsupported</string>
+    <string name="obd_fuel_outcome_error">Connection or adapter error</string>
+    <string name="obd_fuel_outcome_cancelled">Cancelled · run again manually</string>
+    <string name="obd_fuel_outcome_captured">CAN traffic captured · fuel not decoded</string>
+</resources>

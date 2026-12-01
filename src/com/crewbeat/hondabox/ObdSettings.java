@@ -33,6 +33,7 @@ final class ObdSettings {
   Button system=ui.button(t(R.string.obd_bluetooth_settings),false,()->{try{activity.startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS));}catch(RuntimeException e){Toast.makeText(activity,t(R.string.obd_no_bluetooth),Toast.LENGTH_LONG).show();}});system.setTag("obd-system-bluetooth");
   Button info=ui.button(t(R.string.obd_open_car_info),false,()->activity.startActivity(new Intent(activity,CarInfoActivity.class)));info.setTag("obd-open-car-info");LinearLayout links=ui.row();links.addView(system,new LinearLayout.LayoutParams(0,-2,1));LinearLayout.LayoutParams infoParams=new LinearLayout.LayoutParams(0,-2,1);infoParams.leftMargin=ui.dp(12);links.addView(info,infoParams);ui.add(box,links);
   Button export=ui.button(t(R.string.obd_export_log),false,()->{if(activity instanceof SettingsActivity)((SettingsActivity)activity).exportObdLog();});export.setTag("obd-export-log");ui.add(box,export);
+  Button tests=ui.button(t(R.string.obd_fuel_title),false,()->activity.startActivity(new Intent(activity,ObdFuelTestsActivity.class)));tests.setTag("obd-fuel-tests");ui.add(box,tests);
   android.content.res.ColorStateList colors=new android.content.res.ColorStateList(new int[][]{new int[]{-android.R.attr.state_enabled},new int[]{}},new int[]{ui.muted,ui.text});scan.setTextColor(colors);disconnect.setTextColor(colors);
   client.setAwake(BackgroundRecovery.awake(activity));client.setScreenActive(true);handler.post(tick);return box;
  }

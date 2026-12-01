@@ -13,3 +13,5 @@ with tempfile.TemporaryDirectory(prefix='honda-obd-tests-') as out:
     subprocess.run([str(java/'javac'),'--release','8','-d',out,*map(str,sources)],check=True)
     subprocess.run([str(java/'java'),'-cp',out,'ObdTests'],cwd=root,check=True)
     subprocess.run([str(java/'java'),'-cp',out,'CalculationTests'],cwd=root,check=True)
+    if (root/'modules/obd-engine/tests/FuelTests.java').exists():
+        subprocess.run([str(java/'java'),'-cp',out,'FuelTests'],cwd=root,check=True)

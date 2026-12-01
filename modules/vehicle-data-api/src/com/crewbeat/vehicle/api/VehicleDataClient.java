@@ -2,7 +2,7 @@ package com.crewbeat.vehicle.api;
 
 import java.util.*;
 
-/** Transport-neutral boundary. No Android, ELM commands or Honda packet layouts escape here. */
+/** Transport-neutral boundary. The provider owns wire commands/layouts; Debug exposes fixed tests and evidence. */
 public interface VehicleDataClient {
     int API_VERSION=1;
     enum Phase { OFF, PAUSED, CONNECTING, DISCOVERING, LIVE, RETRYING, UNAVAILABLE }
@@ -73,6 +73,34 @@ public interface VehicleDataClient {
     }
     /** Bounded local connection/adapter trace; exporting is always a user action. */
     default Diagnostics diagnostics(){return new Diagnostics("","",0,Collections.emptyList());}
+    /** Fixed, user-triggered diagnostic experiments. Never scheduled as normal sensors. */
+    enum FuelTest { STANDARD, ENGINE_11, ENGINE_10, ENGINE_ALT_11, ENGINE_ALT_10,
+        DIESEL_11, DIESEL_10, CLUSTER, RANGE, CONSUMPTION, PASSIVE_CAN }
+    enum FuelOutcome { RESPONSE, NO_DATA, NEGATIVE_RESPONSE, INVALID_RESPONSE, ADAPTER_UNSUPPORTED, ERROR, CANCELLED, CAPTURED }
+    final class FuelValue {
+        public final String id,unit;public final double value;
+        public FuelValue(String id,double value,String unit){this.id=id;this.value=value;this.unit=unit;}
+    }
+    final class FuelResult {
+        public final FuelTest test;public final FuelOutcome outcome;
+        public final String request,ecu,raw,payload,detail;public final long atMs;
+        public final boolean experimental,truncated;public final List<FuelValue> values;
+        public FuelResult(FuelTest test,FuelOutcome outcome,String request,String ecu,String raw,String payload,String detail,long at,boolean truncated,List<FuelValue> values){
+            this.test=test;this.outcome=outcome;this.request=request;this.ecu=ecu;this.raw=raw;this.payload=payload;this.detail=detail;atMs=at;this.truncated=truncated;experimental=test!=FuelTest.STANDARD;this.values=Collections.unmodifiableList(new ArrayList<>(values));
+        }
+    }
+    final class FuelReport {
+        public final boolean running;public final FuelTest active;public final int remaining;
+        public final String deviceName;public final List<FuelResult> results;
+        public FuelReport(boolean running,FuelTest active,int remaining,String deviceName,List<FuelResult> results){this.running=running;this.active=active;this.remaining=remaining;this.deviceName=deviceName;this.results=Collections.unmodifiableList(new ArrayList<>(results));}
+    }
+    default boolean fuelTestsAvailable(){return false;}
+    default FuelReport fuelReport(){return new FuelReport(false,null,0,"",Collections.emptyList());}
+    /** Only the visible Debug fuel-test screen owns permission to enqueue an experiment. */
+    default void setFuelTestScreenActive(boolean active){}
+    /** Empty receiveFilter means all CAN IDs. Only PASSIVE_CAN accepts a filter. */
+    default boolean runFuelTests(List<FuelTest> tests,String receiveFilter){return false;}
+    default void cancelFuelTests(){}
     FaultReport faults();
     /** Explicit standard OBD stored/pending/permanent code read. No clearing operation exists. */
     void readFaults();

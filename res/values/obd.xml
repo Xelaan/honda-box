@@ -194,4 +194,5 @@
     <string name="obd_profile_short">Profile</string>
     <string name="obd_reset_short">Reset</string>
     <string name="obd_filter_short">Filter</string>
+    <string name="obd_error_adapter_response">Bluetooth connected, but the adapter reply could not be read. Save the diagnostic log.</string>
 </resources>

@@ -6,7 +6,7 @@ import java.util.*;
 public interface VehicleDataClient {
     int API_VERSION=1;
     enum Phase { OFF, PAUSED, CONNECTING, DISCOVERING, LIVE, RETRYING, UNAVAILABLE }
-    enum Problem { NONE, PERMISSION, BLUETOOTH_OFF, NO_BLUETOOTH, CONNECTION, PROTOCOL, NO_ECU, DATA, BACKEND_MISSING, BLE_PROFILE }
+    enum Problem { NONE, PERMISSION, BLUETOOTH_OFF, NO_BLUETOOTH, CONNECTION, PROTOCOL, NO_ECU, DATA, BACKEND_MISSING, BLE_PROFILE, ADAPTER_RESPONSE }
     final class Device {
         public final String id, name, transport;
         public Device(String id, String name) { this(id,name,"Classic"); }

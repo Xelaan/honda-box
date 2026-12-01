@@ -194,4 +194,5 @@
     <string name="obd_profile_short">Параметры</string>
     <string name="obd_reset_short">Сброс</string>
     <string name="obd_filter_short">Фильтр</string>
+    <string name="obd_error_adapter_response">Bluetooth подключён, но ответ адаптера не удалось прочитать. Сохраните журнал диагностики.</string>
 </resources>

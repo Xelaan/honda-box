@@ -1,6 +1,6 @@
 # Honda Box
 
-**Beta: [0.9 Beta 3](https://github.com/Xelaan/honda-box/releases/tag/v0.9-beta.3)** — optional Classic/BLE OBD integration, all supported standard sensors, fault-code reading and a separate Calculated section. [Beta notes](docs/releases/v0.9-beta.3.md) · [Module/build details](docs/obd-integration.md). The full beta includes a separately maintained local provider; its sources and research data are excluded from this public tree.
+**Beta: [0.9 Beta 5](https://github.com/Xelaan/honda-box/releases/tag/v0.9-beta.5)** — optional Classic/BLE OBD integration, all supported standard sensors, fault-code reading and a separate Calculated section. [Beta notes](docs/releases/v0.9-beta.5.md) · [Module/build details](docs/obd-integration.md). The full beta includes a separately maintained local provider; its sources and research data are excluded from this public tree.
 
 An Android companion for Honda's original audio and climate system on FYT head units, with profile-specific BSJ/XBS and LZ/HZ support. Native Java, built without Gradle or a cloud service. [Русский](README.ru.md).
 

@@ -1,0 +1,11 @@
+<resources>
+ <string name="obd_calc_tank_remaining">Расчётный остаток топлива</string>
+ <string name="obd_calc_tank_percent">Расчётный уровень бака</string>
+ <string name="obd_calc_tank_range">Расчётный запас хода по баку</string>
+ <string name="obd_tank_set">Задать остаток, л</string>
+ <string name="obd_tank_add">Добавить заправку, л</string>
+ <string name="obd_tank_full">Полный бак</string>
+ <string name="obd_tank_help">Сначала сохраните объём бака. Задайте известный остаток в литрах или введите количество добавленного топлива. Топливо вычитается по свежим данным расхода OBD (либо оценке по MAF для бензина), включая холостой ход. Поездки без данных не учитываются. Корректируйте оценку после заправки. Сброс Trip не сбрасывает бак.</string>
+ <string name="obd_tank_invalid">Введите допустимые литры в пределах объёма бака. Перед заправкой задайте остаток, а перед полным баком сохраните его объём.</string>
+ <string name="obd_requires_tank_start">Начальный остаток и объём бака</string>
+</resources>

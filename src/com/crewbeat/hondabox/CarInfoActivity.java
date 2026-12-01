@@ -11,23 +11,23 @@ import java.util.*;
 
 /** DUDU section navigation and grouped data surfaces; provider behaviour is unchanged. */
 public final class CarInfoActivity extends Activity {
- private static final String[] SECTIONS={"overview","engine","oem","faults","all_sensors","calculated"};
- private static final String[] ICONS={"vehicle","engine","system","faults","list","calculate"};
+ private static final String[] SECTIONS={"overview","engine","oem","faults","all_sensors","calculated","maintenance"};
+ private static final String[] ICONS={"vehicle","engine","system","faults","list","calculate","check"};
  private VehicleDataClient client;private ThemeSettings.Palette palette;private DuduSettingsUi style;
  private final Handler ui=new Handler(Looper.getMainLooper());
  private final Map<String,TextView> numbers=new LinkedHashMap<>(),captions=new LinkedHashMap<>();
  private final Map<Integer,TextView> oemNumbers=new LinkedHashMap<>(),oemCaptions=new LinkedHashMap<>();private View oemGrid,civicCard;
- private final int[] scrollY=new int[6];private final VehicleListView.Position[] listPositions=new VehicleListView.Position[6];
- private VehicleListView sensorList;private FaultCodesView faults;private TextView raw,civicValue;
+ private final int[] scrollY=new int[SECTIONS.length];private final VehicleListView.Position[] listPositions=new VehicleListView.Position[SECTIONS.length];
+ private MaintenanceView maintenance;private TextView maintenanceLabel;private OverviewCards overview;private VehicleListView sensorList;private FaultCodesView faults;private TextView raw,civicValue;
  private ScrollView readingScroll;private ImageButton stop,demo;private int page,builtPage=-1,language=-1;private boolean extras;
  private final Runnable tick=new Runnable(){public void run(){render();ui.postDelayed(this,500);}};
  @Override public void onCreate(Bundle b){super.onCreate(b);client=VehicleDataAccess.get(this);page=b==null?(ProbeState.INSTANCE.overlaySnapshot().civic()?2:0):b.getInt("page",0);build();}
  private String t(String key){int id=getResources().getIdentifier("obd_"+key,"string",getPackageName());return id==0?key:I18n.t(id);}
  private void rememberPosition(){if(builtPage<0)return;if(readingScroll!=null)scrollY[builtPage]=readingScroll.getScrollY();if(sensorList!=null)listPositions[builtPage]=sensorList.savePosition();}
- private void choosePage(int index){if(page==index)return;page=index;client.setReadMode(page==4?2:page==5?3:page==1?1:0);build();render();}
+ private void choosePage(int index){if(page==index)return;page=index;client.setReadMode((page==0||page==4)?2:(page==5||page==6)?3:page==1?1:0);build();render();}
  private void build(){
   rememberPosition();if(style!=null)style.close();style=new DuduSettingsUi(this);palette=ThemeSettings.resolve(this).palette;language=I18n.revision();builtPage=page;
-  VehicleDataClient.Snapshot s=client.snapshot();extras=s.enhanced||s.demo;numbers.clear();captions.clear();oemNumbers.clear();oemCaptions.clear();raw=null;civicValue=null;oemGrid=null;civicCard=null;faults=null;sensorList=null;readingScroll=null;
+  VehicleDataClient.Snapshot s=client.snapshot();extras=s.enhanced||s.demo;numbers.clear();captions.clear();oemNumbers.clear();oemCaptions.clear();raw=null;civicValue=null;oemGrid=null;civicCard=null;faults=null;overview=null;maintenance=null;sensorList=null;readingScroll=null;
   getWindow().setStatusBarColor(style.bg);getWindow().setNavigationBarColor(style.bg);getWindow().clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);getWindow().getDecorView().setSystemUiVisibility(style.night?0:View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
   int width=getResources().getConfiguration().screenWidthDp;boolean wide=width>=600;float density=getResources().getDisplayMetrics().density;
   LinearLayout root=new LinearLayout(this);root.setOrientation(wide?LinearLayout.HORIZONTAL:LinearLayout.VERTICAL);root.setBackgroundColor(style.bg);root.setTag("car-info-root");
@@ -41,7 +41,9 @@ public final class CarInfoActivity extends Activity {
   else{
    readingScroll=new ScrollView(this);readingScroll.setTag("car-info-data-scroll");readingScroll.setFillViewport(true);readingScroll.setVerticalScrollBarEnabled(false);readingScroll.setHorizontalScrollBarEnabled(false);content.addView(readingScroll,new LinearLayout.LayoutParams(-1,0,1));
    LinearLayout body=style.column();body.setTag("car-info-data-panel");body.setPadding(0,style.dp(12),0,style.dp(8));readingScroll.addView(body);
-   if(page==3){faults=new FaultCodesView(this,client,style);body.addView(faults);addAction(actions,faults.readAction());}
+   if(page==3){faults=new FaultCodesView(this,client,style);body.addView(faults);addAction(actions,faults.clearAction());addAction(actions,faults.readAction());}
+   else if(page==0){overview=new OverviewCards(this,client,style,contentDp);body.addView(overview);actions.addView(overview.editAction());}
+   else if(page==6){maintenance=new MaintenanceView(this,client,style);body.addView(maintenance);}
    else if(page==2)buildOem(body,contentDp);
    else readings(body,contentDp);
    final ScrollView scroll=readingScroll;final int y=scrollY[page];scroll.post(()->scroll.scrollTo(0,y));
@@ -59,7 +61,7 @@ public final class CarInfoActivity extends Activity {
   LinearLayout rail=style.column();rail.setTag("car-info-sidebar");rail.setPadding(style.dp(24),style.dp(14),style.dp(14),style.dp(12));
   LinearLayout title=style.row();title.addView(style.backAction("car-info-back",this::finish));TextView name=style.text(t("title"),28,style.text);title.addView(name,new LinearLayout.LayoutParams(0,-2,1));LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,-2);hp.bottomMargin=style.dp(compact?8:16);rail.addView(title,hp);
   LinearLayout sections=style.column();if(!wide)sections.setOrientation(LinearLayout.HORIZONTAL);
-  for(int i=0;i<SECTIONS.length;i++){final int index=i;LinearLayout item=style.row();item.setTag("obd-page-"+i);item.setPadding(style.dp(28),style.dp(8),style.dp(12),style.dp(8));item.setMinimumHeight(Math.max(style.touchTarget(),style.dp(56)));item.setBackground(style.ripple(page==i?style.card:style.bg,14));item.setSelected(page==i);item.setFocusable(true);item.setContentDescription(t(SECTIONS[i]));item.addView(style.icon(ICONS[i],style.text,28));TextView label=style.text(t(SECTIONS[i]),23,style.text);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.leftMargin=style.dp(18);item.addView(label,lp);item.setOnClickListener(v->choosePage(index));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(wide?-1:style.dp(220),-2);p.bottomMargin=style.dp(4);sections.addView(item,p);}
+  for(int i:new int[]{0,1,6,3,4,2,5}){final int index=i;LinearLayout item=style.row();item.setTag("obd-page-"+i);item.setPadding(style.dp(28),style.dp(8),style.dp(12),style.dp(8));item.setMinimumHeight(Math.max(style.touchTarget(),style.dp(56)));item.setBackground(style.ripple(page==i?style.card:style.bg,14));item.setSelected(page==i);item.setFocusable(true);item.setContentDescription(t(SECTIONS[i]));item.addView(style.icon(ICONS[i],style.text,28));TextView label=style.text(t(SECTIONS[i]),23,style.text);if(i==6)maintenanceLabel=label;LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.leftMargin=style.dp(18);item.addView(label,lp);item.setOnClickListener(v->choosePage(index));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(wide?-1:style.dp(220),-2);p.bottomMargin=style.dp(4);sections.addView(item,p);}
   if(wide){ScrollView scroll=new ScrollView(this);scroll.setVerticalScrollBarEnabled(false);scroll.addView(sections);rail.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));}
   else{HorizontalScrollView scroll=new HorizontalScrollView(this);scroll.setHorizontalScrollBarEnabled(false);scroll.addView(sections);rail.addView(scroll);}
   VehicleDataClient.Snapshot s=client.snapshot();LinearLayout controls=style.row();controls.setTag("obd-connection-actions");
@@ -82,20 +84,21 @@ public final class CarInfoActivity extends Activity {
    TextView caption=style.text("",15,style.muted);caption.setSingleLine(true);caption.setEllipsize(android.text.TextUtils.TruncateAt.END);caption.setPadding(0,style.dp(3),0,0);cell.addView(caption);captions.put(id,caption);row.addView(cell,cp);
   }LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,-2);rp.bottomMargin=style.dp(18);body.addView(row,rp);}
  }
- private void showHelp(){String text=page==2?t("oem_note"):page==3?t("fault_scope"):page==5?t("calculated_note"):t("screen_note");if(page!=2&&page!=3)text+="\n\n"+t("age_note");TextView body=style.text(text,20,style.text);body.setTextIsSelectable(true);style.showInformation(t(SECTIONS[page]),body,null);}
+ private void showHelp(){if(page==6&&maintenance!=null){maintenance.source();return;}String text=page==6?(I18n.language(this).equals("ru")?"Регламент для Accord 2011, 2.4 АКПП. Откройте работу, чтобы отметить обслуживание. Источник — внизу списка.":"Schedule for Accord 2011, 2.4 Automatic. Open a service to record completion. Source at the bottom of the list."):page==2?t("oem_note"):page==3?t("fault_scope"):page==5?t("calculated_note"):t("screen_note");if(page!=2&&page!=3)text+="\n\n"+t("age_note");TextView body=style.text(text,20,style.text);body.setTextIsSelectable(true);style.showInformation(t(SECTIONS[page]),body,null);}
  private void showReading(String id){VehicleDataClient.Snapshot s=client.snapshot();VehicleDataClient.Reading r=s.readings.get(id);if(r==null&&id.equals("runtime"))r=s.readings.get("honda_runtime");String text=r==null?t("waiting"):format(r)+"\n\n"+r.source+"\n"+t(s.demo?"simulated":"last_sample")+" · "+Math.max(0,(SystemClock.elapsedRealtime()-r.updatedAt)/1000)+" s";TextView body=style.text(text,22,style.text);body.setTextIsSelectable(true);style.showInformation(t(id),body,null);}
  private void setup(){startActivity(new Intent(this,SettingsActivity.class).putExtra("settingsCategory",3).putExtra("settingsDetail","obd"));}
  private String state(VehicleDataClient.Snapshot s){if(s.demo)return t("demo_banner");String result=t("state_"+s.phase.name().toLowerCase(Locale.US));if(!s.deviceName.isEmpty())result+="\n"+s.deviceName;if(s.phase==VehicleDataClient.Phase.LIVE&&!s.protocol.isEmpty())result+="\n"+s.protocol;if(s.problem!=VehicleDataClient.Problem.NONE)result+="\n"+t("error_"+s.problem.name().toLowerCase(Locale.US));return result;}
  private void render(){
   VehicleDataClient.Snapshot s=client.snapshot();if(language!=I18n.revision()||palette!=ThemeSettings.resolve(this).palette||extras!=(s.enhanced||s.demo))build();stop.setEnabled(s.enabled||s.demo);demo.setSelected(s.demo);demo.setContentDescription(t(s.demo?"demo_end":"demo"));if(Build.VERSION.SDK_INT>=26)demo.setTooltipText(t(s.demo?"demo_end":"demo"));long now=SystemClock.elapsedRealtime();
   for(String id:numbers.keySet()){VehicleDataClient.Reading r=s.readings.get(id);if(r==null&&id.equals("runtime"))r=s.readings.get("honda_runtime");boolean fresh=r!=null&&s.phase==VehicleDataClient.Phase.LIVE&&r.fresh(now);TextView value=numbers.get(id);value.setText(r==null?"—":format(r));value.setTextColor(r==null?style.muted:ReadingAge.color(r.updatedAt,now,style.text,style.muted,style.card));String note=t(r==null?"waiting":s.demo?"simulated":fresh?"live_reading":"last_sample");if(r!=null&&!fresh)note+=" · "+Math.max(0,(now-r.updatedAt)/1000)+" s";captions.get(id).setText(note);captions.get(id).setVisibility(r!=null&&fresh?View.INVISIBLE:View.VISIBLE);value.setContentDescription(t(id)+": "+value.getText()+", "+note);}
-  if(raw!=null)renderOem();if(faults!=null)faults.render();if(sensorList!=null)sensorList.render();
+  if(maintenance!=null)maintenance.render();if(maintenanceLabel!=null){int due=MaintenanceView.dueCount(this,client);maintenanceLabel.setText(t("maintenance")+(due>0?" · "+due:""));}
+  if(overview!=null)overview.render();if(raw!=null)renderOem();if(faults!=null)faults.render();if(sensorList!=null)sensorList.render();
  }
  private String format(VehicleDataClient.Reading r){if(r.unit.equals("bool"))return t(r.value==0?"no":"yes");if(r.unit.equals("s"))return String.format(Locale.getDefault(),"%d:%02d",(int)r.value/60,(int)r.value%60);int decimals=(r.id.equals("voltage")||r.id.contains("trim")||r.id.equals("maf"))?1:r.id.equals("knock")?2:0;return String.format(Locale.getDefault(),"%."+decimals+"f",r.value)+(r.unit.isEmpty()?"":" "+r.unit);}
  private void renderOem(){ProbeState.Snapshot s=ProbeState.INSTANCE.overlaySnapshot();boolean civic=s.civic();civicCard.setVisibility(civic?View.VISIBLE:View.GONE);oemGrid.setVisibility(civic?View.GONE:View.VISIBLE);String note=I18n.t(civic?R.string.car_info_civic_distance_note:R.string.car_info_unconfirmed);if(civic){Integer km=civicDistance(s);civicValue.setText(km==null?"—":java.text.NumberFormat.getIntegerInstance().format(km)+" "+I18n.t(R.string.car_info_km));}else{long now=System.currentTimeMillis();for(int code:oemNumbers.keySet()){ProbeState.Value value=received(s,code);oemNumbers.get(code).setText(value==null?"—":String.valueOf(value.ints[0]));oemNumbers.get(code).setTextColor(value==null?style.muted:ReadingAge.color(value.at,now,style.text,style.muted,style.card));oemCaptions.get(code).setText(value==null?t("waiting"):(s.bsjValues.containsKey(code)?"BSJ 0x0E":"FYT")+" · "+t("raw_value"));}}if(!s.connected)note+="\n"+I18n.t(R.string.car_info_disconnected);raw.setText(note);}
  public static Integer civicDistance(ProbeState.Snapshot s){if(!s.civic())return null;Integer n=s.number(98);return n!=null&&n>0&&n<=0xFFFFFF?n:null;}
  public static ProbeState.Value received(ProbeState.Snapshot s,int code){if(!s.accord())return null;ProbeState.Value v=s.bsjValues.get(code);if(v!=null)return v;v=s.values.get(code);if(v!=null&&v.ints!=null&&v.ints.length>0&&v.ints[0]!=0)return v;return null;}
- @Override protected void onStart(){super.onStart();client.setReadMode(page==4?2:page==5?3:page==1?1:0);ui.post(tick);}
+ @Override protected void onStart(){super.onStart();client.setReadMode((page==0||page==4)?2:(page==5||page==6)?3:page==1?1:0);ui.post(tick);}
  @Override protected void onStop(){ui.removeCallbacks(tick);super.onStop();}
  @Override protected void onResume(){super.onResume();client.setAwake(BackgroundRecovery.awake(this));client.setScreenActive(true);}
  @Override protected void onPause(){rememberPosition();client.setScreenActive(false);super.onPause();}

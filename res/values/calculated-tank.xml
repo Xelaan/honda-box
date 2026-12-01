@@ -1,0 +1,11 @@
+<resources>
+ <string name="obd_calc_tank_remaining">Calculated fuel remaining</string>
+ <string name="obd_calc_tank_percent">Calculated tank level</string>
+ <string name="obd_calc_tank_range">Calculated tank range</string>
+ <string name="obd_tank_set">Set remaining litres</string>
+ <string name="obd_tank_add">Add refuelling litres</string>
+ <string name="obd_tank_full">Full tank</string>
+ <string name="obd_tank_help">Save tank capacity first. Set the known remaining litres, or enter litres added at refuelling. Fuel is deducted from fresh OBD fuel-rate data (or a petrol MAF estimate), including idling. Travel without data is not deducted. Correct the estimate after refuelling. Trip resets do not reset the tank.</string>
+ <string name="obd_tank_invalid">Enter valid litres within tank capacity. Set remaining fuel before adding a refill; save capacity before using Full tank.</string>
+ <string name="obd_requires_tank_start">Starting fuel and tank capacity</string>
+</resources>

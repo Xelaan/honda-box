@@ -112,8 +112,10 @@ public interface VehicleDataClient {
     default boolean runFuelTests(List<FuelTest> tests,String receiveFilter,FuelProfile profile){return profile==FuelProfile.BASELINE&&runFuelTests(tests,receiveFilter);}
     default void cancelFuelTests(){}
     FaultReport faults();
-    /** Explicit standard OBD stored/pending/permanent code read. No clearing operation exists. */
+    /** Explicit standard OBD stored/pending/permanent code read. */
     void readFaults();
+    default boolean clearFaults(boolean extended){return false;}
+    default String faultClearStatus(){return "";}
     final class VehicleProfile {
         public final String fuel,currency;public final double engineLitres,massKg,tankLitres,pricePerLitre;
         public VehicleProfile(String fuel,double engineLitres,double massKg,double tankLitres,double pricePerLitre,String currency){
@@ -130,6 +132,19 @@ public interface VehicleDataClient {
     void configureProfile(VehicleProfile profile);
     List<Calculated> calculated();
     void resetLocalTrip(String trip);
+    default double calculatedTankCapacity(){return profile().tankLitres;}
+    final class TankCalibration {
+        public final double factor,lastActual,lastRaw;public final Double candidate;public final int samples;public final boolean active;public final String outcome;
+        public TankCalibration(double factor,Double candidate,int samples,boolean active,String outcome,double lastActual,double lastRaw){this.factor=factor;this.candidate=candidate;this.samples=samples;this.active=active;this.outcome=outcome;this.lastActual=lastActual;this.lastRaw=lastRaw;}
+    }
+    default TankCalibration tankCalibration(){return new TankCalibration(1,null,0,false,"RESET",0,0);}
+    default void fillCalculatedTank(double litres,boolean completeHistory){throw new UnsupportedOperationException();}
+    default void resetTankCalibration(){throw new UnsupportedOperationException();}
+    default Double calculatedFuel(){return null;}
+    default void setCalculatedFuel(double litres){throw new UnsupportedOperationException();}
+    default void addCalculatedFuel(double litres){throw new UnsupportedOperationException();}
+    default Double calculatedOdometer(){return null;}
+    default void setCalculatedOdometer(double km){throw new UnsupportedOperationException();}
     Snapshot snapshot();
     List<Device> pairedDevices();
     void startDiscovery();

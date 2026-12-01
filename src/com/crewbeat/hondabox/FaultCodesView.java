@@ -8,17 +8,25 @@ import java.util.*;
 /** Standard OBD code results. An absent or malformed response never becomes an empty code list. */
 final class FaultCodesView extends LinearLayout {
  private final VehicleDataClient client;private final DuduSettingsUi palette;
- private final Button read;private final TextView summary;private final LinearLayout groups;
+ private final Button clear;private final Button read;private final TextView summary;private final LinearLayout groups;
  private VehicleDataClient.FaultReport last;private boolean wasLive;
  FaultCodesView(Activity c,VehicleDataClient client,DuduSettingsUi p){super(c);this.client=client;palette=p;setOrientation(VERTICAL);
   read=p.button(I18n.t(R.string.obd_fault_read),false,()->{client.readFaults();render();});read.setTag("obd-fault-read");
+  clear=p.button(I18n.language(c).equals("ru")?"Сбросить ошибки двигателя":"Clear engine faults",false,()->{
+   boolean ru=I18n.language(c).equals("ru");
+   android.widget.CheckBox extended=new android.widget.CheckBox(c);extended.setText(ru?"Расширенная последовательность Torque (экспериментально)":"Extended Torque sequence (experimental)");
+   new android.app.AlertDialog.Builder(c).setTitle(ru?"Сброс ошибок":"Clear faults")
+    .setMessage(ru?"Автомобиль должен стоять, зажигание включено, двигатель выключен. Будут удалены ошибки и стоп-кадры, сброшена готовность мониторов. Постоянные ошибки могут остаться. Расширенный режим не проверен на Honda.":"Park with ignition on and engine off. This erases fault and freeze-frame data and resets readiness monitors. Permanent codes may remain. Extended mode is unverified on Honda.")
+    .setView(extended).setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok,(d,w)->{client.clearFaults(extended.isChecked());render();}).show();
+  });clear.setTag("obd-fault-clear");
   summary=text("",17,p.muted);summary.setTag("obd-fault-summary");addView(summary);groups=p.column();groups.setTag("obd-fault-groups");addView(groups);render();
  }
+ Button clearAction(){return clear;}
  Button readAction(){return read;}
  private TextView text(String value,int size,int color){return palette.text(value,size,color);}
  private String t(int id){return I18n.t(id);}
- void render(){VehicleDataClient.Snapshot snapshot=client.snapshot();VehicleDataClient.FaultReport report=client.faults();boolean live=snapshot.phase==VehicleDataClient.Phase.LIVE;read.setEnabled(live&&!report.reading);
-  String state=report.reading?t(R.string.obd_fault_reading):report.readAt==0?t(R.string.obd_fault_not_read):(snapshot.demo?t(R.string.obd_simulated)+" · ":!live?t(R.string.obd_stale)+" · ":"")+t(R.string.obd_fault_last_read)+" "+Math.max(0,(SystemClock.elapsedRealtime()-report.readAt)/1000)+" s";summary.setText(state);
+ void render(){VehicleDataClient.Snapshot snapshot=client.snapshot();VehicleDataClient.FaultReport report=client.faults();boolean live=snapshot.phase==VehicleDataClient.Phase.LIVE;read.setEnabled(live&&!report.reading);clear.setEnabled(live&&!snapshot.demo&&!report.reading);
+  String state=report.reading?t(R.string.obd_fault_reading):report.readAt==0?t(R.string.obd_fault_not_read):(snapshot.demo?t(R.string.obd_simulated)+" · ":!live?t(R.string.obd_stale)+" · ":"")+t(R.string.obd_fault_last_read)+" "+Math.max(0,(SystemClock.elapsedRealtime()-report.readAt)/1000)+" s";String status=client.faultClearStatus();boolean ru=I18n.language(getContext()).equals("ru");if(!status.isEmpty())state+=" · "+(status.equals("BUSY")?(ru?"Сброс и проверка…":"Clearing and checking…"):status.equals("ACK")?(ru?"Сброс подтверждён ЭБУ; результаты проверки ниже":"ECU acknowledged clearing; scan results below"):(ru?"Результат сброса неизвестен":"Clear result unknown"));summary.setText(state);
   if(last==report&&wasLive==live)return;last=report;wasLive=live;groups.removeAllViews();
   for(VehicleDataClient.FaultGroup group:report.groups){
    LinearLayout box=palette.column();box.setPadding(0,palette.dp(8),0,palette.dp(16));LayoutParams lp=new LayoutParams(-1,-2);lp.topMargin=palette.dp(14);groups.addView(box,lp);

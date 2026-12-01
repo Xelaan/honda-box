@@ -23,3 +23,5 @@ The full local beta includes adapted parameter definitions from [OBDb SAEJ1979](
 No Torque/TorqueScan code or assets, proprietary Honda diagnostic database, vehicle recordings or firmware are included in the beta package. The Honda-derived research database remains local and ignored.
 
 Optional OBD beta builds include generic diagnostic-code titles from [OBDex](https://github.com/foerbsnavi/OBDex), dedicated to the public domain under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). English titles are extracted without repair advice; selected Russian translations are authored for Honda Box. The source data and attribution are bundled with the optional provider.
+
+Overview and maintenance card illustrations (`overview_*.png`, `maintenance_*.png`) were generated for Honda Box using the built-in image-generation tool. Maintenance prompts are documented at https://github.com/Xelaan/honda-box/blob/v0.9-beta.11/docs/maintenance-illustrations.md .

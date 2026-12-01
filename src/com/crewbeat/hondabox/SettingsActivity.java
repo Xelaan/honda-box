@@ -1,6 +1,7 @@
 package com.crewbeat.hondabox;
 
 import android.Manifest;
+import com.crewbeat.vehicle.api.VehicleDataClient;
 import android.app.*;
 import android.content.*;
 import android.content.pm.PackageManager;
@@ -25,7 +26,7 @@ public final class SettingsActivity extends Activity {
     private boolean resumed, rebuilding;
     private ScrollView content;
     private LinearLayout page;
-    private TextView connection;private View connectionLight;
+    private View vehicleInfoTile;private TextView connection,obdAdapterName;private View connectionLight,obdAdapterLight;
     private final Handler handler=new Handler(Looper.getMainLooper());
     private final Runnable refresh=new Runnable(){public void run(){
         if(!resumed)return;
@@ -38,7 +39,7 @@ public final class SettingsActivity extends Activity {
     @Override public void onCreate(Bundle state){super.onCreate(state);themes=new ThemeController(this,this::build);if(state!=null){category=state.getInt("category",0);detailKey=state.getString("detail");}else{category=Math.max(0,Math.min(5,getIntent().getIntExtra("settingsCategory",0)));detailKey=getIntent().getStringExtra("settingsDetail");}build();}
     @Override protected void onSaveInstanceState(Bundle b){super.onSaveInstanceState(b);b.putInt("category",category);b.putString("detail",detailKey);}
     private void build(){
-        String reopen=detailKey;int scroll=content==null?0:content.getScrollY();int dialogScroll=0;
+        obdAdapterName=null;obdAdapterLight=null;vehicleInfoTile=null;String reopen=detailKey;int scroll=content==null?0:content.getScrollY();int dialogScroll=0;
         if(detail!=null){ScrollView s=detail.findViewById(android.R.id.content).findViewWithTag("settings-dialog-scroll");if(s!=null)dialogScroll=s.getScrollY();}
         rebuilding=true;closeDetail();if(ui!=null)ui.close();ui=new DuduSettingsUi(this);revision=I18n.revision();
         getWindow().setStatusBarColor(ui.bg);getWindow().setNavigationBarColor(ui.night?Color.BLACK:Color.WHITE);
@@ -101,12 +102,24 @@ public final class SettingsActivity extends Activity {
     private void appearance(){tileRow=null;section(R.string.settings_appearance_short);tile("theme",R.string.settings_day_night,themeName(),"display");tile("accent",R.string.accent_title,"","sound");section(R.string.language);tile("language",R.string.language,I18n.language(this).equals("en")?"English":I18n.language(this).equals("ru")?"Русский":t(R.string.system_language),null);}
     private void climate(){tileRow=null;section(R.string.settings_climate_panels);tile("climate-large",R.string.settings_large_climate,on(ClimateOverlay.enabled(this)),"climate");tile("climate-strip",R.string.settings_compact_climate,on(ClimateStripOverlay.enabled(this)),"climate");section(R.string.settings_access);tile("permission",R.string.settings_overlay_permission_title,t(Settings.canDrawOverlays(this)?R.string.ui_permission_granted:R.string.ui_permission_not_granted),null);}
     private void sound(){tileRow=null;section(R.string.settings_playback);tile("players",R.string.settings_players_short,on(AudioSourceController.enabled(this)),"sound");tile("aux",R.string.settings_aux,SourceSettings.auxName(this),null);tile("aux-playback",R.string.settings_aux_playback_short,t(returnLabel()),null);section(R.string.settings_overlays_short);tile("volume",R.string.settings_volume_popup,on(VolumeOverlay.enabled(this)),"sound");tile("track",R.string.settings_track_short,on(TrackOverlay.enabled(this)),null);tile("source",R.string.settings_audio_source,on(SourceOverlay.enabled(this)),null);}
-    private void vehicle(){tileRow=null;section(R.string.settings_vehicle_display);tile("vehicle-menu",R.string.settings_car_menu,on(CarMenuOverlay.enabled(this)),"vehicle");tile("compatibility",R.string.settings_compatibility,on(AccordCompatibility.enabled(this)),"vehicle");section(R.string.obd_connection_section);tile("obd",R.string.obd_adapter,t(R.string.obd_connection_types),"vehicle");tile("obd-calculation",R.string.obd_calculation_profile,t(R.string.obd_calculated),null);}
+    private void vehicle(){tileRow=null;section(R.string.settings_vehicle_display);tile("vehicle-menu",R.string.settings_car_menu,on(CarMenuOverlay.enabled(this)),"vehicle");tile("compatibility",R.string.settings_compatibility,on(AccordCompatibility.enabled(this)),"vehicle");section(R.string.obd_connection_section);obdAdapterTile();tile("obd-calculation",R.string.obd_calculation_profile,t(R.string.obd_calculated),null);vehicleInfoTile=ui.tile("settings-open-obd-info",t(R.string.settings_obd_vehicle_info),"", "vehicle",()->startActivity(new Intent(this,CarInfoActivity.class)));ui.add(page,vehicleInfoTile);updateObdAdapter();}
     private void system(){tileRow=null;section(R.string.settings_service);tile("background",R.string.background_operation,on(BackgroundSettings.autoStart(this)),"system");tile("permission",R.string.settings_overlay_permission_title,t(Settings.canDrawOverlays(this)?R.string.ui_permission_granted:R.string.ui_permission_not_granted),null);tile("stock",R.string.stock_title,t(R.string.settings_shizuku),null);tile("guides",R.string.setup_guides,t(R.string.settings_boot_wake),null);}
     private String appVersion(){try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(Exception ignored){return "—";}}
     private void about(){tileRow=null;section(R.string.settings_information);tile("about",R.string.settings_about_app,"Honda Box · "+appVersion(),"vehicle");tile("hardware",R.string.settings_supported_hardware,t(R.string.settings_hardware_subtitle),null);tiles(ui.tile("settings-open-debug",t(R.string.debug_title),t(R.string.settings_diagnostics),null,()->startActivity(new Intent(this,DebugActivity.class))));}
     private int returnLabel(){switch(AuxPlaybackSettings.onReturn(this)){case ALWAYS_PLAY:return R.string.aux_return_always;case IF_AUTO_PAUSED:return R.string.aux_return_if_paused;default:return R.string.aux_return_nothing;}}
-    private void updateStatus(){if(connection!=null){ProbeState.Snapshot s=ProbeState.INSTANCE.overlaySnapshot();boolean connected=s.running&&s.connected;connection.setText(t(connected?R.string.settings_connected:s.running?R.string.settings_connecting:R.string.settings_stopped));connectionLight.setBackground(ui.shape(connected?0xFF59A876:0xFFD66A6A,4));connectionLight.setContentDescription(connection.getText());}}
+    private void obdAdapterTile(){
+        FrameLayout card=(FrameLayout)ui.tile("settings-open-obd",t(R.string.obd_adapter),"",null,()->openDetail("obd"));
+        LinearLayout labels=(LinearLayout)card.getChildAt(0),line=ui.row();line.setPadding(0,ui.dp(7),0,0);
+        obdAdapterLight=new View(this);LinearLayout.LayoutParams dot=new LinearLayout.LayoutParams(ui.dp(8),ui.dp(8));dot.rightMargin=ui.dp(9);line.addView(obdAdapterLight,dot);
+        obdAdapterName=ui.text("",20,ui.muted);obdAdapterName.setTag("settings-obd-current-adapter");obdAdapterName.setSingleLine(true);obdAdapterName.setEllipsize(android.text.TextUtils.TruncateAt.END);line.addView(obdAdapterName,new LinearLayout.LayoutParams(0,-2,1));labels.addView(line);tiles(card);updateObdAdapter();
+    }
+    private void updateObdAdapter(){if(obdAdapterName==null)return;
+        VehicleDataClient client=VehicleDataAccess.get(this);VehicleDataClient.Snapshot s=client.snapshot();if(vehicleInfoTile!=null)vehicleInfoTile.setVisibility(!s.demo&&s.phase==VehicleDataClient.Phase.LIVE?View.VISIBLE:View.GONE);String selected=client.selectedDeviceId();boolean chosen=selected!=null&&!selected.isEmpty();
+        String name=chosen?(s.deviceName==null||s.deviceName.trim().isEmpty()?selected:s.deviceName):t(R.string.obd_connection_types);obdAdapterName.setText(name);obdAdapterLight.setVisibility(chosen?View.VISIBLE:View.GONE);
+        int color=ui.muted;if(!s.demo){if(s.problem!=VehicleDataClient.Problem.NONE)color=0xFFD66A6A;else switch(s.phase){case LIVE:color=0xFF59A876;break;case CONNECTING:case DISCOVERING:case RETRYING:color=0xFFE4A249;break;default:break;}}
+        obdAdapterLight.setBackground(ui.shape(color,4));int status=getResources().getIdentifier("obd_"+(s.demo?"demo_banner":"state_"+s.phase.name().toLowerCase(java.util.Locale.US)),"string",getPackageName());String description=status==0?s.phase.name():t(status);if(s.problem!=VehicleDataClient.Problem.NONE){int error=getResources().getIdentifier("obd_error_"+s.problem.name().toLowerCase(java.util.Locale.US),"string",getPackageName());if(error!=0)description+=" · "+t(error);}obdAdapterName.setContentDescription(name+(chosen?" · "+description:""));
+    }
+    private void updateStatus(){updateObdAdapter();if(connection!=null){ProbeState.Snapshot s=ProbeState.INSTANCE.overlaySnapshot();boolean connected=s.running&&s.connected;connection.setText(t(connected?R.string.settings_connected:s.running?R.string.settings_connecting:R.string.settings_stopped));connectionLight.setBackground(ui.shape(connected?0xFF59A876:0xFFD66A6A,4));connectionLight.setContentDescription(connection.getText());}}
     void trackDialog(Dialog d){if(!ui.dialogs.contains(d))ui.dialogs.add(d);}
     private void closeDetail(){if(obd!=null){obd.close();obd=null;}if(detail!=null){Dialog previous=detail;detail=null;previous.dismiss();}if(stock!=null){stock.close();stock=null;}if(guide!=null){guide.close();guide=null;}}
     private void openDetail(String key){

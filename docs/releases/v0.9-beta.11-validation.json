@@ -1,0 +1,11 @@
+{
+  "version": "0.9-beta.11",
+  "obdChecks": 97,
+  "calculationChecks": 211,
+  "fuelChecks": 420,
+  "maintenanceChecks": 13,
+  "solarChecks": 69,
+  "pythonToolTests": 9,
+  "emulatorUpgradeInstalled": true,
+  "physicalDeviceValidated": false
+}

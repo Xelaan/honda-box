@@ -1,0 +1,5 @@
+<resources>
+    <string name="obd_calc_odometer">Calculated odometer (km)</string>
+    <string name="obd_odometer_set">Set current mileage</string>
+    <string name="obd_odometer_help">Enter the dashboard mileage. Distance since fault-code clearing is used when available, including travel between connections. Speed is the fallback until a counter is available. Counter resets preserve the total; unobserved resets may lose distance. Trip resets do not affect this value. The vehicle odometer is unchanged.</string>
+</resources>

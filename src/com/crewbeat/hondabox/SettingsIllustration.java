@@ -34,6 +34,7 @@ final class SettingsIllustration extends View {
             case "aux-playback":case "aux-pause-android":return "pause";
             case "vehicle-menu":case "vehicle-menu-enabled":return "menu";
             case "compatibility":case "process-as-honda-accord":return "compatibility";
+            case "obd":return "obd";
             case "background":case "background-autostart":return "boot";
             case "background-recovery":return "recovery";
             default:return null;
@@ -79,6 +80,10 @@ final class SettingsIllustration extends View {
                 if(kind.equals("android")){rect(c,165,41,181,78,3,ink);rect(c,167,45,179,72,2,surface);text(c,"♪",168,65,14,accent);line(c,157,59,165,59,accent,2);}break;
             case "menu":
                 rect(c,77,30,165,75,3,surface);rect(c,81,44,161,57,2,accent);for(int i=0;i<3;i++)line(c,87,38+i*13,148,38+i*13,i==1?Color.WHITE:muted,2);break;
+            case "obd":
+                rect(c,72,30,167,76,4,surface);rect(c,81,38,111,68,4,ink);rect(c,85,34,107,41,2,muted);for(int x=87;x<107;x+=5)rect(c,x,35,x+2,39,0,screen);
+                line(c,91,46,102,59,accent,1.8f);line(c,102,59,96,64,accent,1.8f);line(c,96,64,96,44,accent,1.8f);line(c,96,44,102,49,accent,1.8f);line(c,102,49,91,60,accent,1.8f);
+                rect(c,120,41,158,46,2,muted);rect(c,120,53,148,57,2,accent);rect(c,120,63,153,66,1,muted);break;
             case "compatibility":
                 rect(c,95,36,145,65,5,surface);line(c,101,43,139,43,accent,2);line(c,101,58,139,58,accent,2);for(int i=0;i<4;i++){line(c,90,40+i*7,96,40+i*7,muted,2);line(c,144,40+i*7,150,40+i*7,muted,2);}text(c,"CAN",107,55,11,ink);break;
             case "boot":case "recovery":

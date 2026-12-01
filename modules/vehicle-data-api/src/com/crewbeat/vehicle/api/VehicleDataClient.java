@@ -101,7 +101,7 @@ public interface VehicleDataClient {
         public final String deviceName;public final List<FuelResult> results;
         public FuelReport(boolean running,FuelTest active,int remaining,String deviceName,List<FuelResult> results){this.running=running;this.active=active;this.remaining=remaining;this.deviceName=deviceName;this.results=Collections.unmodifiableList(new ArrayList<>(results));}
     }
-    enum FuelProfile { BASELINE, SLOW, AUTO }
+    enum FuelProfile { BASELINE, SLOW, AUTO, ELM_DEFAULT }
     default boolean fuelTestsAvailable(){return false;}
     default FuelReport fuelReport(){return new FuelReport(false,null,0,"",Collections.emptyList());}
     /** Only the visible Debug fuel-test screen owns permission to enqueue an experiment. */

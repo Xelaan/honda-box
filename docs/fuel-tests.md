@@ -1,6 +1,6 @@
 # Fuel-reading experiments
 
-Available in the complete **0.9 Beta 9** build. Open **Settings → About → Debug → Fuel tests**, or **Settings → Vehicle → OBD adapter → Fuel tests · Debug**. Connect the selected OBD adapter first; stop Torque while Honda Box owns it. Park before running tests.
+Available in the complete **0.9 Beta 10** build. Open **Settings → About → Debug → Fuel tests**, or **Settings → Vehicle → OBD adapter → Fuel tests · Debug**. Connect the selected OBD adapter first; stop Torque while Honda Box owns it. Park before running tests.
 
 Press an individual button or **Run all tests**. Each selected request runs once on the same serialized worker as ordinary polling. Normal polling pauses during the batch. These are a fixed allowlist of read requests, never a DID/address sweep. No diagnostic write, reset, actuator or adaptation service is sent. The Honda/TSX enhanced-polling preference is not required for these explicit tests.
 
@@ -40,17 +40,18 @@ Results retain request, ECU, raw reply, reassembled payload, candidate values, o
 
 Only synthetic protocol/transport fixtures and a disposable Android emulator were used for this release. Physical adapter/Accord fuel support remains unverified. The Honda-derived research database remains local and is never packaged or published.
 
-## Adapter comparison modes (Beta 9)
+## Adapter comparison modes
 
 The adapter picker hides missing names and labels consisting only of hex/address characters; the selected adapter stays accessible. Named Classic and BLE devices remain visible.
 
-The mode selector applies to both Classic Bluetooth and BLE. Opening the page sends no test. The default is **Slow · raw CAN**; normal driving polls keep their existing settings.
+The mode selector applies to both Classic Bluetooth and BLE. Opening the page sends no test. The default in Beta 10 is **ELM defaults · long replies**; normal driving polls keep their existing settings.
 
 | Mode | Diagnostic response window | App prompt timeout | Enhanced request framing |
 | --- | --- | --- | --- |
 | Baseline | Adaptive, max 600 ms | 4 s | Raw CAN; requests 8 ms spacing |
 | Slow · raw CAN | Fixed 1020 ms | 10 s | Raw CAN; requests 40 ms spacing |
 | Slow · ELM automatic formatting | Fixed 1020 ms | 10 s | ELM creates PCI/padding; requests 40 ms spacing |
+| ELM defaults · long replies | Fixed 1020 ms | 10 s | ELM creates PCI/padding and supplies default flow control; long messages enabled |
 
 The slow modes use `ATAT0`, `ATSTFF`, and enhanced flow-control data `300028`. Automatic formatting additionally uses `ATCAF1` and sends `222613` instead of its manually padded CAN frame. `ATH1` preserves ECU identity and ISO-TP framing in received replies. These settings follow the [ELM327 command reference](https://www.elmelectronics.com/wp-content/uploads/2017/01/ELM327DS.pdf). Actual adapter support must be tested; an OK response to a setting is not proof of correct firmware behavior.
 
@@ -58,9 +59,9 @@ A completed test restores normal addressing, automatic formatting/flow control, 
 
 ### Comparing the two adapters
 
-1. Select one adapter, connect, and choose Slow · raw CAN.
+1. Select one adapter, connect, and choose ELM defaults · long replies. Start with Classic for the current first-frame-only investigation.
 2. Try Engine 11 `22 2613` and `22 2623`, or Run all. Export the results.
-3. Choose Slow · ELM automatic formatting, repeat, and export again. Use Baseline if a direct Beta 8 comparison is needed.
+3. For comparison, choose the earlier Slow · ELM automatic formatting or Slow · raw CAN mode, repeat, and export again. Use Baseline if a direct Beta 8 comparison is needed.
 4. Repeat with the other adapter. Export before switching: results are cleared when changing devices and each repeated request replaces its previous result.
 
 Results include the selected mode, elapsed duration, full bounded raw reply and failure details. Both transports preserve partial timeout data (up to the existing 32 KiB response limit), without decoding it as a completed result. BLE fuel reads additionally log the first 64 notification boundaries with byte counts and hex payloads, including the Android 10 callback path. The in-memory trace retains at most 1000 entries, 2048 characters each; it is exported only on request.
@@ -68,3 +69,15 @@ Results include the selected mode, elapsed duration, full bounded raw reply and 
 Synthetic regressions cover missing middle ISO-TP frames even when the final frame arrives. Missing frames never become zero-filled fuel readings. Monitor acknowledgements such as `OK` are reported as no CAN data, not a successful traffic capture. CAN headers and data must be present to report captured traffic.
 
 The owner reports motivating these changes showed a Classic adapter that never completed enhanced requests and a BLE adapter returning incomplete positive replies. Those reports do not prove where data was lost or that any candidate field is a usable fuel gauge. No physical adapter was connected during development; these modes are diagnostic comparisons, not a confirmed vehicle fix.
+
+## Default flow control and long replies (Beta 10)
+
+Select **ELM defaults · long replies** (selected on opening the screen). Start with the Classic OBDII adapter, then press Engine 11 `22 2613` and Engine 11 `22 2623`. Export the results. Repeat with BLE if useful. Export before changing adapters or repeating a request.
+
+This mode uses `ATSP7`, `ATCAF1`, `ATCFC1`, `ATFCSM0`, `ATCP18`, the fixed candidate's diagnostic header and receive ID, then `ATAL`, `ATAT0`, and `ATSTFF`. It sends the unpadded diagnostic request (`222613` or `222623`). It does not configure `ATFCSH`, `ATFCSD`, `ATFCSM1`, or manual `ATCAF0` framing. Headers remain enabled for strict ECU attribution and ISO-TP assembly. Unlike Slow/AUTO, this profile does not request 40 ms frame spacing: flow-control contents come from the adapter.
+
+The [ELM327 flow-control documentation](https://www.elmelectronics.com/wp-content/uploads/2016/07/ELM327DSH.pdf#page=46) defines mode 0 as fully automatic. The [long-message reference](https://www.elmelectronics.com/wp-content/uploads/2017/04/ELM327L_DSB.pdf#page=13) documents `ATAL` and default `ATNL`. This combined comparison is experimental: a change in outcome would not by itself identify which setting mattered.
+
+After a completed or rejected setup, the app restores `ATNL` if long-message mode was attempted, then normal polling addressing, flow control and timing. Failed restoration causes reconnection. After a timeout without a prompt, it sends no further commands on that session, preserves partial data, and reconnects. Passive capture is unchanged.
+
+The motivating Classic logs showed first-frame-only positive replies for both engine DIDs with AUTO, and no bytes with either raw profile. That makes the distinct default flow-control / long-message setup a targeted next comparison. Synthetic tests require both settings to produce a complete response, verify that no custom flow-control commands leak into this mode, and cover rejected settings, missing prompts and failed restoration. No complete physical CU2 fuel reply is assumed.

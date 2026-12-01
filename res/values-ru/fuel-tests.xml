@@ -48,4 +48,5 @@
     <string name="obd_fuel_profile_baseline">Исходный · настройки Beta 8</string>
     <string name="obd_fuel_profile_slow">Медленно · raw CAN · интервал 40 мс</string>
     <string name="obd_fuel_profile_auto">Медленно · автоформатирование ELM</string>
+    <string name="obd_fuel_profile_elm_default">ELM по умолчанию · длинные ответы</string>
 </resources>

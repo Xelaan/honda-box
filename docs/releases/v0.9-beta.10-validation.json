@@ -1,0 +1,53 @@
+{
+  "version": "0.9-beta.10",
+  "date": "2026-12-01",
+  "emulator": {
+    "api": 34,
+    "resolution": "1280x480",
+    "dpi": 160,
+    "languages": [
+      "en",
+      "ru"
+    ],
+    "themes": [
+      "day",
+      "night"
+    ]
+  },
+  "checks": {
+    "fuelProtocol": 401,
+    "existingObdProtocol": 97,
+    "calculationCatalogue": 147,
+    "classicTransport": 39,
+    "bleTransport": 25,
+    "fuelUiLifecycleExportQueue": 139,
+    "retentionAndAdapterSwitching": 35,
+    "bsjSourceFallback": 132,
+    "climateAutoPower": 117
+  },
+  "fullBetaBuild": "PASS",
+  "providerFreeBuild": "PASS",
+  "providerFreeEmulator": "PASS",
+  "physicalAdapterOrVehicleTested": false,
+  "normalFuelGaugeChanged": false,
+  "experimentalTests": 11,
+  "comparisonProfiles": [
+    "BASELINE",
+    "SLOW",
+    "AUTO",
+    "ELM_DEFAULT"
+  ],
+  "defaultProfile": "ELM_DEFAULT",
+  "defaultFlowMode": {
+    "longMessages": true,
+    "automaticTransmitFormatting": true,
+    "adapterSuppliesFlowControl": true,
+    "customFlowHeaderOrDataConfigured": false,
+    "adapterWindowMs": 1020,
+    "appTimeoutMs": 10000,
+    "restoresNormalLength": true,
+    "reconnectsOnMissingPromptOrRestoreFailure": true
+  },
+  "partialTimeoutRepliesPreserved": true,
+  "privateResearchPackaged": false
+}

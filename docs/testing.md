@@ -199,3 +199,7 @@ This uses a fake provider to exercise every button, EN/RU and day/night, receive
 ## Fuel adapter comparisons (0.9 Beta 9)
 
 Run `python3 tests/run_obd_tests.py --require-backend` and `python3 tests/run_obd_transport_tests.py --require-backend`. The latter compiles the actual Classic and BLE transports against scripted Android sockets/GATT, covering fragmented notifications, prompt completion, partial/silent timeouts, delayed Classic replies beyond four seconds, cancellation, and bounded diagnostics. These are synthetic tests, not hardware validation. `ObdFuelTests` also checks the default Slow selection and prevents changing the mode during an active batch. See [fuel tests](fuel-tests.md).
+
+## Default adapter flow control (0.9 Beta 10)
+
+The fuel protocol suite additionally verifies ELM_DEFAULT with 11-bit and 29-bit normal polling contexts: automatic flow/long-message settings precede the request, custom flow headers/data are never configured, original polling and ATNL are restored, rejected settings send no diagnostic request, and prompt/restore failures require reconnection. The UI suite verifies four modes, the new default, and real provider queue acceptance of ELM_DEFAULT.

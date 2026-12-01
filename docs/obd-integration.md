@@ -135,7 +135,7 @@ coverage. Reset buttons affect only local app counters. No OEM Trip A/B or
 Maintenance Minder values are changed. GPS/phone sensor metrics are not invented
 when no provider supplies them.
 
-The complete local build is version **0.9 Beta 9** (`0.9-beta.9`, Android versionCode 61). `build_beta.py` requires and bundles the ignored provider and its attributed OBDb data. A plain `build.py` remains the public, provider-free build. Neither build packages the research database.
+The complete local build is version **0.9 Beta 10** (`0.9-beta.10`, Android versionCode 62). `build_beta.py` requires and bundles the ignored provider and its attributed OBDb data. A plain `build.py` remains the public, provider-free build. Neither build packages the research database.
 
 ## Explicit fuel experiments
 

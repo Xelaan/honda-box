@@ -14,14 +14,14 @@ import java.util.*;
 public final class ObdFuelTestsActivity extends Activity {
     private VehicleDataClient client;private DuduSettingsUi ui;private JsonExport export;
     private TextView status;private EditText filter;private LinearLayout results;private ScrollView resultScroll;
-    private Spinner profileChoice;private FuelProfile profile=FuelProfile.SLOW;
+    private Spinner profileChoice;private FuelProfile profile=FuelProfile.ELM_DEFAULT;
     private Button all,stop,save;private final List<Button> testButtons=new ArrayList<>();
     private final Handler handler=new Handler(Looper.getMainLooper());private boolean resumed;private int language;
     private String rendered=null;private final Set<FuelTest> expanded=EnumSet.noneOf(FuelTest.class);
     private final Runnable tick=new Runnable(){public void run(){if(!resumed)return;render();handler.postDelayed(this,500);}};
     private String t(String key){int id=getResources().getIdentifier("obd_fuel_"+key,"string",getPackageName());return id==0?key:I18n.t(id);}
     private String title(FuelTest test){return t("test_"+test.name().toLowerCase(Locale.US));}
-    @Override public void onCreate(Bundle b){super.onCreate(b);client=VehicleDataAccess.get(this);export=new JsonExport(this);build();if(b!=null){filter.setText(b.getString("filter",""));try{profile=FuelProfile.valueOf(b.getString("profile","SLOW"));}catch(IllegalArgumentException ignored){}profileChoice.setSelection(profile.ordinal());}}
+    @Override public void onCreate(Bundle b){super.onCreate(b);client=VehicleDataAccess.get(this);export=new JsonExport(this);build();if(b!=null){filter.setText(b.getString("filter",""));try{profile=FuelProfile.valueOf(b.getString("profile","ELM_DEFAULT"));}catch(IllegalArgumentException ignored){}profileChoice.setSelection(profile.ordinal());}}
     @Override protected void onSaveInstanceState(Bundle b){super.onSaveInstanceState(b);b.putString("filter",filter.getText().toString());b.putString("profile",profile.name());}
     private void build(){
         String previousFilter=filter==null?"":filter.getText().toString();if(ui!=null)ui.close();ui=new DuduSettingsUi(this);language=I18n.revision();testButtons.clear();rendered=null;
@@ -37,7 +37,7 @@ public final class ObdFuelTestsActivity extends Activity {
         ui.add(options,ui.text(t("help"),15,ui.muted));
         ui.add(options,ui.text(t("profile_help"),14,ui.muted));
         profileChoice=new Spinner(this);profileChoice.setTag("fuel-profile");
-        ArrayAdapter<String> modes=new ArrayAdapter<String>(this,android.R.layout.simple_spinner_item,new String[]{t("profile_baseline"),t("profile_slow"),t("profile_auto")}){
+        ArrayAdapter<String> modes=new ArrayAdapter<String>(this,android.R.layout.simple_spinner_item,new String[]{t("profile_baseline"),t("profile_slow"),t("profile_auto"),t("profile_elm_default")}){
             @Override public View getView(int pos,View view,android.view.ViewGroup parent){TextView v=(TextView)super.getView(pos,view,parent);v.setTextColor(ui.text);v.setTextSize(16);return v;}
         };modes.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);profileChoice.setAdapter(modes);profileChoice.setSelection(profile.ordinal());
         profileChoice.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){public void onItemSelected(AdapterView<?> p,View v,int pos,long id){profile=FuelProfile.values()[pos];}public void onNothingSelected(AdapterView<?> p){}});ui.add(options,profileChoice);

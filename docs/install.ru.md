@@ -1,4 +1,4 @@
-# Honda Box 0.8.37 — установка на FYT / DUDU
+# Honda Box 0.9-beta.11 — установка на FYT / DUDU
 
 Совместимость: Accord VIII / Acura TSX II / Spirior с XC(BSJ), профиль **6291908**, BSJ V704; климат Civic 2006–2011 LZ(HZ), **15729093 LOW** (проверен по логу) / **15794629 HIGH** (общий обработчик, нужна проверка в авто). XBS/Acura — частично. [Таблица совместимости](compatibility.ru.md). Требуется Android 7 / API24+. Это приложение, а не прошивка магнитолы/CAN-box.
 
@@ -9,13 +9,15 @@
 
 | Файл | Назначение |
 | --- | --- |
-| `Honda-Box-0.8.37.apk` | Honda Box Service: служба, интерфейс и оверлеи |
+| `Honda-Box-0.9-beta.11.apk` | Honda Box Service: служба, интерфейс и оверлеи |
 | `Honda-Box-Launcher-1.3.apk` | Ярлык Honda Box, открывающий главный экран |
+| `Honda-Box-Settings-Launcher-1.0.apk` | Ярлык настроек |
+| `Honda-Box-Car-Info-Launcher-1.0.apk` | Ярлык Car Info с иконкой Honda Box |
 | `Honda-Radio-Launcher-1.5.apk` | Ярлык Radio |
 | `Honda-CD-Launcher-1.5.apk` | Ярлык CD |
 | `Honda-USB-Launcher-1.6.apk` | Ярлык Honda USB: один экран для USB и iPod |
 | `shizuku-v13.6.0.r1086.2650830c-release.apk` | Необязательный официальный Shizuku для скрытия штатных окон |
-| `INSTALL-ADB.py` | Необязательная установка пяти Honda APK с компьютера через ADB |
+| `INSTALL-ADB.py` | Необязательная установка семи Honda APK с компьютера через ADB |
 | `stock_overlay_adb.py` | Необязательная настройка штатных оверлеев через ADB, с сохранением и восстановлением исходного режима |
 | `SHA256SUMS.txt`, `BUILD-VERIFICATION.json` | Контрольные суммы, идентификаторы, версии, сертификаты и результаты проверки файлов |
 
@@ -34,7 +36,7 @@
 ## Установка на магнитоле
 
 1. Распакуйте Setup Pack ZIP на компьютере. Скопируйте APK на флешку, откройте её в файловом менеджере Android. Не помещайте файлы в режим обновления прошивки.
-2. Установите **Honda-Box-0.8.37.apk** первым. При необходимости разрешите файловому менеджеру установку из этого источника.
+2. Установите **Honda-Box-0.9-beta.11.apk** первым. При необходимости разрешите файловому менеджеру установку из этого источника.
 3. Установите **Honda-Box-Launcher-1.3.apk** и нужные ярлыки Radio, CD, Honda USB. Их можно установить все; для USB/iPod используется один ярлык.
 4. Откройте ярлык **Honda Box**. **Honda Box Service** запускает службу без окна — для интерфейса нужен отдельный ярлык Honda Box. Соединение с FYT начинается автоматически. Сверьте реальный профиль с таблицей совместимости. Не выбирайте профиль Accord для Civic; приложение само профиль не меняет.
 5. Откройте Settings → **Allow display over other apps** и разрешите показ поверх других приложений. На Android 13+ также разрешите уведомления, если Android запросит их.
@@ -82,6 +84,6 @@ python3 INSTALL-ADB.py --serial SERIAL
 
 ## Проверка скачанных файлов
 
-После распаковки: `sha256sum -c SHA256SUMS.txt` (Linux) или `shasum -a 256 -c SHA256SUMS.txt` (macOS). В Windows: `Get-FileHash .\Honda-Box-0.8.37.apk -Algorithm SHA256` и сравните значение с SHA256SUMS.txt. Отдельный `.zip.sha256` в релизе содержит контрольную сумму архива.
+После распаковки: `sha256sum -c SHA256SUMS.txt` (Linux) или `shasum -a 256 -c SHA256SUMS.txt` (macOS). В Windows: `Get-FileHash .\Honda-Box-0.9-beta.11.apk -Algorithm SHA256` и сравните значение с SHA256SUMS.txt. Отдельный `.zip.sha256` в релизе содержит контрольную сумму архива.
 
 Исходники и релизы: [Xelaan/honda-box](https://github.com/Xelaan/honda-box). Ваш код — MIT; сторонние лицензии и источник Shizuku приложены.

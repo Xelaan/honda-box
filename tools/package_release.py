@@ -112,9 +112,9 @@ def main():
     with tempfile.TemporaryDirectory(prefix=name + '-', dir=args.output) as temp:
         stage = Path(temp)
         entries = [('Honda-Box-' + APP_VERSION + '.apk', ROOT / 'AndroidManifest.xml')]
-        for mode in ['Box', 'Settings', 'Radio', 'CD', 'USB']:
+        for mode in ['Box', 'Settings', 'CarInfo', 'Radio', 'CD', 'USB']:
             manifest = ROOT / 'launchers' / mode / 'AndroidManifest.xml'
-            stem = 'Honda-Box-Launcher' if mode == 'Box' else 'Honda-Box-Settings-Launcher' if mode == 'Settings' else 'Honda-' + mode + '-Launcher'
+            stem = 'Honda-Box-Launcher' if mode == 'Box' else 'Honda-Box-Settings-Launcher' if mode == 'Settings' else 'Honda-Box-Car-Info-Launcher' if mode == 'CarInfo' else 'Honda-' + mode + '-Launcher'
             entries.append((stem + '-' + version(manifest) + '.apk', manifest))
         rows = []
         for filename, manifest in entries:
@@ -188,7 +188,7 @@ def main():
         (stage / 'READ-ME-FIRST.txt').write_text(
             'Honda Box ' + APP_VERSION + '\n\n'
             'Русский: откройте INSTALL.ru.md. English: open INSTALL.en.md.\n'
-            'Install the main Honda-Box APK first, then the Honda Box / Settings / Radio / CD / USB launchers.\n'
+            'Install the main Honda-Box APK first, then the Honda Box / Settings / Car Info / Radio / CD / USB launchers.\n'
             'USB and iPod share one launcher. Shizuku is optional.\n'
             'New com.crewbeat.hondabox IDs install separately from old dev.alex.* apps; preferences do not transfer.\n'
             'No firmware, test APKs, vehicle logs or signing keys are included.\n', encoding='utf-8')

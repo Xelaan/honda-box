@@ -26,6 +26,7 @@
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
         </activity>
         <activity android:name=".CarInfoActivity" android:label="Car Info" android:exported="false" android:resizeableActivity="true" />
+        <activity-alias android:name=".CarInfo" android:icon="@mipmap/honda_box_ui" android:label="Car Info" android:targetActivity=".CarInfoActivity" android:exported="true" />
         <activity android:name=".SettingsActivity" android:icon="@mipmap/honda_settings" android:exported="false" android:resizeableActivity="true" />
         <activity-alias android:name=".Settings" android:icon="@mipmap/honda_settings" android:label="Honda Box Settings" android:targetActivity=".SettingsActivity" android:exported="true" />
         <activity android:name=".DebugActivity" android:exported="false" android:resizeableActivity="true" />

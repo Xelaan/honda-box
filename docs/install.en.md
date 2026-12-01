@@ -1,4 +1,4 @@
-# Honda Box 0.8.37 — FYT / DUDU installation
+# Honda Box 0.9-beta.11 — FYT / DUDU installation
 
 Compatibility: Accord VIII / Acura TSX II / Spirior with XC(BSJ) profile **6291908**, BSJ V704; Civic 2006–2011 LZ(HZ) climate with **15729093 LOW** (capture-verified) / **15794629 HIGH** (shared handler, car test pending). XBS/Acura is partial. See [compatibility](compatibility.md). Requires Android 7 / API24+. This app does not update head-unit/CAN-box firmware.
 
@@ -9,13 +9,15 @@ If an old **Probe** (`dev.alex.fyt.probe`) is still installed, save any logs you
 
 | File | Purpose |
 | --- | --- |
-| `Honda-Box-0.8.37.apk` | Honda Box Service, UI and overlays |
+| `Honda-Box-0.9-beta.11.apk` | Honda Box Service, UI and overlays |
 | `Honda-Box-Launcher-1.3.apk` | Honda Box selector icon |
+| `Honda-Box-Settings-Launcher-1.0.apk` | Settings shortcut |
+| `Honda-Box-Car-Info-Launcher-1.0.apk` | Car Info shortcut with Honda Box icon |
 | `Honda-Radio-Launcher-1.5.apk` | Radio icon |
 | `Honda-CD-Launcher-1.5.apk` | CD icon |
 | `Honda-USB-Launcher-1.6.apk` | Honda USB icon: one shared USB/iPod player |
 | `shizuku-v13.6.0.r1086.2650830c-release.apk` | Optional official Shizuku for stock overlay suppression |
-| `INSTALL-ADB.py` | Optional installation of the five Honda APKs over ADB |
+| `INSTALL-ADB.py` | Optional installation of the seven Honda APKs over ADB |
 | `stock_overlay_adb.py` | Optional ADB stock-overlay helper with original-mode backup/restore |
 | `SHA256SUMS.txt`, `BUILD-VERIFICATION.json` | Checksums, package IDs, versions, certificates and file verification |
 
@@ -34,7 +36,7 @@ Installing over the same new package with our release certificate keeps preferen
 ## Install on the head unit
 
 1. Extract the Setup Pack ZIP on your computer, copy its APKs to a USB drive and open them in Android's file manager. Do not use the firmware-update mechanism.
-2. Install **Honda-Box-0.8.37.apk** first. Allow installation from the file manager if requested.
+2. Install **Honda-Box-0.9-beta.11.apk** first. Allow installation from the file manager if requested.
 3. Install **Honda-Box-Launcher-1.3.apk** and the desired Radio/CD/Honda USB launchers. All four may be installed. USB and iPod share one launcher.
 4. Open **Honda Box**. **Honda Box Service** starts headlessly; the separate Honda Box icon opens the UI. FYT connection starts automatically. Check the actual profile against the compatibility table. Do not change a Civic to the Accord profile; Honda Box never changes the head-unit profile.
 5. Settings → System → **Display over other apps**: grant overlay permission. On Android 13+, allow notifications if prompted.
@@ -78,10 +80,10 @@ From the extracted pack:
 python3 INSTALL-ADB.py --serial SERIAL
 ```
 
-The helper verifies SHA-256 and installs the five Honda APKs without incremental install. It does not install Shizuku automatically, remove apps or modify firmware/CAN profiles. Then grant the permissions and configure autostart above. Use `--adb /path/to/adb` for a custom executable.
+The helper verifies SHA-256 and installs the seven Honda APKs without incremental install. It does not install Shizuku automatically, remove apps or modify firmware/CAN profiles. Then grant the permissions and configure autostart above. Use `--adb /path/to/adb` for a custom executable.
 
 ## Verify downloads
 
-After extraction: `sha256sum -c SHA256SUMS.txt` (Linux) or `shasum -a 256 -c SHA256SUMS.txt` (macOS). Windows: `Get-FileHash .\Honda-Box-0.8.37.apk -Algorithm SHA256`, then compare with SHA256SUMS.txt. The release also supplies a `.zip.sha256` file for the archive.
+After extraction: `sha256sum -c SHA256SUMS.txt` (Linux) or `shasum -a 256 -c SHA256SUMS.txt` (macOS). Windows: `Get-FileHash .\Honda-Box-0.9-beta.11.apk -Algorithm SHA256`, then compare with SHA256SUMS.txt. The release also supplies a `.zip.sha256` file for the archive.
 
 Source/releases: [Xelaan/honda-box](https://github.com/Xelaan/honda-box). Original code is MIT; third-party licenses and Shizuku provenance are included.

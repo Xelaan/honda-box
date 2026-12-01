@@ -44,4 +44,8 @@
     <string name="obd_fuel_outcome_error">Connection or adapter error</string>
     <string name="obd_fuel_outcome_cancelled">Cancelled · run again manually</string>
     <string name="obd_fuel_outcome_captured">CAN traffic captured · fuel not decoded</string>
+    <string name="obd_fuel_profile_help">Mode applies to BLE and Classic. Export before changing modes: rerunning a request replaces its result.</string>
+    <string name="obd_fuel_profile_baseline">Baseline · Beta 8 settings</string>
+    <string name="obd_fuel_profile_slow">Slow · raw CAN · 40 ms spacing</string>
+    <string name="obd_fuel_profile_auto">Slow · ELM automatic formatting</string>
 </resources>

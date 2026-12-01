@@ -14,14 +14,15 @@ import java.util.*;
 public final class ObdFuelTestsActivity extends Activity {
     private VehicleDataClient client;private DuduSettingsUi ui;private JsonExport export;
     private TextView status;private EditText filter;private LinearLayout results;private ScrollView resultScroll;
+    private Spinner profileChoice;private FuelProfile profile=FuelProfile.SLOW;
     private Button all,stop,save;private final List<Button> testButtons=new ArrayList<>();
     private final Handler handler=new Handler(Looper.getMainLooper());private boolean resumed;private int language;
     private String rendered=null;private final Set<FuelTest> expanded=EnumSet.noneOf(FuelTest.class);
     private final Runnable tick=new Runnable(){public void run(){if(!resumed)return;render();handler.postDelayed(this,500);}};
     private String t(String key){int id=getResources().getIdentifier("obd_fuel_"+key,"string",getPackageName());return id==0?key:I18n.t(id);}
     private String title(FuelTest test){return t("test_"+test.name().toLowerCase(Locale.US));}
-    @Override public void onCreate(Bundle b){super.onCreate(b);client=VehicleDataAccess.get(this);export=new JsonExport(this);build();if(b!=null)filter.setText(b.getString("filter",""));}
-    @Override protected void onSaveInstanceState(Bundle b){super.onSaveInstanceState(b);b.putString("filter",filter.getText().toString());}
+    @Override public void onCreate(Bundle b){super.onCreate(b);client=VehicleDataAccess.get(this);export=new JsonExport(this);build();if(b!=null){filter.setText(b.getString("filter",""));try{profile=FuelProfile.valueOf(b.getString("profile","SLOW"));}catch(IllegalArgumentException ignored){}profileChoice.setSelection(profile.ordinal());}}
+    @Override protected void onSaveInstanceState(Bundle b){super.onSaveInstanceState(b);b.putString("filter",filter.getText().toString());b.putString("profile",profile.name());}
     private void build(){
         String previousFilter=filter==null?"":filter.getText().toString();if(ui!=null)ui.close();ui=new DuduSettingsUi(this);language=I18n.revision();testButtons.clear();rendered=null;
         getWindow().setStatusBarColor(ui.bg);getWindow().setNavigationBarColor(ui.bg);getWindow().clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
@@ -34,6 +35,12 @@ public final class ObdFuelTestsActivity extends Activity {
         for(Button button:new Button[]{all,stop,save}){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-2,1);p.rightMargin=ui.dp(8);actions.addView(button,p);}ui.add(root,actions);
         LinearLayout options=ui.column();options.setPadding(ui.dp(14),ui.dp(14),ui.dp(14),ui.dp(14));options.setBackground(ui.shape(ui.card,14));
         ui.add(options,ui.text(t("help"),15,ui.muted));
+        ui.add(options,ui.text(t("profile_help"),14,ui.muted));
+        profileChoice=new Spinner(this);profileChoice.setTag("fuel-profile");
+        ArrayAdapter<String> modes=new ArrayAdapter<String>(this,android.R.layout.simple_spinner_item,new String[]{t("profile_baseline"),t("profile_slow"),t("profile_auto")}){
+            @Override public View getView(int pos,View view,android.view.ViewGroup parent){TextView v=(TextView)super.getView(pos,view,parent);v.setTextColor(ui.text);v.setTextSize(16);return v;}
+        };modes.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);profileChoice.setAdapter(modes);profileChoice.setSelection(profile.ordinal());
+        profileChoice.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){public void onItemSelected(AdapterView<?> p,View v,int pos,long id){profile=FuelProfile.values()[pos];}public void onNothingSelected(AdapterView<?> p){}});ui.add(options,profileChoice);
         for(FuelTest test:FuelTest.values()){
             if(test==FuelTest.PASSIVE_CAN){ui.add(options,ui.text(t("filter_help"),14,ui.muted));filter=ui.input(previousFilter,t("filter_hint"));filter.setTag("fuel-filter");filter.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(8)});ui.add(options,filter);}
             Button button=ui.button(title(test),false,()->run(Collections.singletonList(test)));button.setTag("fuel-test-"+test.name());testButtons.add(button);ui.add(options,button);
@@ -47,14 +54,14 @@ public final class ObdFuelTestsActivity extends Activity {
     private void run(List<FuelTest> tests){
         String receiveFilter=filter.getText().toString().trim().toUpperCase(Locale.US);
         if(tests.contains(FuelTest.PASSIVE_CAN)&&!validFilter(receiveFilter)){filter.setError(t("filter_invalid"));return;}
-        if(!client.runFuelTests(tests,tests.contains(FuelTest.PASSIVE_CAN)?receiveFilter:""))Toast.makeText(this,t("connect_first"),Toast.LENGTH_LONG).show();render();
+        if(!client.runFuelTests(tests,tests.contains(FuelTest.PASSIVE_CAN)?receiveFilter:"",profile))Toast.makeText(this,t("connect_first"),Toast.LENGTH_LONG).show();render();
     }
     private boolean validFilter(String value){return value.isEmpty()||value.matches("[0-9A-F]{3}|[0-9A-F]{8}")&&Long.parseLong(value,16)<=(value.length()==3?0x7FF:0x1FFFFFFF);}
     private void render(){
         if(ui.night!=ThemeSettings.resolve(this).palette.night||language!=I18n.revision())build();
         Snapshot snapshot=client.snapshot();FuelReport report=client.fuelReport();
         boolean ready=client.fuelTestsAvailable()&&!snapshot.demo&&snapshot.phase==Phase.LIVE&&!report.running;
-        all.setEnabled(ready);for(Button button:testButtons)button.setEnabled(ready);stop.setEnabled(report.running);save.setEnabled(!report.running&&!report.results.isEmpty());filter.setEnabled(!report.running);
+        all.setEnabled(ready);for(Button button:testButtons)button.setEnabled(ready);stop.setEnabled(report.running);save.setEnabled(!report.running&&!report.results.isEmpty());filter.setEnabled(!report.running);profileChoice.setEnabled(!report.running);
         for(Button button:new Button[]{all,stop,save})button.setAlpha(button.isEnabled()?1f:.45f);
         for(Button button:testButtons)button.setAlpha(button.isEnabled()?1f:.45f);
         String state=snapshot.demo?t("no_demo"):!client.fuelTestsAvailable()?I18n.t(R.string.obd_error_backend_missing):report.running?t("running")+" · "+(report.active==null?t("queued"):title(report.active))+" · "+report.remaining:snapshot.phase==Phase.LIVE?t("ready"):t("connect_first");

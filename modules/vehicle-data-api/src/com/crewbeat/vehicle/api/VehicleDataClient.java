@@ -9,6 +9,13 @@ public interface VehicleDataClient {
     enum Problem { NONE, PERMISSION, BLUETOOTH_OFF, NO_BLUETOOTH, CONNECTION, PROTOCOL, NO_ECU, DATA, BACKEND_MISSING, BLE_PROFILE, ADAPTER_RESPONSE }
     final class Device {
         public final String id, name, transport;
+        /** Exclude missing names and address/hex placeholders from adapter discovery. */
+        public static boolean hasUsableName(String name){
+            if(name==null)return false;String value=name.trim();
+            if(value.isEmpty()||value.equalsIgnoreCase("unknown")||value.equalsIgnoreCase("unknown device")||value.equalsIgnoreCase("unnamed")||value.equalsIgnoreCase("null"))return false;
+            String hex=value.replaceFirst("(?i)^(?:ble:|classic:|0x)","").replaceAll("[:\\-\\s]","");
+            return !hex.matches("(?i)[0-9a-f]{3,}");
+        }
         public Device(String id, String name) { this(id,name,"Classic"); }
         public Device(String id,String name,String transport){this.id=id;this.name=name;this.transport=transport;}
     }
@@ -94,12 +101,15 @@ public interface VehicleDataClient {
         public final String deviceName;public final List<FuelResult> results;
         public FuelReport(boolean running,FuelTest active,int remaining,String deviceName,List<FuelResult> results){this.running=running;this.active=active;this.remaining=remaining;this.deviceName=deviceName;this.results=Collections.unmodifiableList(new ArrayList<>(results));}
     }
+    enum FuelProfile { BASELINE, SLOW, AUTO }
     default boolean fuelTestsAvailable(){return false;}
     default FuelReport fuelReport(){return new FuelReport(false,null,0,"",Collections.emptyList());}
     /** Only the visible Debug fuel-test screen owns permission to enqueue an experiment. */
     default void setFuelTestScreenActive(boolean active){}
     /** Empty receiveFilter means all CAN IDs. Only PASSIVE_CAN accepts a filter. */
     default boolean runFuelTests(List<FuelTest> tests,String receiveFilter){return false;}
+    /** Explicit comparison mode. Older providers only support BASELINE. */
+    default boolean runFuelTests(List<FuelTest> tests,String receiveFilter,FuelProfile profile){return profile==FuelProfile.BASELINE&&runFuelTests(tests,receiveFilter);}
     default void cancelFuelTests(){}
     FaultReport faults();
     /** Explicit standard OBD stored/pending/permanent code read. No clearing operation exists. */

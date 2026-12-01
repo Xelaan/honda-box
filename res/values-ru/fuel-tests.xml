@@ -44,4 +44,8 @@
     <string name="obd_fuel_outcome_error">Ошибка связи или адаптера</string>
     <string name="obd_fuel_outcome_cancelled">Отменено · запустите вручную</string>
     <string name="obd_fuel_outcome_captured">CAN записан · топливо не расшифровано</string>
+    <string name="obd_fuel_profile_help">Режим действует для BLE и Classic. Экспортируйте перед сменой режима: повторный запрос заменяет его результат.</string>
+    <string name="obd_fuel_profile_baseline">Исходный · настройки Beta 8</string>
+    <string name="obd_fuel_profile_slow">Медленно · raw CAN · интервал 40 мс</string>
+    <string name="obd_fuel_profile_auto">Медленно · автоформатирование ELM</string>
 </resources>

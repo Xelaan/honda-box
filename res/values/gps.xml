@@ -1,0 +1,20 @@
+<resources>
+ <string name="gps_title">GPS</string>
+ <string name="gps_summary">Speed and distance fallback</string>
+ <string name="gps_enabled">Enable GPS data</string>
+ <string name="gps_help">Uses precise location for live GPS fields. Optional background service location works with the app closed. Routes are not saved.</string>
+ <string name="gps_fallback">Use GPS when OBD speed is unavailable</string>
+ <string name="gps_fallback_help">During an OBD connection, use reliable GPS speed for trip distance and calculated mileage when needed. OBD remains primary.</string>
+ <string name="gps_settings">Location settings</string>
+ <string name="obd_gps_speed">GPS speed</string>
+ <string name="gps_permission">Precise location permission is required.</string>
+ <string name="obd_calc_gps_speed">GPS speed</string>
+ <string name="obd_calc_gps_latitude">Latitude</string>
+ <string name="obd_calc_gps_longitude">Longitude</string>
+ <string name="obd_calc_gps_altitude">GPS altitude</string>
+ <string name="obd_quality_gps">GPS</string>
+ <string name="obd_requires_gps_fix">Enable GPS and wait for a valid fix</string>
+ <string name="fuel_reminders_title">Fuel reminders</string>
+ <string name="fuel_reminders_summary">Refuelling stops and low range</string>
+ <string name="obd_tracks">Tracks</string>
+</resources>

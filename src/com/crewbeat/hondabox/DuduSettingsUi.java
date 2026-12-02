@@ -51,6 +51,7 @@ final class DuduSettingsUi {
         input.setPadding(dp(20),dp(14),dp(20),dp(14));input.setMinHeight(Math.max(touch(),dp(64)));input.setBackground(shape(field,12));
         input.setOnFocusChangeListener((v,focused)->{GradientDrawable surface=shape(field,12);if(focused)surface.setStroke(Math.max(1,dp(1)),accent);input.setBackground(surface);});return input;
     }
+    View headerIcon(String kind,String label,Runnable action){FrameLayout button=new FrameLayout(activity);button.setContentDescription(label);button.setFocusable(true);button.setBackground(ripple(Color.TRANSPARENT,20));button.addView(icon(kind,text,28),new FrameLayout.LayoutParams(dp(28),dp(28),Gravity.CENTER));button.setLayoutParams(new LinearLayout.LayoutParams(touchTarget(),touchTarget()));button.setOnClickListener(v->action.run());if(android.os.Build.VERSION.SDK_INT>=26)button.setTooltipText(label);return button;}
     View icon(String kind,int color,int size){View v=new View(activity);v.setBackground(new Symbol(kind,color));v.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);v.setLayoutParams(new LinearLayout.LayoutParams(dp(size),dp(size)));return v;}
     View restartAction(Runnable action){
         ImageButton b=new ImageButton(activity);b.setTag("settings-restart-service");b.setContentDescription(I18n.t(R.string.settings_restart_service));
@@ -145,6 +146,7 @@ final class DuduSettingsUi {
     Dialog showWideInformationWithHeaderAction(String title,View body,Runnable dismissed,View action){return show(title,body,dismissed,false,null,action,true);}
     Dialog showWithHeaderAction(String title,View body,Runnable dismissed,View action){return show(title,body,dismissed,false,null,action);}
     Dialog showInformationWithHeaderAction(String title,View body,Runnable dismissed,View action){return show(title,body,dismissed,true,null,action);}
+    Dialog showInformationWithHeaderAction(String title,View body,Runnable dismissed,View action,Button footerAction){return show(title,body,dismissed,true,footerAction,action);}
     Dialog show(String title,View body,Runnable dismissed){return show(title,body,dismissed,false);}
     private Dialog show(String title,View body,Runnable dismissed,boolean closeButton){return show(title,body,dismissed,closeButton,null);}
     private Dialog show(String title,View body,Runnable dismissed,boolean closeButton,Button footerAction){return show(title,body,dismissed,closeButton,footerAction,null);}
@@ -153,20 +155,20 @@ final class DuduSettingsUi {
         Dialog d=new Dialog(activity);d.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout shell=column();shell.setPadding(dp(DIALOG_INSET),dp(24),dp(DIALOG_INSET),dp(24));shell.setBackground(shape(dialog,28));
         TextView heading=text(title,25,text);heading.setGravity(Gravity.CENTER);heading.setPadding(0,0,0,dp(14));View headingBlock=heading;
-        if(headerAction!=null){FrameLayout header=new FrameLayout(activity);heading.setPadding(touch(),0,touch(),dp(14));header.addView(heading,new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER));header.addView(headerAction,new FrameLayout.LayoutParams(touch(),touch(),Gravity.RIGHT|Gravity.TOP));header.setMinimumHeight(touch()+dp(8));headingBlock=header;}
+        if(headerAction!=null){FrameLayout header=new FrameLayout(activity);int actionWidth=headerAction.getLayoutParams()!=null&&headerAction.getLayoutParams().width>0?headerAction.getLayoutParams().width:touch();heading.setPadding(actionWidth>touch()?0:touch(),0,actionWidth,dp(14));header.addView(heading,new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER));header.addView(headerAction,new FrameLayout.LayoutParams(actionWidth,touch(),Gravity.RIGHT|Gravity.TOP));header.setMinimumHeight(touch()+dp(8));headingBlock=header;}
         shell.addView(headingBlock,new LinearLayout.LayoutParams(-1,-2));
         ScrollView scroll=new ScrollView(activity);scroll.setVerticalScrollBarEnabled(false);scroll.setHorizontalScrollBarEnabled(false);scroll.setTag("settings-dialog-scroll");scroll.setFillViewport(false);scroll.setClipToPadding(false);scroll.addView(body);shell.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        if(closeButton){
+        boolean showFooter=closeButton&&footerAction!=null;
+        if(showFooter){
             LinearLayout actions=row();actions.setTag("settings-help-actions");actions.setGravity(Gravity.CENTER);
             Button close=button(I18n.t(R.string.player_title_help_close),true,()->d.dismiss());close.setTag("settings-help-close");
-            if(footerAction!=null){actions.addView(footerAction,new LinearLayout.LayoutParams(0,touch(),1));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,touch(),1);cp.leftMargin=dp(12);actions.addView(close,cp);}
-            else actions.addView(close,new LinearLayout.LayoutParams(dp(240),touch()));
+            actions.addView(footerAction,new LinearLayout.LayoutParams(0,touch(),1));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,touch(),1);cp.leftMargin=dp(12);actions.addView(close,cp);
             LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(-1,touch());fp.topMargin=dp(12);shell.addView(actions,fp);
         }
         int width=activity.getResources().getDisplayMetrics().widthPixels,height=windowHeight();
         int dialogWidth=wide?Math.min(width-layoutDp(48),Math.round(width*.64f)):windowWidth();int measureWidth=View.MeasureSpec.makeMeasureSpec(dialogWidth-dp(DIALOG_INSET*2),View.MeasureSpec.EXACTLY);
         body.measure(measureWidth,View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));headingBlock.measure(measureWidth,View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));
-        int desiredHeight=body.getMeasuredHeight()+headingBlock.getMeasuredHeight()+dp(48)+(closeButton?dp(12)+touch():0);
+        int desiredHeight=body.getMeasuredHeight()+headingBlock.getMeasuredHeight()+dp(48)+(showFooter?dp(12)+touch():0);
         int dialogHeight=Math.min(Math.max(dp(170),desiredHeight),Math.min(dp(620),height-dp(48)));
         d.setContentView(backdrop(d,shell,dialogWidth,dialogHeight));fullWindow(d);
         dialogs.add(d);if(activity instanceof SettingsActivity)((SettingsActivity)activity).trackDialog(d);d.setOnDismissListener(v->{dialogs.remove(d);if(dismissed!=null)dismissed.run();});d.show();fullWindow(d);return d;
@@ -202,6 +204,7 @@ final class DuduSettingsUi {
         void drawSized(Canvas c,int x,int y,int size){setBounds(x,y,x+size,y+size);draw(c);}
         @Override public void draw(Canvas c){c.save();Rect b=getBounds();c.translate(b.left,b.top);c.scale(b.width()/32f,b.height()/32f);p.setColor(color);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.7f);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);Path path=new Path();
             switch(kind){
+                case "gear":c.drawCircle(16,16,9,p);c.drawCircle(16,16,3,p);for(int i=0;i<8;i++){double angle=i*Math.PI/4;c.drawLine(16+(float)Math.cos(angle)*9,16+(float)Math.sin(angle)*9,16+(float)Math.cos(angle)*13,16+(float)Math.sin(angle)*13,p);}break;
                 case "adjust":for(int y=7;y<=25;y+=9){c.drawLine(3,y,29,y,p);float x=y==16?22:10;p.setStyle(Paint.Style.FILL);c.drawCircle(x,y,3,p);p.setStyle(Paint.Style.STROKE);}break;
                 case "sort":c.drawLine(9,5,9,27,p);c.drawLine(4,10,9,5,p);c.drawLine(14,10,9,5,p);c.drawLine(23,5,23,27,p);c.drawLine(18,22,23,27,p);c.drawLine(28,22,23,27,p);break;
                 case "search":c.drawCircle(13,13,8,p);c.drawLine(19,19,28,28,p);break;
@@ -217,8 +220,11 @@ final class DuduSettingsUi {
                 case "engine":path.moveTo(7,10);path.lineTo(12,10);path.lineTo(15,7);path.lineTo(24,7);path.lineTo(24,12);path.lineTo(29,12);path.lineTo(29,24);path.lineTo(11,24);path.lineTo(7,20);path.close();c.drawPath(path,p);c.drawLine(3,12,3,22,p);c.drawLine(3,17,7,17,p);c.drawLine(15,3,23,3,p);c.drawLine(19,3,19,7,p);break;
                 case "faults":path.moveTo(16,3);path.lineTo(30,27);path.lineTo(2,27);path.close();c.drawPath(path,p);c.drawLine(16,11,16,18,p);c.drawPoint(16,23,p);break;
                 case "list":for(int y=7;y<=25;y+=9){c.drawCircle(5,y,1.2f,p);c.drawLine(11,y,28,y,p);}break;
+                case "fuel":c.drawRoundRect(4,4,21,28,2,2,p);c.drawRect(7,7,18,14,p);c.drawLine(2,29,23,29,p);path.moveTo(21,16);path.lineTo(25,16);path.lineTo(25,25);path.quadTo(30,29,30,23);path.lineTo(30,10);path.lineTo(25,5);c.drawPath(path,p);break;
                 case "calculate":c.drawRoundRect(6,2,26,30,3,3,p);c.drawLine(10,10,22,10,p);for(int y=16;y<=25;y+=9)for(int x=11;x<=21;x+=10)c.drawCircle(x,y,1.2f,p);break;
                 case "check":p.setStrokeWidth(2.2f);path.moveTo(5,17);path.lineTo(12,24);path.lineTo(28,7);c.drawPath(path,p);break;
+                case "delete":c.drawLine(5,8,27,8,p);c.drawRoundRect(10,3,22,8,2,2,p);path.moveTo(8,8);path.lineTo(9,29);path.lineTo(23,29);path.lineTo(24,8);c.drawPath(path,p);c.drawLine(13,13,13,24,p);c.drawLine(19,13,19,24,p);break;
+                case "history":c.drawArc(5,5,27,27,35,300,false,p);path.moveTo(4,5);path.lineTo(4,12);path.lineTo(11,12);c.drawPath(path,p);c.drawLine(16,10,16,17,p);c.drawLine(16,17,21,20,p);break;
                 case "restart":c.drawArc(5,5,27,27,40,285,false,p);path.moveTo(27,3);path.lineTo(27,11);path.lineTo(19,11);c.drawPath(path,p);break;
                 case "back":path.moveTo(21,5);path.lineTo(10,16);path.lineTo(21,27);c.drawPath(path,p);break;
                 case "help":p.setStrokeWidth(1.4f);c.drawCircle(16,16,12.5f,p);p.setStyle(Paint.Style.FILL);p.setTypeface(font(activity));p.setTextSize(19);p.setFakeBoldText(false);Rect ink=new Rect();p.getTextBounds("?",0,1,ink);c.drawText("?",16-(ink.left+ink.right)/2f,16-(ink.top+ink.bottom)/2f,p);break;

@@ -52,6 +52,7 @@
 !/tools/PrepareAppIcons.java
 !/tools/PrepareSplashIcons.java
 !/tools/prepare_civic_replay.py
+!/tools/build_station_pack.py
 
 # Public wrapper contract only; optional providers/data live in a separate repository.
 !/modules/

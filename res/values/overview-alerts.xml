@@ -1,0 +1,10 @@
+<resources>
+ <string name="overview_alert_title">Overview reminders</string>
+ <string name="overview_alert_summary">Automatic service and Check Engine cards</string>
+ <string name="overview_alert_service">Service reminder</string>
+ <string name="overview_alert_service_help">Show due and upcoming maintenance first on Overview.</string>
+ <string name="overview_alert_mil">Check Engine reminder</string>
+ <string name="overview_alert_mil_help">Show an active Check Engine warning first, after service reminders. Manually added cards remain visible.</string>
+ <string name="overview_alert_required">Service required</string>
+ <string name="overview_alert_count">Items needing attention</string>
+</resources>

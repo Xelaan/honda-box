@@ -1,0 +1,20 @@
+<resources>
+ <string name="gps_title">GPS</string>
+ <string name="gps_summary">Скорость и резервный расчёт расстояния</string>
+ <string name="gps_enabled">Данные GPS</string>
+ <string name="gps_help">Использует точное местоположение для данных GPS. Отдельная настройка разрешает работу фонового сервиса при закрытом приложении. Маршруты не сохраняются.</string>
+ <string name="gps_fallback">GPS при отсутствии скорости OBD</string>
+ <string name="gps_fallback_help">При подключённом OBD использовать достоверную скорость GPS для поездок и расчётного пробега. Данные OBD имеют приоритет.</string>
+ <string name="gps_settings">Настройки местоположения</string>
+ <string name="obd_gps_speed">Скорость GPS</string>
+ <string name="gps_permission">Требуется разрешение на точное местоположение.</string>
+ <string name="obd_calc_gps_speed">Скорость GPS</string>
+ <string name="obd_calc_gps_latitude">Широта</string>
+ <string name="obd_calc_gps_longitude">Долгота</string>
+ <string name="obd_calc_gps_altitude">Высота GPS</string>
+ <string name="obd_quality_gps">GPS</string>
+ <string name="obd_requires_gps_fix">Включите GPS и дождитесь достоверных координат</string>
+ <string name="fuel_reminders_title">Напоминания о топливе</string>
+ <string name="fuel_reminders_summary">Заправки и малый запас хода</string>
+ <string name="obd_tracks">Треки</string>
+</resources>

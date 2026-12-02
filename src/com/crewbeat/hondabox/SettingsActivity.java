@@ -18,7 +18,7 @@ public final class SettingsActivity extends Activity {
     private ThemeController themes;
     private StockOverlaySettings stock;
     private ObdSettings obd;
-    private JsonExport obdExport;
+    private JsonExport obdExport;private BackupRestoreUi backup;
     private BackgroundSetupGuide guide;
     private Dialog detail;
     private String detailKey;
@@ -102,8 +102,8 @@ public final class SettingsActivity extends Activity {
     private void appearance(){tileRow=null;section(R.string.settings_appearance_short);tile("theme",R.string.settings_day_night,themeName(),"display");tile("accent",R.string.accent_title,"","sound");section(R.string.language);tile("language",R.string.language,I18n.language(this).equals("en")?"English":I18n.language(this).equals("ru")?"Русский":t(R.string.system_language),null);}
     private void climate(){tileRow=null;section(R.string.settings_climate_panels);tile("climate-large",R.string.settings_large_climate,on(ClimateOverlay.enabled(this)),"climate");tile("climate-strip",R.string.settings_compact_climate,on(ClimateStripOverlay.enabled(this)),"climate");section(R.string.settings_access);tile("permission",R.string.settings_overlay_permission_title,t(Settings.canDrawOverlays(this)?R.string.ui_permission_granted:R.string.ui_permission_not_granted),null);}
     private void sound(){tileRow=null;section(R.string.settings_playback);tile("players",R.string.settings_players_short,on(AudioSourceController.enabled(this)),"sound");tile("aux",R.string.settings_aux,SourceSettings.auxName(this),null);tile("aux-playback",R.string.settings_aux_playback_short,t(returnLabel()),null);section(R.string.settings_overlays_short);tile("volume",R.string.settings_volume_popup,on(VolumeOverlay.enabled(this)),"sound");tile("track",R.string.settings_track_short,on(TrackOverlay.enabled(this)),null);tile("source",R.string.settings_audio_source,on(SourceOverlay.enabled(this)),null);}
-    private void vehicle(){tileRow=null;section(R.string.settings_vehicle_display);tile("vehicle-menu",R.string.settings_car_menu,on(CarMenuOverlay.enabled(this)),"vehicle");tile("compatibility",R.string.settings_compatibility,on(AccordCompatibility.enabled(this)),"vehicle");section(R.string.obd_connection_section);obdAdapterTile();tile("obd-calculation",R.string.obd_calculation_profile,t(R.string.obd_calculated),null);vehicleInfoTile=ui.tile("settings-open-obd-info",t(R.string.settings_obd_vehicle_info),"", "vehicle",()->startActivity(new Intent(this,CarInfoActivity.class)));ui.add(page,vehicleInfoTile);updateObdAdapter();}
-    private void system(){tileRow=null;section(R.string.settings_service);tile("background",R.string.background_operation,on(BackgroundSettings.autoStart(this)),"system");tile("permission",R.string.settings_overlay_permission_title,t(Settings.canDrawOverlays(this)?R.string.ui_permission_granted:R.string.ui_permission_not_granted),null);tile("stock",R.string.stock_title,t(R.string.settings_shizuku),null);tile("guides",R.string.setup_guides,t(R.string.settings_boot_wake),null);}
+    private void vehicle(){tileRow=null;section(R.string.settings_vehicle_display);tile("vehicle-menu",R.string.settings_car_menu,on(CarMenuOverlay.enabled(this)),"vehicle");tile("compatibility",R.string.settings_compatibility,on(AccordCompatibility.enabled(this)),"vehicle");tile("overview-alerts",R.string.overview_alert_title,t(R.string.overview_alert_summary),"vehicle");tile("gps",R.string.gps_title,t(R.string.gps_summary),"vehicle");tiles(ui.tile("settings-tracks",t(R.string.obd_tracks),I18n.language(this).equals("ru")?"Запись маршрутов и показателей поездки":"Record routes and trip readings","history",this::tracksSettings));tiles(ui.tile("settings-fuel-reminders",t(R.string.fuel_reminders_title),t(R.string.fuel_reminders_summary),"fuel",()->FuelReminderSettings.show(this,ui)));section(R.string.obd_connection_section);obdAdapterTile();tile("obd-calculation",R.string.obd_calculation_profile,t(R.string.obd_calculated),null);vehicleInfoTile=ui.tile("settings-open-obd-info",t(R.string.settings_obd_vehicle_info),"", "vehicle",()->startActivity(new Intent(this,CarInfoActivity.class)));ui.add(page,vehicleInfoTile);updateObdAdapter();}
+    private void system(){tileRow=null;tiles(ui.tile("settings-backup",I18n.language(this).equals("ru")?"Резервная копия":"Backup and restore",I18n.language(this).equals("ru")?"Настройки, ТО и поездки":"Settings, service and trips","history",()->{if(backup==null)backup=new BackupRestoreUi(this);backup.show(ui);}));section(R.string.settings_service);tile("background",R.string.background_operation,on(BackgroundSettings.autoStart(this)),"system");tile("permission",R.string.settings_overlay_permission_title,t(Settings.canDrawOverlays(this)?R.string.ui_permission_granted:R.string.ui_permission_not_granted),null);tile("stock",R.string.stock_title,t(R.string.settings_shizuku),null);tile("guides",R.string.setup_guides,t(R.string.settings_boot_wake),null);}
     private String appVersion(){try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(Exception ignored){return "—";}}
     private void about(){tileRow=null;section(R.string.settings_information);tile("about",R.string.settings_about_app,"Honda Box · "+appVersion(),"vehicle");tile("hardware",R.string.settings_supported_hardware,t(R.string.settings_hardware_subtitle),null);tiles(ui.tile("settings-open-debug",t(R.string.debug_title),t(R.string.settings_diagnostics),null,()->startActivity(new Intent(this,DebugActivity.class))));}
     private int returnLabel(){switch(AuxPlaybackSettings.onReturn(this)){case ALWAYS_PLAY:return R.string.aux_return_always;case IF_AUTO_PAUSED:return R.string.aux_return_if_paused;default:return R.string.aux_return_nothing;}}
@@ -112,6 +112,23 @@ public final class SettingsActivity extends Activity {
         LinearLayout labels=(LinearLayout)card.getChildAt(0),line=ui.row();line.setPadding(0,ui.dp(7),0,0);
         obdAdapterLight=new View(this);LinearLayout.LayoutParams dot=new LinearLayout.LayoutParams(ui.dp(8),ui.dp(8));dot.rightMargin=ui.dp(9);line.addView(obdAdapterLight,dot);
         obdAdapterName=ui.text("",20,ui.muted);obdAdapterName.setTag("settings-obd-current-adapter");obdAdapterName.setSingleLine(true);obdAdapterName.setEllipsize(android.text.TextUtils.TruncateAt.END);line.addView(obdAdapterName,new LinearLayout.LayoutParams(0,-2,1));labels.addView(line);tiles(card);updateObdAdapter();
+    }
+    private static final int GPS_PERMISSION=746;
+    private void tracksSettings(){boolean ru=I18n.language(this).equals("ru");android.content.SharedPreferences prefs=getSharedPreferences("gps",0);LinearLayout body=ui.column();
+        ui.toggleRow(body,"gps-tracks",ru?"Записывать треки поездок":"Record trip tracks",prefs.getBoolean("tracks",false),ru?"Сохранять координаты и показатели с точками маршрута. Треки связаны с историей поездок и входят в резервную копию. Требуется включить GPS.":"Save coordinates and readings with route points. Tracks belong to trip history and are included in backups. Requires GPS enabled.",on->prefs.edit().putBoolean("tracks",on).apply());
+        ui.add(body,ui.button(ru?"Настройки GPS":"GPS settings",false,()->openDetail("gps")));ui.show(t(R.string.obd_tracks),body,null);
+    }
+    private void gpsControls(LinearLayout body){
+        android.content.SharedPreferences prefs=getSharedPreferences("gps",0);
+        ui.toggleRow(body,"gps-enabled",t(R.string.gps_enabled),prefs.getBoolean("enabled",false),t(R.string.gps_help),on->{
+            if(on&&checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)!=android.content.pm.PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{android.Manifest.permission.ACCESS_FINE_LOCATION,android.Manifest.permission.ACCESS_COARSE_LOCATION},GPS_PERMISSION);return;}
+            prefs.edit().putBoolean("enabled",on).apply();VehicleDataAccess.get(this).refreshGps();
+        });
+        ui.toggleRow(body,"gps-fallback",t(R.string.gps_fallback),prefs.getBoolean("fallback",false),t(R.string.gps_fallback_help),on->{prefs.edit().putBoolean("fallback",on).apply();VehicleDataAccess.get(this).refreshGps();});
+        boolean ru=I18n.language(this).equals("ru");
+        ui.toggleRow(body,"gps-background",ru?"Геолокация в фоновом сервисе":"Background service location",prefs.getBoolean("background",false),ru?"Нужно разрешение «Всегда» и включённые данные GPS. Работает без открытого приложения.":"Requires Allow all the time permission and GPS data enabled. Works without the app open.",on->{prefs.edit().putBoolean("background",on).apply();VehicleDataAccess.get(this).refreshGps();if(on){BackgroundSettings.activate(this);Intent service=new Intent(this,ProbeService.class);if(Build.VERSION.SDK_INT>=26)startForegroundService(service);else startService(service);}});
+        ui.add(body,ui.button(ru?"Разрешение геолокации: всегда":"Location permission: allow all the time",false,()->{if(Build.VERSION.SDK_INT==29)requestPermissions(new String[]{android.Manifest.permission.ACCESS_BACKGROUND_LOCATION},747);else startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,android.net.Uri.parse("package:"+getPackageName())));}));
+        ui.add(body,ui.button(t(R.string.gps_settings),false,()->startActivity(new Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS))));
     }
     private void updateObdAdapter(){if(obdAdapterName==null)return;
         VehicleDataClient client=VehicleDataAccess.get(this);VehicleDataClient.Snapshot s=client.snapshot();if(vehicleInfoTile!=null)vehicleInfoTile.setVisibility(!s.demo&&s.phase==VehicleDataClient.Phase.LIVE?View.VISIBLE:View.GONE);String selected=client.selectedDeviceId();boolean chosen=selected!=null&&!selected.isEmpty();
@@ -127,6 +144,10 @@ public final class SettingsActivity extends Activity {
         closeDetail();detailKey=key;LinearLayout body=ui.column();int title;boolean cardHelp=key.startsWith("help:");
         if(cardHelp){key=key.substring(5);title=cardHelpTitle(key);settingHelp(body,cardHelpText(key));}
         else switch(key){
+            case "gps":title=R.string.gps_title;gpsControls(body);break;
+            case "overview-alerts":title=R.string.overview_alert_title;
+                ui.toggleRow(body,"overview-alert-service",t(R.string.overview_alert_service),OverviewAlerts.enabled(this,"service"),t(R.string.overview_alert_service_help),on->OverviewAlerts.set(this,"service",on));
+                ui.toggleRow(body,"overview-alert-mil",t(R.string.overview_alert_mil),OverviewAlerts.enabled(this,"mil"),t(R.string.overview_alert_mil_help),on->OverviewAlerts.set(this,"mil",on));break;
             case "theme":title=R.string.settings_day_night;themeControls(body);break;
             case "accent":title=R.string.accent_title;accentChoices(body);break;
             case "language":title=R.string.language;languageChoices(body);break;
@@ -225,7 +246,7 @@ public final class SettingsActivity extends Activity {
     @Override protected void onPause(){if(obd!=null)obd.close();super.onPause();}
     @Override protected void onStop(){resumed=false;handler.removeCallbacks(refresh);themes.stop();super.onStop();}
     @Override protected void onDestroy(){rebuilding=true;closeDetail();if(ui!=null)ui.close();super.onDestroy();}
-    @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] grants){super.onRequestPermissionsResult(code,permissions,grants);themes.permissionResult(code);if(code==ObdSettings.REQUEST&&obd!=null)obd.permissionResult();}
+    @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] grants){super.onRequestPermissionsResult(code,permissions,grants);themes.permissionResult(code);if(code==747){VehicleDataAccess.get(this).refreshGps();build();}if(code==GPS_PERMISSION){boolean granted=checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)==android.content.pm.PackageManager.PERMISSION_GRANTED;getSharedPreferences("gps",0).edit().putBoolean("enabled",granted).apply();VehicleDataAccess.get(this).refreshGps();if(!granted)Toast.makeText(this,t(R.string.gps_permission),Toast.LENGTH_LONG).show();build();}if(code==ObdSettings.REQUEST&&obd!=null)obd.permissionResult();}
     void exportObdLog(){if(obdExport==null)obdExport=new JsonExport(this);obdExport.start();}
-    @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);if(obdExport!=null)obdExport.result(request,result,data);}
+    @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);if(backup==null)backup=new BackupRestoreUi(this);backup.result(request,result,data);if(obdExport!=null)obdExport.result(request,result,data);}
 }

@@ -142,6 +142,7 @@ public class ProbeService extends Service {
         String startReason=intent==null?"sticky_restart":automaticReason==null?"manual":automaticReason;
         getSharedPreferences("background",MODE_PRIVATE).edit().putString("lastStartReason",startReason).putLong("lastStartMs",System.currentTimeMillis()).apply();
         state.log("SERVICE START: "+startReason);
+        if(fuelReminders==null){fuelReminders=new FuelReminders(this);fuelReminders.start();}
         VehicleDataAccess.get(this).setServiceActive(true);
         VehicleDataAccess.get(this).setAwake(BackgroundRecovery.awake(this));
         if(intent==null||(intent!=null&&intent.getBooleanExtra("backgroundStart",false)))audioScreens.backgroundStart();
@@ -150,14 +151,16 @@ public class ProbeService extends Service {
         worker.post(() -> { if (!active) { active = true; state.running(true); state.newSession(); connect(); }else wakeUp(automaticReason==null?"service_start":automaticReason); AndroidMediaMonitor.refresh(this); });
         return START_STICKY;
     }
+    private FuelReminders fuelReminders;
     private void showNotification(){
         Intent open = new Intent(this, MainActivity.class);
         PendingIntent pending = PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         PendingIntent stop = PendingIntent.getService(this, 1, new Intent(this, ProbeService.class).setAction(STOP), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         Notification.Builder builder = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, "probe") : new Notification.Builder(this);
-        startForeground(71, builder.setSmallIcon(R.drawable.ic_console_notification).setContentTitle(I18n.t(R.string.ui_fyt_probe_diagnostics_active))
+        Notification notification=builder.setSmallIcon(R.drawable.ic_console_notification).setContentTitle(I18n.t(R.string.ui_fyt_probe_diagnostics_active))
             .setContentText(I18n.t(R.string.ui_reading_vehicle_data_tap_to)).setContentIntent(pending)
-            .setOngoing(true).addAction(new Notification.Action.Builder(null, I18n.t(R.string.ui_stop), stop).build()).build());
+            .setOngoing(true).addAction(new Notification.Action.Builder(null, I18n.t(R.string.ui_stop), stop).build()).build();
+        if(Build.VERSION.SDK_INT>=29)startForeground(71,notification,getSharedPreferences("gps",0).getBoolean("background",false)&&checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)==android.content.pm.PackageManager.PERMISSION_GRANTED?android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION:0);else startForeground(71,notification);
     }
     private void connect() {
         if (!active || !BackgroundRecovery.awake(this) || binding != null) return;
@@ -330,6 +333,7 @@ public class ProbeService extends Service {
         if (binding != null) { try { unbindService(binding); } catch (IllegalArgumentException ignored) { } binding = null; }
     }
     @Override public void onDestroy() {
+        if(fuelReminders!=null)fuelReminders.close();
         VehicleDataAccess.get(this).setServiceActive(false);
         VehicleDataAccess.get(this).setAwake(false);
         try{unregisterReceiver(wakeReceiver);}catch(IllegalArgumentException ignored){}

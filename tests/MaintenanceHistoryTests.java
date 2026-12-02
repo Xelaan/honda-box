@@ -1,0 +1,6 @@
+package com.crewbeat.hondabox;
+import java.util.*;
+public class MaintenanceHistoryTests {
+ static void check(boolean v){if(!v)throw new AssertionError();}
+ public static void main(String[] args){List<MaintenanceHistory.Entry> e=new ArrayList<>();MaintenanceHistory.add(e,2000,200.);String original=e.get(0).id;MaintenanceHistory.add(e,1000,100.);check(e.get(0).id.equals(original));MaintenanceHistory.add(e,3000,300.);String accidental=e.get(0).id;e=MaintenanceHistory.decode(MaintenanceHistory.encode(e));check(e.size()==3&&e.get(0).km==300.);MaintenanceHistory.remove(e,accidental);check(e.size()==2&&e.get(0).id.equals(original)&&e.get(0).km==200.);MaintenanceHistory.add(e,2000,null);String sameDate=e.get(0).id;check(!sameDate.equals(original));e=MaintenanceHistory.decode(MaintenanceHistory.encode(e));check(e.get(0).id.equals(sameDate)&&e.get(0).km==null);MaintenanceHistory.remove(e,original);check(e.size()==2&&e.get(0).id.equals(sameDate));for(MaintenanceHistory.Entry x:new ArrayList<>(e))MaintenanceHistory.remove(e,x.id);check(MaintenanceHistory.decode(MaintenanceHistory.encode(e)).isEmpty());System.out.println("PASS: history ordering, backdated additions, round-trip storage, deleting individual records, restoring previous record, same-date records and empty history");}
+}

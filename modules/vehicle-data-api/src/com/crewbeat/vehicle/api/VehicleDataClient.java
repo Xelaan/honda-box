@@ -132,6 +132,26 @@ public interface VehicleDataClient {
     void configureProfile(VehicleProfile profile);
     List<Calculated> calculated();
     void resetLocalTrip(String trip);
+    final class TripRecord {
+        public final double distance,fuel,seconds,moving,idle,fuelSeconds,fuelDistance,maxSpeed;public final Double consumption;public final long endedAt;public final String id;
+        public TripRecord(double distance,double fuel,Double consumption){this(distance,fuel,consumption,0);}
+        public TripRecord(double distance,double fuel,Double consumption,long endedAt){this.id="";this.distance=distance;this.fuel=fuel;this.consumption=consumption;this.endedAt=endedAt;seconds=moving=idle=fuelSeconds=fuelDistance=maxSpeed=Double.NaN;}
+        public TripRecord(double[] data,long endedAt){this("",data,endedAt);}
+        public TripRecord(String id,double[] data,long endedAt){this.id=id;if(data.length!=8)throw new IllegalArgumentException("trip record");distance=data[0];seconds=data[1];moving=data[2];idle=data[3];fuel=data[4];fuelSeconds=data[5];fuelDistance=data[6];maxSpeed=data[7];this.endedAt=endedAt;consumption=seconds>0&&fuelSeconds/seconds>=.95&&distance>.1?fuel/distance*100:null;}
+    }
+    final class TrackPoint {
+        public final long at;public final double latitude,longitude;public final boolean segment;public final String speedSource,fuelUnit;
+        public final Double altitude,accuracy,speed,instantFuel,fuelRate,rpm,coolant,torque,estimatedTorque;
+        public TrackPoint(long at,double latitude,double longitude,boolean segment,String source,String unit,Double[] data){this.at=at;this.latitude=latitude;this.longitude=longitude;this.segment=segment;speedSource=source;fuelUnit=unit;altitude=data[0];accuracy=data[1];speed=data[2];instantFuel=data[3];fuelRate=data[4];rpm=data[5];coolant=data[6];torque=data[7];estimatedTorque=data[8];}
+    }
+    default List<TrackPoint> tripTrack(String trip,String historyId){return java.util.Collections.emptyList();}
+    default void clearTripTracks(String trip){}
+    default List<TripRecord> tripHistory(String trip){return java.util.Collections.emptyList();}
+    default void clearTripHistory(String trip){}
+    default String backupTripHistory(){throw new UnsupportedOperationException();}
+    default int validateTripHistoryBackup(String json){throw new UnsupportedOperationException();}
+    default void restoreTripHistory(String json){throw new UnsupportedOperationException();}
+
     default double calculatedTankCapacity(){return profile().tankLitres;}
     final class TankCalibration {
         public final double factor,lastActual,lastRaw;public final Double candidate;public final int samples;public final boolean active;public final String outcome;
@@ -161,6 +181,10 @@ public interface VehicleDataClient {
     void setAwake(boolean awake);
     void setEnginePage(boolean engine);
     /** 0 overview, 1 engine, 2 all sensors, 3 calculated inputs. */
+    /** Selected dashboard IDs; calculation inputs remain mandatory. */
+    default void refreshGps() {}
+    default void setDashboardFields(java.util.Set<String> overview,java.util.Set<String> engine) {}
+
     void setReadMode(int mode);
     /** Explicit, clearly labelled simulation; never opens a Bluetooth connection. */
     void setDemo(boolean demo);

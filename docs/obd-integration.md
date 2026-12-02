@@ -45,7 +45,7 @@ Android/FYT Bluetooth settings; BLE adapters can be found with the ten-second
 discovery action. Device rows identify Classic or BLE. Android may require
 Location permission and Location enabled for BLE discovery under the current
 legacy target SDK. The app does not derive or store location from BLE scans.
-Honda/TSX enhanced readings are explicitly optional and experimental.
+The Honda/TSX enhanced-polling option has been removed from Settings. Adapter connections use standard OBD polling, and saved enhanced-polling opt-ins are ignored at startup. Explicit Debug fuel tests remain separate.
 
 The BLE provider recognizes FFF0 (FFF2 write / FFF1 notify), FFE0 (FFE1 combined)
 and Nordic UART serial GATT profiles. It validates characteristic properties,

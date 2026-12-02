@@ -134,6 +134,9 @@ def main():
                 catalogue_count = len(json.loads(app_zip.read('assets/obd/sae-j1979.json'))['commands'])
                 (stage / 'OBDb-LICENSE.txt').write_bytes(app_zip.read('assets/obd/LICENSE-CC-BY-SA-4.0.txt'))
                 (stage / 'OBDb-SOURCE.txt').write_text('OBDb contributors — CC BY-SA 4.0.\nhttps://github.com/OBDb/SAEJ1979\nhttps://github.com/OBDb/Acura-TSX\nSAE catalogue and adapted TSX subset. Attribution/change notes are also embedded in the APK data files.\n', encoding='utf-8')
+        if 'assets/stations/ru.sqlite' in names:
+            shutil.copyfile(ROOT / 'assets/stations/NOTICE.txt', stage / 'STATIONS-NOTICE.txt')
+            shutil.copyfile(ROOT / 'docs/gps.md', stage / 'GPS-AND-TRACKS.md')
         certificates = {row['signerSHA256'] for row in rows}
         if len(certificates) != 1:
             raise ValueError('Honda APK certificates do not match')

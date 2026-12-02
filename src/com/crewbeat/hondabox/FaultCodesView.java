@@ -14,7 +14,7 @@ final class FaultCodesView extends LinearLayout {
   read=p.button(I18n.t(R.string.obd_fault_read),false,()->{client.readFaults();render();});read.setTag("obd-fault-read");
   clear=p.button(I18n.language(c).equals("ru")?"Сбросить ошибки двигателя":"Clear engine faults",false,()->{
    boolean ru=I18n.language(c).equals("ru");
-   android.widget.CheckBox extended=new android.widget.CheckBox(c);extended.setText(ru?"Расширенная последовательность Torque (экспериментально)":"Extended Torque sequence (experimental)");
+   android.widget.CheckBox extended=new android.widget.CheckBox(c);extended.setText(ru?"Расширенный сброс (экспериментально)":"Extended reset (experimental)");
    new android.app.AlertDialog.Builder(c).setTitle(ru?"Сброс ошибок":"Clear faults")
     .setMessage(ru?"Автомобиль должен стоять, зажигание включено, двигатель выключен. Будут удалены ошибки и стоп-кадры, сброшена готовность мониторов. Постоянные ошибки могут остаться. Расширенный режим не проверен на Honda.":"Park with ignition on and engine off. This erases fault and freeze-frame data and resets readiness monitors. Permanent codes may remain. Extended mode is unverified on Honda.")
     .setView(extended).setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok,(d,w)->{client.clearFaults(extended.isChecked());render();}).show();

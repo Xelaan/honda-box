@@ -25,3 +25,7 @@ No Torque/TorqueScan code or assets, proprietary Honda diagnostic database, vehi
 Optional OBD beta builds include generic diagnostic-code titles from [OBDex](https://github.com/foerbsnavi/OBDex), dedicated to the public domain under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). English titles are extracted without repair advice; selected Russian translations are authored for Honda Box. The source data and attribution are bundled with the optional provider.
 
 Overview and maintenance card illustrations (`overview_*.png`, `maintenance_*.png`) were generated for Honda Box using the built-in image-generation tool. Maintenance prompts are documented at https://github.com/Xelaan/honda-box/blob/v0.9-beta.11/docs/maintenance-illustrations.md .
+
+## Offline petrol stations
+
+Bundled Russia station database: © OpenStreetMap contributors, ODbL 1.0. See [data attribution](assets/stations/NOTICE.txt), [OpenStreetMap copyright](https://www.openstreetmap.org/copyright), and the reproducible extraction script `tools/build_station_pack.py`.

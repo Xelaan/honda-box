@@ -1,0 +1,10 @@
+<resources>
+ <string name="overview_alert_title">Напоминания в обзоре</string>
+ <string name="overview_alert_summary">Автоматические карточки ТО и Check Engine</string>
+ <string name="overview_alert_service">Напоминание о ТО</string>
+ <string name="overview_alert_service_help">Показывать наступившие и ближайшие ТО в начале обзора.</string>
+ <string name="overview_alert_mil">Напоминание Check Engine</string>
+ <string name="overview_alert_mil_help">Показывать активный Check Engine в начале, после напоминания о ТО. Добавленная вручную карточка остаётся видимой.</string>
+ <string name="overview_alert_required">Требуется ТО</string>
+ <string name="overview_alert_count">Работ требуют внимания</string>
+</resources>

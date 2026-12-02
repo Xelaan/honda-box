@@ -1,0 +1,9 @@
+Petrol station data © OpenStreetMap contributors.
+Database licence: Open Database License (ODbL) 1.0.
+https://www.openstreetmap.org/copyright
+https://opendatacommons.org/licenses/odbl/1-0/
+Source: amenity=fuel records from the Russian Federation country area,
+exported using https://overpass.private.coffee/api/interpreter.
+Derived database includes object IDs, display names, and representative coordinates.
+Rebuild recipe: tools/build_station_pack.py in the Honda Box source repository.
+Country borders and coverage follow the source database; station presence is not verified.

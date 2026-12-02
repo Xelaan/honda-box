@@ -14,6 +14,7 @@ public final class VehicleDataAccess {
                 client=(VehicleDataClient)provider.getConstructor(Context.class).newInstance(context.getApplicationContext());
             } catch(ReflectiveOperationException|LinkageError unavailable) { client=new MissingProvider(); }
         }
+        client.setDashboardFields(DashboardFields.read(context,"overview"),DashboardFields.read(context,"engine"));
         return client;
     }
     private VehicleDataAccess() {}

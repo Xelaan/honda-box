@@ -82,7 +82,7 @@ public interface VehicleDataClient {
     default Diagnostics diagnostics(){return new Diagnostics("","",0,Collections.emptyList());}
     /** Fixed, user-triggered diagnostic experiments. Never scheduled as normal sensors. */
     enum FuelTest { STANDARD, ENGINE_11, ENGINE_10, ENGINE_ALT_11, ENGINE_ALT_10,
-        DIESEL_11, DIESEL_10, CLUSTER, RANGE, CONSUMPTION, PASSIVE_CAN }
+        DIESEL_11, DIESEL_10, CLUSTER, RANGE, CONSUMPTION, PASSIVE_CAN, STANDARD_DA11 }
     enum FuelOutcome { RESPONSE, NO_DATA, NEGATIVE_RESPONSE, INVALID_RESPONSE, ADAPTER_UNSUPPORTED, ERROR, CANCELLED, CAPTURED }
     final class FuelValue {
         public final String id,unit;public final double value;
@@ -93,7 +93,7 @@ public interface VehicleDataClient {
         public final String request,ecu,raw,payload,detail;public final long atMs;
         public final boolean experimental,truncated;public final List<FuelValue> values;
         public FuelResult(FuelTest test,FuelOutcome outcome,String request,String ecu,String raw,String payload,String detail,long at,boolean truncated,List<FuelValue> values){
-            this.test=test;this.outcome=outcome;this.request=request;this.ecu=ecu;this.raw=raw;this.payload=payload;this.detail=detail;atMs=at;this.truncated=truncated;experimental=test!=FuelTest.STANDARD;this.values=Collections.unmodifiableList(new ArrayList<>(values));
+            this.test=test;this.outcome=outcome;this.request=request;this.ecu=ecu;this.raw=raw;this.payload=payload;this.detail=detail;atMs=at;this.truncated=truncated;experimental=test!=FuelTest.STANDARD&&test!=FuelTest.STANDARD_DA11;this.values=Collections.unmodifiableList(new ArrayList<>(values));
         }
     }
     final class FuelReport {

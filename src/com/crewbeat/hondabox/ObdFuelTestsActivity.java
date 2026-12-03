@@ -20,10 +20,11 @@ public final class ObdFuelTestsActivity extends Activity {
     private String rendered=null;private final Set<FuelTest> expanded=EnumSet.noneOf(FuelTest.class);
     private final Runnable tick=new Runnable(){public void run(){if(!resumed)return;render();handler.postDelayed(this,500);}};
     private String t(String key){int id=getResources().getIdentifier("obd_fuel_"+key,"string",getPackageName());return id==0?key:I18n.t(id);}
-    private String title(FuelTest test){return t("test_"+test.name().toLowerCase(Locale.US));}
+    private String title(FuelTest test){if(test==FuelTest.ENGINE_ALT_10||test==FuelTest.ENGINE_ALT_11)return "22 2623 → DA"+(test==FuelTest.ENGINE_ALT_10?"10":"11");if(test==FuelTest.STANDARD_DA11)return I18n.language(this).equals("ru")?"Уровень топлива · 01 2F → DA11":"Fuel level · 01 2F → DA11";return t("test_"+test.name().toLowerCase(Locale.US));}
     @Override public void onCreate(Bundle b){super.onCreate(b);client=VehicleDataAccess.get(this);export=new JsonExport(this);build();if(b!=null){filter.setText(b.getString("filter",""));try{profile=FuelProfile.valueOf(b.getString("profile","ELM_DEFAULT"));}catch(IllegalArgumentException ignored){}profileChoice.setSelection(profile.ordinal());}}
     @Override protected void onSaveInstanceState(Bundle b){super.onSaveInstanceState(b);b.putString("filter",filter.getText().toString());b.putString("profile",profile.name());}
     private void build(){
+        boolean directOnly=getIntent().getBooleanExtra("directFuelOnly",false);
         String previousFilter=filter==null?"":filter.getText().toString();if(ui!=null)ui.close();ui=new DuduSettingsUi(this);language=I18n.revision();testButtons.clear();rendered=null;
         getWindow().setStatusBarColor(ui.bg);getWindow().setNavigationBarColor(ui.bg);getWindow().clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
         getWindow().getDecorView().setSystemUiVisibility(ui.night?0:View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
@@ -32,7 +33,7 @@ public final class ObdFuelTestsActivity extends Activity {
         Button settings=ui.button(I18n.t(R.string.obd_adapter),false,()->startActivity(new Intent(this,SettingsActivity.class).putExtra("settingsCategory",3).putExtra("settingsDetail","obd")));settings.setTag("fuel-adapter");header.addView(settings);ui.add(root,header);
         status=ui.text("",16,ui.muted);status.setTag("fuel-status");ui.add(root,status);
         LinearLayout actions=ui.row();all=ui.button(t("all"),true,()->run(Arrays.asList(FuelTest.values())));all.setTag("fuel-run-all");stop=ui.button(t("stop"),false,()->{client.cancelFuelTests();render();});stop.setTag("fuel-stop");save=ui.button(t("export"),false,()->export.start());save.setTag("fuel-export");
-        for(Button button:new Button[]{all,stop,save}){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-2,1);p.rightMargin=ui.dp(8);actions.addView(button,p);}ui.add(root,actions);
+        for(Button button:new Button[]{all,stop,save}){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-2,1);p.rightMargin=ui.dp(8);actions.addView(button,p);}ui.add(root,actions);if(directOnly)all.setVisibility(View.GONE);
         LinearLayout options=ui.column();options.setPadding(ui.dp(14),ui.dp(14),ui.dp(14),ui.dp(14));options.setBackground(ui.shape(ui.card,14));
         ui.add(options,ui.text(t("help"),15,ui.muted));
         ui.add(options,ui.text(t("profile_help"),14,ui.muted));
@@ -40,8 +41,9 @@ public final class ObdFuelTestsActivity extends Activity {
         ArrayAdapter<String> modes=new ArrayAdapter<String>(this,android.R.layout.simple_spinner_item,new String[]{t("profile_baseline"),t("profile_slow"),t("profile_auto"),t("profile_elm_default")}){
             @Override public View getView(int pos,View view,android.view.ViewGroup parent){TextView v=(TextView)super.getView(pos,view,parent);v.setTextColor(ui.text);v.setTextSize(16);return v;}
         };modes.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);profileChoice.setAdapter(modes);profileChoice.setSelection(profile.ordinal());
-        profileChoice.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){public void onItemSelected(AdapterView<?> p,View v,int pos,long id){profile=FuelProfile.values()[pos];}public void onNothingSelected(AdapterView<?> p){}});ui.add(options,profileChoice);
+        profileChoice.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){public void onItemSelected(AdapterView<?> p,View v,int pos,long id){profile=FuelProfile.values()[pos];}public void onNothingSelected(AdapterView<?> p){}});ui.add(options,profileChoice);if(directOnly)profileChoice.setVisibility(View.GONE);filter=ui.input(previousFilter,t("filter_hint"));
         for(FuelTest test:FuelTest.values()){
+            if(directOnly&&test!=FuelTest.STANDARD_DA11&&test!=FuelTest.ENGINE_ALT_10&&test!=FuelTest.ENGINE_ALT_11)continue;
             if(test==FuelTest.PASSIVE_CAN){ui.add(options,ui.text(t("filter_help"),14,ui.muted));filter=ui.input(previousFilter,t("filter_hint"));filter.setTag("fuel-filter");filter.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(8)});ui.add(options,filter);}
             Button button=ui.button(title(test),false,()->run(Collections.singletonList(test)));button.setTag("fuel-test-"+test.name());testButtons.add(button);ui.add(options,button);
         }
@@ -54,7 +56,7 @@ public final class ObdFuelTestsActivity extends Activity {
     private void run(List<FuelTest> tests){
         String receiveFilter=filter.getText().toString().trim().toUpperCase(Locale.US);
         if(tests.contains(FuelTest.PASSIVE_CAN)&&!validFilter(receiveFilter)){filter.setError(t("filter_invalid"));return;}
-        if(!client.runFuelTests(tests,tests.contains(FuelTest.PASSIVE_CAN)?receiveFilter:"",profile))Toast.makeText(this,t("connect_first"),Toast.LENGTH_LONG).show();render();
+        if(!client.runFuelTests(tests,tests.contains(FuelTest.PASSIVE_CAN)?receiveFilter:"",(getIntent().getBooleanExtra("directFuelOnly",false)||tests.contains(FuelTest.STANDARD_DA11))?FuelProfile.ELM_DEFAULT:profile))Toast.makeText(this,t("connect_first"),Toast.LENGTH_LONG).show();render();
     }
     private boolean validFilter(String value){return value.isEmpty()||value.matches("[0-9A-F]{3}|[0-9A-F]{8}")&&Long.parseLong(value,16)<=(value.length()==3?0x7FF:0x1FFFFFFF);}
     private void render(){

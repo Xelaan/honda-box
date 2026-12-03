@@ -26,8 +26,12 @@ Optional low-range overlays trigger at 100 and 50 km, including while driving, u
 
 ## Optional trip tracks
 
-Record trip tracks is off by default in Settings → Vehicle → GPS. Accepted GPS fixes are recorded at most once every five seconds, with gaps longer than fifteen seconds marked as new segments. Each point includes timestamp, coordinates, altitude, reported GPS accuracy, speed and its source, instantaneous consumption with its unit, fuel rate, RPM, coolant, ECU torque, and separately estimated torque. Missing values remain null.
+Record trip tracks is off by default in Settings → Vehicle → Tracks. Accepted GPS fixes are recorded at most once every ten seconds, with gaps longer than thirty seconds marked as new segments. Each point includes timestamp, coordinates, altitude, reported GPS accuracy, speed and its source, instantaneous consumption with its unit, fuel rate, RPM, coolant, ECU torque, and separately estimated torque. Missing values remain null.
 
 SQLite schema 2 adds route points to the existing trip-history database, upgrading schema 1 without deleting statistics. Archiving any trip atomically assigns that trip's active points to the same UUID as its saved statistics; other active trips retain their points. Trip history deletion removes associated routes; deleting routes alone retains statistics. Version 2 history backups include active and archived routes and validate every archive association before restore; version 1 remains readable.
 
 The Tracks screen mirrors Fuel Analysis with This Trip/A/B tabs, statistics, linked history, an offline route sketch and point timeline. It does not download map tiles. Routes break at missing GPS segments; the display samples up to roughly 4,000 points, while stored data and backups retain all points. Automatic This Trip boundaries still depend on the OBD engine-runtime restart detector; GPS alone cannot infer an engine restart.
+
+Fuel/refuelling notification conditions are evaluated once per minute on a background worker. A notification can therefore follow its condition by up to roughly one minute. Live GPS sampling and speed calculations retain their faster cadence; track storage is limited to one point every ten seconds.
+
+Notification detection samples GPS coordinates, speed and engine state every ten seconds into a transient buffer capped at 181 samples and 30 minutes. A once-per-minute worker consumes those samples; old entries and stale stop candidates expire even without a new valid GPS fix. This buffer is not backed up and does not limit saved trip-route history.

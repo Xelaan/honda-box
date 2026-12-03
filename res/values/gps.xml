@@ -17,4 +17,6 @@
  <string name="fuel_reminders_title">Fuel reminders</string>
  <string name="fuel_reminders_summary">Refuelling stops and low range</string>
  <string name="obd_tracks">Tracks</string>
+ <string name="obd_calc_gps_compass">Compass (GPS)</string>
+ <string name="obd_requires_gps_course">Enable GPS and drive at least 5 km/h for direction of travel</string>
 </resources>

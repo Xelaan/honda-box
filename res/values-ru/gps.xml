@@ -17,4 +17,6 @@
  <string name="fuel_reminders_title">Напоминания о топливе</string>
  <string name="fuel_reminders_summary">Заправки и малый запас хода</string>
  <string name="obd_tracks">Треки</string>
+ <string name="obd_calc_gps_compass">Компас (GPS)</string>
+ <string name="obd_requires_gps_course">Включите GPS и двигайтесь со скоростью от 5 км/ч для определения курса</string>
 </resources>

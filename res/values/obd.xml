@@ -195,4 +195,5 @@
     <string name="obd_reset_short">Reset</string>
     <string name="obd_filter_short">Filter</string>
     <string name="obd_error_adapter_response">Bluetooth connected, but the adapter reply could not be read. Save the diagnostic log.</string>
+    <string name="obd_requires_range_average">Needs a trip average with at least 95% fuel-data coverage</string>
 </resources>

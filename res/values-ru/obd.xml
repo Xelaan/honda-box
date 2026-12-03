@@ -195,4 +195,5 @@
     <string name="obd_reset_short">Сброс</string>
     <string name="obd_filter_short">Фильтр</string>
     <string name="obd_error_adapter_response">Bluetooth подключён, но ответ адаптера не удалось прочитать. Сохраните журнал диагностики.</string>
+    <string name="obd_requires_range_average">Нужен средний расход поездки с покрытием данных от 95%</string>
 </resources>

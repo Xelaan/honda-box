@@ -35,3 +35,5 @@ The Tracks screen mirrors Fuel Analysis with This Trip/A/B tabs, statistics, lin
 Fuel/refuelling notification conditions are evaluated once per minute on a background worker. A notification can therefore follow its condition by up to roughly one minute. Live GPS sampling and speed calculations retain their faster cadence; track storage is limited to one point every ten seconds.
 
 Notification detection samples GPS coordinates, speed and engine state every ten seconds into a transient buffer capped at 181 samples and 30 minutes. A once-per-minute worker consumes those samples; old entries and stale stop candidates expire even without a new valid GPS fix. This buffer is not backed up and does not limit saved trip-route history.
+
+Calculated Compass (GPS) shows true-north direction of travel and degrees. It can be pinned to Overview or Engine. Requires a fresh valid GPS fix, bearing and GPS speed of at least 5 km/h; reported bearing uncertainty above 30° is rejected. It shows unavailable while stopped or stale and does not use a magnetic sensor or additional GPS requests.

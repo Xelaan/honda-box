@@ -1,6 +1,6 @@
 # Honda Box
 
-**Beta: [0.9 Beta 13](https://github.com/Xelaan/honda-box/releases/tag/v0.9-beta.13)** — trip history, route recording with telemetry colours, GPS, offline petrol stations, optional fuel reminders and full data backup. [Beta notes](docs/releases/v0.9-beta.13.md) · [Module/build details](docs/obd-integration.md). The full beta includes a separately maintained local provider; its sources and research data are excluded from this public tree.
+**Beta: [0.9 Beta 14](https://github.com/Xelaan/honda-box/releases/tag/v0.9-beta.14)** — trip history, route recording with telemetry colours, GPS, offline petrol stations, optional fuel reminders and full data backup. [Beta notes](docs/releases/v0.9-beta.14.md) · [Module/build details](docs/obd-integration.md). The full beta includes a separately maintained local provider; its sources and research data are excluded from this public tree.
 
 An Android companion for Honda's original audio and climate system on FYT head units, with profile-specific BSJ/XBS and LZ/HZ support. Native Java, built without Gradle or a cloud service. [Русский](README.ru.md).
 

@@ -94,7 +94,7 @@
     <string name="obd_supported_readings">Поддерживаемые данные ЭБУ</string>
     <string name="obd_filter_sensors">Фильтр по названию или PID</string>
     <string name="obd_calculation_profile">Параметры расчётов</string>
-    <string name="obd_calculated_note">Расчёты зависят от доступных данных. Поездки Honda Box учитывают только полученные замеры и не связаны со штатными счётчиками. Расход по MAF, CO₂ и мощность по разгону — оценки. Нажмите строку для подробностей.</string>
+    <string name="obd_calculated_note">При покрытии более 70% времени поездки пропуски оцениваются по соседним замерам. Полнота данных учитывает только полученные замеры. Нажмите строку для подробностей.</string>
     <string name="obd_reset_trip">Сбросить поездку Honda Box</string>
     <string name="obd_reset_trip_note">Сбросить счётчик приложения? Штатные поездки и коды ошибок не изменятся.</string>
     <string name="obd_reset">Сбросить</string>
@@ -109,6 +109,9 @@
     <string name="obd_fuel_petrol">Бензин</string>
     <string name="obd_fuel_diesel">Дизель</string>
     <string name="obd_quality_estimated">Оценка</string>
+    <string name="obd_quality_interpolated">С оценкой пропусков</string>
+    <string name="obd_gap_fill_note">≈ включает оценку по замерам до и после пропусков. Полнота данных учитывает только полученные замеры.</string>
+    <string name="obd_gap_skip_note">Пропущено 30% данных поездки или больше. Учтено только топливо по полученным замерам.</string>
     <string name="obd_quality_calculated">Расчёт</string>
     <string name="obd_quality_recorded">Записанные замеры</string>
     <string name="obd_requires_fuel_inputs">Нужен расход топлива либо бензин + MAF</string>
@@ -125,7 +128,7 @@
     <string name="obd_requires_fuel_type_speed">Нужны тип топлива, расход и движение</string>
     <string name="obd_requires_tank_average">Нужны объём бака, уровень и средний расход поездки</string>
     <string name="obd_requires_trip_samples">Нужны замеры поездки</string>
-    <string name="obd_requires_fuel_coverage">Нужны данные топлива минимум для 95% замеров поездки</string>
+    <string name="obd_requires_fuel_coverage">Нужны данные более чем за 70% времени поездки и путь свыше 100 м</string>
     <string name="obd_requires_fuel_price">Нужны расход топлива и цена за литр</string>
     <string name="obd_requires_performance_samples">Нужен полный интервал скорости/дистанции; оценка по замерам</string>
     <string name="obd_calc_fuel_rate">Расход в час</string>
@@ -195,5 +198,17 @@
     <string name="obd_reset_short">Сброс</string>
     <string name="obd_filter_short">Фильтр</string>
     <string name="obd_error_adapter_response">Bluetooth подключён, но ответ адаптера не удалось прочитать. Сохраните журнал диагностики.</string>
-    <string name="obd_requires_range_average">Нужен средний расход поездки с покрытием данных от 95%</string>
+    <string name="obd_requires_range_average">Нужен средний расход с покрытием более 70%</string>
+    <string name="obd_poll_failed">Ошибка чтения · %1$d/%2$d</string>
+    <string name="obd_poll_paused">Опрос отключён</string>
+    <string name="obd_poll_failed_paused">Ошибка чтения · опрос отключён</string>
+    <string name="obd_poll_no_response">ЭБУ не ответил на запрос</string>
+    <string name="obd_poll_invalid_reply">Получен неполный или неверный ответ</string>
+    <string name="obd_poll_buffer_full">Буфер адаптера переполнен</string>
+    <string name="obd_poll_can_error">Адаптер сообщил об ошибке CAN</string>
+    <string name="obd_poll_timeout">Истекло время ожидания ответа адаптера</string>
+    <string name="obd_poll_link_lost">Связь прервалась во время чтения</string>
+    <string name="obd_poll_resume">Возобновить опрос</string>
+    <string name="obd_poll_shared">Этот запрос обновляет несколько показателей. Опрос возобновится для всех них.</string>
+    <string name="obd_poll_changed">Состояние опроса изменилось. Откройте карточку заново.</string>
 </resources>

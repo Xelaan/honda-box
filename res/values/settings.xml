@@ -16,6 +16,8 @@
     <string name="settings_solar">Sunrise / sunset</string>
     <string name="settings_day_night">Day / night mode</string>
     <string name="settings_climate_panels">Climate panels</string>
+    <string name="settings_usage_access_title">Usage access</string>
+    <string name="settings_usage_access_notes">The status bar widget uses this permission to identify the active app in Home screen and Selected apps modes. All apps works without it. Honda Box saves no app history.</string>
     <string name="settings_access">Access</string>
     <string name="settings_playback">Playback</string>
     <string name="settings_aux">AUX display name</string>

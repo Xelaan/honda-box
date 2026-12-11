@@ -41,4 +41,5 @@
     <instrumentation android:name="com.crewbeat.hondabox.tests.ObdCatalogueTests" android:targetPackage="com.crewbeat.hondabox"/>
     <instrumentation android:name="com.crewbeat.hondabox.ObdPresentationTests" android:targetPackage="com.crewbeat.hondabox"/>
     <instrumentation android:name="com.crewbeat.hondabox.ObdFuelTests" android:targetPackage="com.crewbeat.hondabox"/>
+    <instrumentation android:name="com.crewbeat.hondabox.MiniWidgetTests" android:targetPackage="com.crewbeat.hondabox"/>
 </manifest>

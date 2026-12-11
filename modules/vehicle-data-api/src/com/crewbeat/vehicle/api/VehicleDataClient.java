@@ -6,6 +6,12 @@ import java.util.*;
 public interface VehicleDataClient {
     int API_VERSION=1;
     enum Phase { OFF, PAUSED, CONNECTING, DISCOVERING, LIVE, RETRYING, UNAVAILABLE }
+    /** Monotonic timestamps captured when a live OBD connection ends. */
+    final class ConnectionEnd {
+        public final long at, gpsUpdatedAt;
+        public ConnectionEnd(long at,long gpsUpdatedAt){this.at=at;this.gpsUpdatedAt=gpsUpdatedAt;}
+    }
+    default ConnectionEnd connectionEnd(){return null;}
     enum Problem { NONE, PERMISSION, BLUETOOTH_OFF, NO_BLUETOOTH, CONNECTION, PROTOCOL, NO_ECU, DATA, BACKEND_MISSING, BLE_PROFILE, ADAPTER_RESPONSE }
     final class Device {
         public final String id, name, transport;
@@ -35,8 +41,24 @@ public interface VehicleDataClient {
         public boolean fresh(long now) { return now>=updatedAt && now-updatedAt<=validFor; }
     }
     final class Sensor {
-        public final String id,name,unit,source;
-        public Sensor(String id,String name,String unit,String source){this.id=id;this.name=name;this.unit=unit;this.source=source;}
+        public final String id,name,unit,source,request;
+        public Sensor(String id,String name,String unit,String source){this(id,name,unit,source,"");}
+        public Sensor(String id,String name,String unit,String source,String request){
+            this.id=id;this.name=name;this.unit=unit;this.source=source;this.request=request;
+        }
+    }
+    /** One failed polling cycle, including any slow-window retry, counts as one attempt. */
+    enum PollError { NO_RESPONSE, INVALID_REPLY, BUFFER_FULL, CAN_ERROR, TIMEOUT, LINK_LOST }
+    final class PollFailure {
+        public static final int LIMIT=5;
+        public final String request;
+        public final int attempts;
+        public final PollError error;
+        public final long atMs;
+        public PollFailure(String request,int attempts,PollError error,long atMs){
+            this.request=request;this.attempts=attempts;this.error=error;this.atMs=atMs;
+        }
+        public boolean paused(){return attempts>=LIMIT;}
     }
     final class Snapshot {
         public final Phase phase;
@@ -44,11 +66,22 @@ public interface VehicleDataClient {
         public final String deviceName, protocol;
         public final Map<String,Reading> readings;
         public final List<Sensor> sensors;
+        public final Map<String,PollFailure> pollFailures;
+        public PollFailure failureFor(String sensorId){
+            if(pollFailures.isEmpty())return null;
+            for(Sensor s:sensors)if(pollFailures.containsKey(s.request)
+                    &&(s.id.equals(sensorId)||ReadingSources.canonical(s.id).equals(sensorId)))return pollFailures.get(s.request);
+            return null;
+        }
         public final boolean enabled, enhanced, demo;
         public Snapshot(Phase phase, Problem problem, String name, String protocol, Map<String,Reading> values, boolean enabled, boolean enhanced, boolean demo) {
             this(phase,problem,name,protocol,values,enabled,enhanced,demo,Collections.emptyList());
         }
         public Snapshot(Phase phase,Problem problem,String name,String protocol,Map<String,Reading> values,boolean enabled,boolean enhanced,boolean demo,List<Sensor> sensors){
+            this(phase,problem,name,protocol,values,enabled,enhanced,demo,sensors,Collections.emptyMap());
+        }
+        public Snapshot(Phase phase,Problem problem,String name,String protocol,Map<String,Reading> values,boolean enabled,boolean enhanced,boolean demo,List<Sensor> sensors,Map<String,PollFailure> failures){
+            this.pollFailures=failures.isEmpty()?Collections.emptyMap():Collections.unmodifiableMap(new LinkedHashMap<>(failures));
             this.phase=phase;this.problem=problem;deviceName=name;this.protocol=protocol;
             readings=Collections.unmodifiableMap(new LinkedHashMap<>(values));this.enabled=enabled;this.enhanced=enhanced;this.demo=demo;
             this.sensors=Collections.unmodifiableList(new ArrayList<>(sensors));
@@ -137,7 +170,16 @@ public interface VehicleDataClient {
         public TripRecord(double distance,double fuel,Double consumption){this(distance,fuel,consumption,0);}
         public TripRecord(double distance,double fuel,Double consumption,long endedAt){this.id="";this.distance=distance;this.fuel=fuel;this.consumption=consumption;this.endedAt=endedAt;seconds=moving=idle=fuelSeconds=fuelDistance=maxSpeed=Double.NaN;}
         public TripRecord(double[] data,long endedAt){this("",data,endedAt);}
-        public TripRecord(String id,double[] data,long endedAt){this.id=id;if(data.length!=8)throw new IllegalArgumentException("trip record");distance=data[0];seconds=data[1];moving=data[2];idle=data[3];fuel=data[4];fuelSeconds=data[5];fuelDistance=data[6];maxSpeed=data[7];this.endedAt=endedAt;consumption=seconds>0&&fuelSeconds/seconds>=.95&&distance>.1?fuel/distance*100:null;}
+        public TripRecord(String id,double[] data,long endedAt){this.id=id;if(data.length!=8)throw new IllegalArgumentException("trip record");distance=data[0];seconds=data[1];moving=data[2];idle=data[3];fuel=data[4];fuelSeconds=data[5];fuelDistance=data[6];maxSpeed=data[7];this.endedAt=endedAt;consumption=average(seconds,fuelSeconds,fuel,fuelDistance);}
+        // Time is recorded in milliseconds. Compare integers to keep exactly 30% loss excluded.
+        public static boolean hasCoverage(double seconds,double observed){
+            return Double.isFinite(seconds)&&Double.isFinite(observed)&&seconds>0&&observed<=seconds+.001
+                &&10.0*Math.round(observed*1000)>7.0*Math.round(seconds*1000);
+        }
+        public static Double average(double seconds,double observed,double litres,double matchedKm){
+            if(!hasCoverage(seconds,observed)||!Double.isFinite(matchedKm)||matchedKm<=.1||!Double.isFinite(litres)||litres<0)return null;
+            return litres/matchedKm*100;
+        }
     }
     final class TrackPoint {
         public final long at;public final double latitude,longitude;public final boolean segment;public final String speedSource,fuelUnit;
@@ -172,6 +214,8 @@ public interface VehicleDataClient {
     boolean discovering();
     String selectedDeviceId();
     void setEnhanced(boolean enabled);
+    /** Only clears an existing pause for this adapter. Does not execute a command. */
+    default boolean resumePolling(String deviceId,String request){return false;}
     void connect(String deviceId, boolean enhanced);
     void disconnect();
     /** Poll only while a data or connection UI is visible; leaving closes the connection. */
@@ -179,6 +223,8 @@ public interface VehicleDataClient {
     /** Existing Honda Box foreground service can keep recording while another screen is open. */
     void setServiceActive(boolean active);
     void setAwake(boolean awake);
+    /** Only the head unit's explicit accessory power-off event, never a screen or app pause. */
+    default void onAccessoryPowerOff(){setAwake(false);}
     void setEnginePage(boolean engine);
     /** 0 overview, 1 engine, 2 all sensors, 3 calculated inputs. */
     /** Selected dashboard IDs; calculation inputs remain mandatory. */

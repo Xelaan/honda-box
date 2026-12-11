@@ -8,7 +8,7 @@ The six categories are Display & theme, Climate, Audio & media, Vehicle, System,
 - **Climate:** independent large and compact panels. The compact window starts with a short explanation and a detailed help button. Side-button and auto-hide options follow their parent setting.
 - **Audio & media:** player screens, AUX naming and playback behavior, Volume pop-up, Track announcements and Audio source. Android metadata and notification access are under Track announcements. AUX return options use the same choice-card component.
 - **Vehicle:** vehicle-menu display and app-side Accord compatibility processing. Compatibility is a plain toggle/help row. It never changes the head-unit CAN profile.
-- **System:** background startup/recovery, overlay permission, stock-window integration and setup guides.
+- **System:** background startup/recovery, overlay permission, usage access, stock-window integration and setup guides.
 - **About:** app/font information, Supported hardware and Diagnostics. Hardware information distinguishes owner-tested, capture-based, partial and unverified configurations from the compatibility matrix.
 
 Preferences are applied immediately using the existing keys. Dependent disabled options retain their saved values. The retired volume-pinning preference is cleared on application startup; volume pop-ups hide after changes. Opening settings does not start the service or send vehicle commands.
@@ -48,3 +48,17 @@ Build with `python3 build.py` and `python3 build_tests.py`. On a disposable emul
 `SettingsPreview` is test-only and leaves the real settings activity open for interactive review on an emulator. It is never included in the release package. Final version-specific results are recorded in `docs/testing.md` and the release verification report.
 
 Honda Box activities and owned dialogs use immersive navigation flags so Android’s system taskbar/navigation dock stays hidden while the app is foreground. Android may reveal transient system controls through its standard edge gestures. Dialog height uses the measured app window rather than stale system-bar insets.
+
+## Status bar widget
+
+Open **Settings → Vehicle → Status bar widget**. Tap a field to add or remove it, or tap a reading in the preview to remove it. Hold a preview reading and drag it over another to change the order. The strip accepts up to eight readings and starts with This Trip time, This Trip distance and vehicle speed. The editor marks its offline examples as a sample preview. The actual widget uses a dash for unavailable live readings.
+
+The grid button at the top left opens the app filter. **All apps** is the default and needs no usage access. **Home screen** follows the default Android launcher and shows its detected name and package. **Selected apps** shows launchable apps with checkmarks. If the head unit routes Home through another app, choose the actual launcher from this list. The picker also checks for DUDU AutoUI (`com.dudu.autoui`) even when it has no app-drawer shortcut.
+
+The two filtered modes require Android Usage Access for Honda Box Service. You can check or change this permission from **Settings → System → Usage access** or from the widget filter. The System card refreshes when you return from Android settings. The service checks foreground events on the widget worker about once per second. Only the latest foreground component is kept in memory. The configuration and backup store the chosen package names. When access is unavailable or the foreground app is unknown, the filtered widget hides. The filter applies to the whole app, including other screens in the same package. Embedded or split-screen apps may change which package Android reports. Placement ignores the filter.
+
+The gear opens appearance settings. Choose Extra small, Small, Medium (default) or Large. Text color can be automatic or fixed, and the background can be transparent or filled. **Use status bar area** lets the strip extend into the top inset on compatible head units. Android system windows retain priority.
+
+Choose **Set position** on first use, or **Position** to move the widget again. Allow Honda Box to display over other apps if prompted. The settings task moves to the background. Drag the strip or its handle directly over the launcher, then tap the checkmark to save or the cross to discard the draft. Position is stored relative to the available screen so changes in resolution keep the strip in bounds.
+
+The regular overlay passes touches through to the app below. Honda Box's background service owns it. Enabled sensor IDs join the existing background polling selection without changing the Overview or Engine layouts. Turning off the widget removes its extra requests and retains the layout for next time. The app backup includes these preferences.

@@ -15,7 +15,19 @@ final class ObdDiagnostics {
         for(VehicleDataClient.FuelResult r:fuel.results){JSONArray candidates=new JSONArray();for(VehicleDataClient.FuelValue v:r.values)candidates.put(new JSONObject().put("id",v.id).put("value",v.value).put("unit",v.unit));fuelResults.put(new JSONObject().put("test",r.test.name()).put("outcome",r.outcome.name()).put("request",r.request).put("ecu",r.ecu).put("raw",r.raw).put("payload",r.payload).put("detail",r.detail).put("atMs",r.atMs).put("experimental",r.experimental).put("truncated",r.truncated).put("candidateValues",candidates));}
         out.put("fuelTests",new JSONObject().put("device",fuel.deviceName).put("running",fuel.running).put("active",fuel.active==null?JSONObject.NULL:fuel.active.name()).put("remaining",fuel.remaining).put("results",fuelResults));
         JSONArray readings=new JSONArray();for(VehicleDataClient.Reading r:s.readings.values())readings.put(new JSONObject().put("id",r.id).put("name",r.name).put("value",Double.isFinite(r.value)?r.value:JSONObject.NULL).put("text",r.text).put("unit",r.unit).put("source",r.source).put("ageMs",Math.max(0,now-r.updatedAt)).put("experimental",r.experimental));out.put("lastReadings",readings);
-        JSONArray sensors=new JSONArray();for(VehicleDataClient.Sensor sensor:s.sensors)sensors.put(new JSONObject().put("id",sensor.id).put("name",sensor.name).put("unit",sensor.unit).put("source",sensor.source));out.put("sensorCatalogue",sensors);
+        JSONArray sensors=new JSONArray();
+        for(VehicleDataClient.Sensor sensor:s.sensors)sensors.put(new JSONObject().put("id",sensor.id)
+                .put("name",sensor.name).put("unit",sensor.unit).put("source",sensor.source).put("request",sensor.request));
+        out.put("sensorCatalogue",sensors);
+        JSONArray failures=new JSONArray();
+        for(VehicleDataClient.PollFailure failure:s.pollFailures.values()){
+            JSONArray affected=new JSONArray();
+            for(VehicleDataClient.Sensor sensor:s.sensors)if(sensor.request.equals(failure.request))affected.put(sensor.id);
+            failures.put(new JSONObject().put("request",failure.request).put("attempts",failure.attempts)
+                    .put("limit",VehicleDataClient.PollFailure.LIMIT).put("error",failure.error.name())
+                    .put("atMs",failure.atMs).put("paused",failure.paused()).put("sensors",affected));
+        }
+        out.put("pollFailures",failures);
         JSONArray groups=new JSONArray();VehicleDataClient.FaultReport report=client.faults();for(VehicleDataClient.FaultGroup group:report.groups){JSONArray codes=new JSONArray();for(VehicleDataClient.FaultCode code:group.codes)codes.put(new JSONObject().put("code",code.code).put("ecu",code.ecu).put("descriptionEn",code.descriptionEn).put("descriptionRu",code.descriptionRu));groups.put(new JSONObject().put("kind",group.kind).put("outcome",group.outcome.name()).put("codes",codes));}out.put("faults",groups).put("faultReadAgeMs",report.readAt==0?JSONObject.NULL:Math.max(0,now-report.readAt));
         return out;
     }

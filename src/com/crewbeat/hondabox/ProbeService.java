@@ -37,7 +37,7 @@ public class ProbeService extends Service {
         }
     }};
     private void prepareForSleep(){
-        VehicleDataAccess.get(this).setAwake(false);
+        VehicleDataAccess.get(this).onAccessoryPowerOff();
         lastWakeAt=-1;
         worker.removeCallbacks(retry);worker.removeCallbacks(watchdog);
         worker.removeCallbacks(captureLogicalMenu);worker.removeCallbacks(saveMenus);worker.removeCallbacks(savePresets);menuSaveQueued=false;presetSaveQueued=false;
@@ -87,6 +87,7 @@ public class ProbeService extends Service {
 
     @Override public void onCreate() {
         super.onCreate();
+        miniWidget=new MiniWidgetOverlay(this);
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationChannel channel = new NotificationChannel("probe", I18n.t(R.string.ui_fyt_diagnostics), NotificationManager.IMPORTANCE_LOW);
             channel.setDescription(I18n.t(R.string.ui_background_head_unit_data_capture)); getSystemService(NotificationManager.class).createNotificationChannel(channel);
@@ -99,6 +100,17 @@ public class ProbeService extends Service {
     }
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent != null && STOP.equals(intent.getAction())) { BackgroundSettings.pause(this);stopSelf(); return START_NOT_STICKY; }
+        if(intent!=null&&intent.hasExtra(MiniWidget.EDIT)){
+            // A first-time placement may temporarily own this service. Keep a
+            // manually stopped session stopped until the user confirms.
+            boolean running=state.overlaySnapshot().running;
+            miniWidget.place(intent.getBundleExtra(MiniWidget.EDIT),accepted->{
+                if(running||state.overlaySnapshot().running)miniWidget.refresh(null);
+                else if(accepted)startService(new Intent(this,ProbeService.class));
+                else stopSelf(startId);
+            });
+            return running?START_STICKY:START_NOT_STICKY;
+        }
         if(intent!=null&&COMPATIBILITY.equals(intent.getAction())){
             if(!state.overlaySnapshot().running){state.processAsHondaAccord(AccordCompatibility.enabled(this));stopSelf();return START_NOT_STICKY;}
             audioScreens.backgroundStart();androidMedia.reset();
@@ -112,6 +124,7 @@ public class ProbeService extends Service {
         if (intent != null && OVERLAY.equals(intent.getAction())) {
             if (!state.snapshot().running) { stopSelf(); return START_NOT_STICKY; }
             showNotification();unknownOverlay.refreshOptions();audioScreens.refreshOptions();overlay.refreshOptions();sourceOverlay.refreshOptions();climateOverlay.refreshOptions();climateStrip.refreshOptions();carMenuOverlay.refreshOptions();
+            miniWidget.refresh(null);
             if(intent.getBooleanExtra("trackDemo",false))trackOverlay.demo();
             if (intent.getBooleanExtra("demo",false)) overlay.demo();
             if(intent.getBooleanExtra("climateDemo",false))climateOverlay.demo();
@@ -142,9 +155,11 @@ public class ProbeService extends Service {
         String startReason=intent==null?"sticky_restart":automaticReason==null?"manual":automaticReason;
         getSharedPreferences("background",MODE_PRIVATE).edit().putString("lastStartReason",startReason).putLong("lastStartMs",System.currentTimeMillis()).apply();
         state.log("SERVICE START: "+startReason);
+        if(tripSummary==null){tripSummary=new TripSummaryOverlay(this);tripSummary.start();}
         if(fuelReminders==null){fuelReminders=new FuelReminders(this);fuelReminders.start();}
         VehicleDataAccess.get(this).setServiceActive(true);
         VehicleDataAccess.get(this).setAwake(BackgroundRecovery.awake(this));
+        miniWidget.refresh(null);
         if(intent==null||(intent!=null&&intent.getBooleanExtra("backgroundStart",false)))audioScreens.backgroundStart();
         showNotification();
         unknownOverlay.start();trackOverlay.start();audioScreens.start();androidMedia.start();overlay.start();sourceOverlay.start();climateStrip.start();climateOverlay.start();carMenuOverlay.start();
@@ -152,6 +167,8 @@ public class ProbeService extends Service {
         return START_STICKY;
     }
     private FuelReminders fuelReminders;
+    private TripSummaryOverlay tripSummary;
+    private MiniWidgetOverlay miniWidget;
     private void showNotification(){
         Intent open = new Intent(this, MainActivity.class);
         PendingIntent pending = PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
@@ -332,8 +349,15 @@ public class ProbeService extends Service {
         subscribed.clear(); module = null; toolkitBinder = null; callback = null; death = null;
         if (binding != null) { try { unbindService(binding); } catch (IllegalArgumentException ignored) { } binding = null; }
     }
+    @Override public void onConfigurationChanged(android.content.res.Configuration configuration){
+        super.onConfigurationChanged(configuration);
+        miniWidget.configurationChanged();
+    }
+
     @Override public void onDestroy() {
         if(fuelReminders!=null)fuelReminders.close();
+        if(tripSummary!=null)tripSummary.close();
+        miniWidget.close();
         VehicleDataAccess.get(this).setServiceActive(false);
         VehicleDataAccess.get(this).setAwake(false);
         try{unregisterReceiver(wakeReceiver);}catch(IllegalArgumentException ignored){}

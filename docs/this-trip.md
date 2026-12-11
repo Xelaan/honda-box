@@ -2,6 +2,15 @@
 
 Provides the same twelve metrics as Trip A/B, with a default Overview distance card and a details window. Manual reset affects only This Trip.
 
-PID 01 1F (engine runtime) is included in background calculation polling. A drop greater than three seconds from the same source marks a new session; totals reset once fresh RPM or speed confirms the engine/vehicle is running. A stopped engine preserves the completed trip. Unknown/stale runtime or a changed ECU source does not reset totals. Reconnects and app restarts preserve totals and the runtime baseline; no distance or fuel is filled across recording gaps.
+The previous trip stays visible until fresh positive RPM confirms a start. If RPM is unavailable, OBD speed above 1 km/h can confirm movement. GPS alone cannot start a trip. The app archives the completed trip once, starts This Trip from zero and leaves Trip A and B intact.
 
-Detection is conservative: if runtime is unavailable, saturated, or the next observation exceeds the old session runtime, a restart cannot be confirmed and totals remain. Persistence uses the existing periodic trip save (up to ten seconds) and disconnect save. Demo trip totals are illustrative.
+The app looks for any of these signs that a new drive is starting.
+
+- Engine runtime (01 1F) drops by more than three seconds on the same ECU. When supported and enabled, this PID gets the first available polling slot after connection or a polling pause of at least ten seconds.
+- After a gap, a progressing runtime from the same ECU puts engine start more than five seconds after the last confirmed activity. This catches a late reconnect even when the new runtime already exceeds the previous value. The time comparison is only valid within the same head-unit boot.
+- The head unit explicitly reports ACC OFF.
+- Fresh zero-RPM readings from the same source span at least five seconds while stationary. A gap over five seconds breaks the sequence. Movement reported by OBD or fresh GPS speed rules out a stationary stop.
+
+A screen wake, app restart, missing data, change of ECU, Bluetooth reconnect or stationary idle alone preserves the trip. If the engine stopped out of view and there is no reliable restart evidence, recording continues on the existing trip. The OBD trace records the reason for a detected stop or restart.
+
+Trip totals are saved on a stop or restart transition, on disconnect and periodically during recording. Confirmed restarts break distance and fuel interpolation. See [trip calculations](obd-integration.md) for how gaps within a drive are handled. Demo trip totals are illustrative.

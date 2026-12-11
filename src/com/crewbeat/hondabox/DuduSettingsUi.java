@@ -136,9 +136,11 @@ final class DuduSettingsUi {
         if(enabled!=null){Button state=stateButton(tag.replace("settings-open-","settings-toggle-"),title,enabled,change,true);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-2,-2);bp.topMargin=dp(12);labels.addView(state,bp);}
         else if("settings-open-accent".equals(tag)){View swatch=new View(activity);swatch.setTag("settings-accent-preview");swatch.setContentDescription(I18n.t(R.string.accent_title));GradientDrawable color=shape(AccentColors.tone(ThemeSettings.accent(activity),night),16);color.setStroke(Math.max(1,dp(1)),night?0x44FFFFFF:0x16000000);swatch.setBackground(color);LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(dp(30),dp(30));cp.topMargin=dp(10);labels.addView(swatch,cp);}
         else if(!value.isEmpty()){TextView summary=text(value,20,muted);summary.setPadding(0,dp(7),0,0);labels.addView(summary);}
-        String illustration=SettingsIllustration.forSetting(tag);boolean illustrated=(illustration!=null||art!=null)&&(!SettingsSectionArt.fits(activity.getResources().getConfiguration().screenWidthDp,activity.getResources().getConfiguration().screenHeightDp)||"settings-open-theme".equals(tag)||"settings-open-accent".equals(tag)||"settings-open-climate-large".equals(tag)||"settings-open-climate-strip".equals(tag)||"settings-open-vehicle-menu".equals(tag)||"settings-open-players".equals(tag)||"settings-open-track".equals(tag)||"settings-open-volume".equals(tag)||"settings-open-source".equals(tag)||"settings-open-aux-playback".equals(tag)||"settings-open-obd".equals(tag));
-        FrameLayout.LayoutParams ll=new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER_VERTICAL);ll.rightMargin=dp(illustrated?166:15);tile.addView(labels,ll);
-        if(illustrated){View preview=illustration==null?new Preview(art):new SettingsIllustration(activity,illustration,night,accent);FrameLayout.LayoutParams pp=new FrameLayout.LayoutParams(dp(160),dp(100),Gravity.RIGHT|Gravity.CENTER_VERTICAL);pp.rightMargin=dp(8);tile.addView(preview,pp);}
+        String illustration=SettingsIllustration.forSetting(tag);boolean illustrated=(illustration!=null||art!=null)&&(!SettingsSectionArt.fits(activity.getResources().getConfiguration().screenWidthDp,activity.getResources().getConfiguration().screenHeightDp)||"settings-open-theme".equals(tag)||"settings-open-accent".equals(tag)||"settings-open-climate-large".equals(tag)||"settings-open-climate-strip".equals(tag)||"settings-open-vehicle-menu".equals(tag)||"settings-open-players".equals(tag)||"settings-open-track".equals(tag)||"settings-open-volume".equals(tag)||"settings-open-source".equals(tag)||"settings-open-aux-playback".equals(tag)||"settings-open-obd".equals(tag)||"settings-open-mini-widget".equals(tag));
+        boolean compactWidget="settings-open-mini-widget".equals(tag)&&activity.getResources().getConfiguration().screenWidthDp<1050;
+        int artWidth=compactWidget?112:160;
+        FrameLayout.LayoutParams ll=new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER_VERTICAL);ll.rightMargin=dp(illustrated?artWidth+6:15);tile.addView(labels,ll);
+        if(illustrated){View preview=illustration==null?new Preview(art):new SettingsIllustration(activity,illustration,night,accent);FrameLayout.LayoutParams pp=new FrameLayout.LayoutParams(dp(artWidth),dp(100),Gravity.RIGHT|Gravity.CENTER_VERTICAL);pp.rightMargin=dp(8);tile.addView(preview,pp);}
         if(action!=null){View corner=icon("corner",control,17);FrameLayout.LayoutParams cp=new FrameLayout.LayoutParams(dp(17),dp(17),Gravity.RIGHT|Gravity.BOTTOM);cp.setMargins(0,0,dp(8),dp(8));tile.addView(corner,cp);}return tile;
     }
     Dialog showInformation(String title,View body,Runnable dismissed){return show(title,body,dismissed,true);}
@@ -173,6 +175,16 @@ final class DuduSettingsUi {
         d.setContentView(backdrop(d,shell,dialogWidth,dialogHeight));fullWindow(d);
         dialogs.add(d);if(activity instanceof SettingsActivity)((SettingsActivity)activity).trackDialog(d);d.setOnDismissListener(v->{dialogs.remove(d);if(dismissed!=null)dismissed.run();});d.show();fullWindow(d);return d;
     }
+    /** Keep the widget preview and actions fixed while its catalogue scrolls. */
+    Dialog showFixedPanel(View panel,Runnable dismissed){
+        Dialog d=new Dialog(activity);d.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        int width=activity.getResources().getDisplayMetrics().widthPixels;
+        int w=activity.getResources().getConfiguration().screenWidthDp<660?width-dp(20):Math.min(Math.round(width*.85f),layoutDp(1250));
+        int h=Math.min(dp(736),windowHeight()-dp(36));
+        d.setContentView(backdrop(d,panel,w,h));fullWindow(d);dialogs.add(d);
+        d.setOnDismissListener(v->{dialogs.remove(d);dismissed.run();});
+        d.show();fullWindow(d);return d;
+    }
     private FrameLayout backdrop(Dialog d,View panel,int width,int height){
         FrameLayout overlay=new FrameLayout(activity);overlay.setTag("settings-window-overlay");
         View scrim=new View(activity);scrim.setTag("settings-backdrop");scrim.setBackgroundColor(0x73000000);scrim.setContentDescription(I18n.t(R.string.player_title_help_close));scrim.setOnClickListener(v->d.dismiss());overlay.addView(scrim,new FrameLayout.LayoutParams(-1,-1));
@@ -204,6 +216,9 @@ final class DuduSettingsUi {
         void drawSized(Canvas c,int x,int y,int size){setBounds(x,y,x+size,y+size);draw(c);}
         @Override public void draw(Canvas c){c.save();Rect b=getBounds();c.translate(b.left,b.top);c.scale(b.width()/32f,b.height()/32f);p.setColor(color);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.7f);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);Path path=new Path();
             switch(kind){
+                case "apps":
+                    for(int y=5;y<=18;y+=13)for(int x=5;x<=18;x+=13)c.drawRoundRect(x,y,x+9,y+9,2,2,p);
+                    break;
                 case "gear":c.drawCircle(16,16,9,p);c.drawCircle(16,16,3,p);for(int i=0;i<8;i++){double angle=i*Math.PI/4;c.drawLine(16+(float)Math.cos(angle)*9,16+(float)Math.sin(angle)*9,16+(float)Math.cos(angle)*13,16+(float)Math.sin(angle)*13,p);}break;
                 case "adjust":for(int y=7;y<=25;y+=9){c.drawLine(3,y,29,y,p);float x=y==16?22:10;p.setStyle(Paint.Style.FILL);c.drawCircle(x,y,3,p);p.setStyle(Paint.Style.STROKE);}break;
                 case "sort":c.drawLine(9,5,9,27,p);c.drawLine(4,10,9,5,p);c.drawLine(14,10,9,5,p);c.drawLine(23,5,23,27,p);c.drawLine(18,22,23,27,p);c.drawLine(28,22,23,27,p);break;

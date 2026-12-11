@@ -35,6 +35,7 @@ final class SettingsIllustration extends View {
             case "vehicle-menu":case "vehicle-menu-enabled":return "menu";
             case "compatibility":case "process-as-honda-accord":return "compatibility";
             case "obd":return "obd";
+            case "mini-widget":return "mini-widget";
             case "background":case "background-autostart":return "boot";
             case "background-recovery":return "recovery";
             default:return null;
@@ -54,6 +55,15 @@ final class SettingsIllustration extends View {
         // A faint home layout supplies context; blue identifies the part controlled by this setting.
         rect(c,61,30,96,72,2,night?0xFF31363C:0xFFDCE5ED);line(c,103,40,172,40,muted,1);line(c,103,51,161,51,muted,1);line(c,103,62,177,62,muted,1);
         switch(kind){
+            case "mini-widget":
+                rect(c,59,26,181,38,3,surface);
+                String[] glyphs={MiniWidget.TIME,MiniWidget.DISTANCE,"speed"};
+                String[] readings={"18 min","12 km","48 km/h"};
+                for(int i=0;i<3;i++){
+                    int x=62+i*38;MiniWidgetIcon icon=new MiniWidgetIcon(glyphs[i],9);
+                    icon.setBounds(x,27,x+9,36);icon.draw(c);text(c,readings[i],x+10,34,6,ink);
+                }
+                break;
             case "large":
                 rect(c,59,34,181,77,3,surface);rect(c,111,36,129,37.5f,1,muted);
                 text(c,"22°",65,65,15,ink);text(c,"24°",153,65,15,ink);

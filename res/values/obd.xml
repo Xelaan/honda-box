@@ -94,7 +94,7 @@
     <string name="obd_supported_readings">ECU-supported readings</string>
     <string name="obd_filter_sensors">Filter by name or PID</string>
     <string name="obd_calculation_profile">Calculation profile</string>
-    <string name="obd_calculated_note">Calculations use available inputs. Honda Box trips record only connected samples; they are separate from the factory counters. MAF fuel, CO₂ and acceleration power are estimates. Tap a row for details.</string>
+    <string name="obd_calculated_note">Trips use readings on both sides of a gap to estimate missing values when more than 70% of the trip is covered. Fuel coverage counts only recorded data. Tap a row for details.</string>
     <string name="obd_reset_trip">Reset Honda Box Trip</string>
     <string name="obd_reset_trip_note">Reset this app counter? Factory trip counters and fault codes are unchanged.</string>
     <string name="obd_reset">Reset</string>
@@ -109,6 +109,9 @@
     <string name="obd_fuel_petrol">Petrol</string>
     <string name="obd_fuel_diesel">Diesel</string>
     <string name="obd_quality_estimated">Estimate</string>
+    <string name="obd_quality_interpolated">Includes gap estimates</string>
+    <string name="obd_gap_fill_note">≈ includes estimates from readings before and after gaps. Coverage shows recorded data only.</string>
+    <string name="obd_gap_skip_note">At least 30% of trip data is missing. Only recorded fuel is counted for this trip.</string>
     <string name="obd_quality_calculated">Calculated</string>
     <string name="obd_quality_recorded">Recorded samples</string>
     <string name="obd_requires_fuel_inputs">Needs fuel rate, or petrol + MAF</string>
@@ -125,7 +128,7 @@
     <string name="obd_requires_fuel_type_speed">Needs fuel type, consumption and movement</string>
     <string name="obd_requires_tank_average">Needs tank capacity, fuel level and a covered trip average</string>
     <string name="obd_requires_trip_samples">Needs recorded trip samples</string>
-    <string name="obd_requires_fuel_coverage">Needs fuel data for at least 95% of the recorded trip</string>
+    <string name="obd_requires_fuel_coverage">Needs data for more than 70% of trip time and over 100 m of travel</string>
     <string name="obd_requires_fuel_price">Needs recorded fuel and price per litre</string>
     <string name="obd_requires_performance_samples">Needs a complete speed/distance interval; sampling estimate</string>
     <string name="obd_calc_fuel_rate">Fuel use per hour</string>
@@ -158,7 +161,7 @@
     <string name="obd_calc_trip_average">Average speed</string>
     <string name="obd_calc_trip_moving_average">Average moving speed</string>
     <string name="obd_calc_trip_max">Maximum speed</string>
-    <string name="obd_calc_trip_fuel">Recorded fuel use</string>
+    <string name="obd_calc_trip_fuel">Fuel used</string>
     <string name="obd_calc_trip_coverage">Fuel-data coverage</string>
     <string name="obd_calc_trip_consumption">Average consumption</string>
     <string name="obd_calc_trip_cost">Fuel cost</string>
@@ -195,5 +198,17 @@
     <string name="obd_reset_short">Reset</string>
     <string name="obd_filter_short">Filter</string>
     <string name="obd_error_adapter_response">Bluetooth connected, but the adapter reply could not be read. Save the diagnostic log.</string>
-    <string name="obd_requires_range_average">Needs a trip average with at least 95% fuel-data coverage</string>
+    <string name="obd_requires_range_average">Needs a trip average with over 70% coverage</string>
+    <string name="obd_poll_failed">Read error · %1$d/%2$d</string>
+    <string name="obd_poll_paused">Polling disabled</string>
+    <string name="obd_poll_failed_paused">Read error · polling disabled</string>
+    <string name="obd_poll_no_response">The ECU did not respond</string>
+    <string name="obd_poll_invalid_reply">Incomplete or invalid reply</string>
+    <string name="obd_poll_buffer_full">Adapter buffer full</string>
+    <string name="obd_poll_can_error">The adapter reported a CAN error</string>
+    <string name="obd_poll_timeout">Adapter response timed out</string>
+    <string name="obd_poll_link_lost">Connection lost while reading</string>
+    <string name="obd_poll_resume">Resume polling</string>
+    <string name="obd_poll_shared">This request updates several readings. Polling will resume for all of them.</string>
+    <string name="obd_poll_changed">Polling status changed. Reopen the sensor card.</string>
 </resources>

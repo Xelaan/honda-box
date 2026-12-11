@@ -1,4 +1,4 @@
-# Honda Box 0.9-beta.11 — FYT / DUDU installation
+# Honda Box 0.9-beta.15 — FYT / DUDU installation
 
 Compatibility: Accord VIII / Acura TSX II / Spirior with XC(BSJ) profile **6291908**, BSJ V704; Civic 2006–2011 LZ(HZ) climate with **15729093 LOW** (capture-verified) / **15794629 HIGH** (shared handler, car test pending). XBS/Acura is partial. See [compatibility](compatibility.md). Requires Android 7 / API24+. This app does not update head-unit/CAN-box firmware.
 
@@ -9,7 +9,7 @@ If an old **Probe** (`dev.alex.fyt.probe`) is still installed, save any logs you
 
 | File | Purpose |
 | --- | --- |
-| `Honda-Box-0.9-beta.11.apk` | Honda Box Service, UI and overlays |
+| `Honda-Box-0.9-beta.15.apk` | Honda Box Service, UI and overlays |
 | `Honda-Box-Launcher-1.3.apk` | Honda Box selector icon |
 | `Honda-Box-Settings-Launcher-1.0.apk` | Settings shortcut |
 | `Honda-Box-Car-Info-Launcher-1.0.apk` | Car Info shortcut with Honda Box icon |
@@ -36,7 +36,7 @@ Installing over the same new package with our release certificate keeps preferen
 ## Install on the head unit
 
 1. Extract the Setup Pack ZIP on your computer, copy its APKs to a USB drive and open them in Android's file manager. Do not use the firmware-update mechanism.
-2. Install **Honda-Box-0.9-beta.11.apk** first. Allow installation from the file manager if requested.
+2. Install **Honda-Box-0.9-beta.15.apk** first. Allow installation from the file manager if requested.
 3. Install **Honda-Box-Launcher-1.3.apk** and the desired Radio/CD/Honda USB launchers. All four may be installed. USB and iPod share one launcher.
 4. Open **Honda Box**. **Honda Box Service** starts headlessly; the separate Honda Box icon opens the UI. FYT connection starts automatically. Check the actual profile against the compatibility table. Do not change a Civic to the Accord profile; Honda Box never changes the head-unit profile.
 5. Settings → System → **Display over other apps**: grant overlay permission. On Android 13+, allow notifications if prompted.
@@ -45,6 +45,12 @@ Installing over the same new package with our release certificate keeps preferen
 8. Verify MODE switching, volume and climate in the car. If firmware does not support outgoing source/Previous/Next commands, use the car controls. Recording is off by default; enable/reset/export it from Debug when needed.
 
 iPod detection uses observed adapter markers and can take a few seconds after connection. Data not transmitted by the adapter cannot be recovered. This release is checked in an emulator; firmware-specific behavior and DUDU sleep retention require a head-unit check.
+
+## Optional status bar widget
+
+Open **Settings → Vehicle → Status bar widget**. Choose readings and tap **Set position**. Grant overlay permission if prompted, drag the widget into place and tap the checkmark. Use **Position** to move it later.
+
+The grid button lets you choose **All apps**, **Home screen** or **Selected apps**. The two filtered modes require **Settings → System → Usage access → Open system settings**. Allow usage access for **Honda Box Service**, then return to Honda Box. The default **All apps** mode needs no usage access. If the detected home app differs from DUDU, choose the launcher under **Selected apps**.
 
 ## Android track metadata (optional)
 
@@ -84,6 +90,6 @@ The helper verifies SHA-256 and installs the seven Honda APKs without incrementa
 
 ## Verify downloads
 
-After extraction: `sha256sum -c SHA256SUMS.txt` (Linux) or `shasum -a 256 -c SHA256SUMS.txt` (macOS). Windows: `Get-FileHash .\Honda-Box-0.9-beta.11.apk -Algorithm SHA256`, then compare with SHA256SUMS.txt. The release also supplies a `.zip.sha256` file for the archive.
+After extraction: `sha256sum -c SHA256SUMS.txt` (Linux) or `shasum -a 256 -c SHA256SUMS.txt` (macOS). Windows: `Get-FileHash .\Honda-Box-0.9-beta.15.apk -Algorithm SHA256`, then compare with SHA256SUMS.txt. The release also supplies a `.zip.sha256` file for the archive.
 
 Source/releases: [Xelaan/honda-box](https://github.com/Xelaan/honda-box). Original code is MIT; third-party licenses and Shizuku provenance are included.

@@ -19,6 +19,7 @@ public final class I18n {
         Configuration config=new Configuration(app.getResources().getConfiguration());config.setLocale(new Locale(next));localized=app.createConfigurationContext(config);key=next;revision++;
     }
     public static int revision(){resolve();return revision;}
+    static boolean russian(){resolve();return "ru".equals(key);}
     public static String t(int id){resolve();Context c=localized;return c==null?"…":c.getString(id);}
     public static synchronized String stored(String text){if(text==null)return "";resolve();if(app==null)return text;
         if(pairs==null){pairs=new ArrayList<>();Configuration ru=new Configuration(app.getResources().getConfiguration());ru.setLocale(new Locale("ru"));Configuration en=new Configuration(ru);en.setLocale(Locale.ENGLISH);Context a=app.createConfigurationContext(ru),b=app.createConfigurationContext(en);for(int id:I18nCatalog.IDS)pairs.add(new String[]{a.getString(id),b.getString(id)});}

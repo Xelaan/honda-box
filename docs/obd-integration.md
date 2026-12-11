@@ -59,8 +59,24 @@ The provider discovers standard PID support through all eight support blocks
 responses. The local backend includes the full OBDb SAE J1979 catalogue (205
 Mode 01 requests). Supported PIDs without a known decoder are exposed as raw
 payloads rather than guessed engineering values. All sensors is a searchable,
-virtualized list; the overview remains a smaller selection. Speed sampling has
-priority so a long sensor list does not starve recorded-trip inputs. Honda engine addresses are probed with
+virtualized list. With All sensors open, overdue speed, RPM, fuel rate, MAF,
+fuel type and lambda requests take priority. The remaining catalogue gets a
+regular turn after at most three priority requests.
+
+Five consecutive failures of the same scheduled request pause it for the
+selected adapter across reconnects and app restarts. The normal window and
+slow retry count together. A matching payload from any advertised ECU clears
+the streak. Timeouts and connection losses are attributed to the request
+awaiting its reply, which identifies a suspect but does not prove causality.
+Missing replies require a responsive ECU before they count. Discovery, AT setup,
+cancelled sessions, failed writes, manual tests and fault operations are excluded.
+
+In All sensors, search for “Read error” or “Ошибка” and open a card to see
+the request, reason, time and count. Resume polling re-enables every field
+from that request. The diagnostic export includes current streaks and paused
+requests in `obd.pollFailures` with the affected sensor IDs.
+
+Honda engine addresses are probed with
 documented read requests, not inferred from the vehicle badge. Unsupported
 channels back off. Fault Codes explicitly reads standard OBD stored (03), pending (07) and permanent
 (0A) codes. It preserves responding ECU identity, counts and read age; absent or
@@ -128,12 +144,27 @@ loss correction; its RPM-referred torque estimate is labelled separately from
 torque/power calculated from actual ECU percentage/reference torque parameters.
 Performance times interpolate OBD speed samples; they are not precision timing.
 
-Honda Box Trip A and B persist local connected-sample distance, time, movement,
-idle, speed and fuel integrals. Gaps longer than 3.5 s are not filled in. Fuel
-coverage is shown, and average consumption/range is withheld below 95% fuel
-coverage. Reset buttons affect only local app counters. No OEM Trip A/B or
-Maintenance Minder values are changed. GPS/phone sensor metrics are not invented
-when no provider supplies them.
+This Trip, Trip A and Trip B match speed and fuel on their own sensor timestamps.
+Only overlapping intervals count. Coverage is the share of trip time with both
+measurements. An explicit interruption or more than 3.5 seconds between samples
+marks a gap. With **more than 70% measured coverage**, the app integrates a linear
+estimate between the readings on either side of each gap. At exactly 70% coverage
+or below it uses recorded totals only and withholds that trip’s consumption and
+range. It never extrapolates beyond the last reading. The average uses the distance
+matched to the fuel, so an unmatched tail cannot make consumption look lower.
+
+The calculated tank applies missing fuel once, using This Trip’s coverage.
+The dashboard uses the first qualifying positive average from A, B, then This Trip.
+Fuel analysis shows the range for its selected trip. Estimates affect trip fuel,
+cost and CO₂, while the odometer and full-to-full calibration use no interpolated
+samples. The active trip and tank save provisional corrections separately.
+Archived trips freeze the eligible totals and keep the measured coverage.
+An automatic reconnect requires a matching ECU runtime clock. Engine stops,
+manual pauses, resets and source changes break the interpolation interval.
+Without a confirming clock, only moving gaps up to one minute may bridge lost
+speed readings in a live session. GPS tracks and instantaneous readings stay raw.
+Reset buttons affect only local app counters. No OEM Trip A/B or Maintenance
+Minder values are changed.
 
 The complete local build is version **0.9 Beta 10** (`0.9-beta.10`, Android versionCode 62). `build_beta.py` requires and bundles the ignored provider and its attributed OBDb data. A plain `build.py` remains the public, provider-free build. Neither build packages the research database.
 

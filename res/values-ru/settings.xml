@@ -16,6 +16,8 @@
     <string name="settings_solar">По солнцу</string>
     <string name="settings_day_night">Дневной / ночной режим</string>
     <string name="settings_climate_panels">Панели климата</string>
+    <string name="settings_usage_access_title">Доступ к статистике приложений</string>
+    <string name="settings_usage_access_notes">Виджету строки состояния нужен этот доступ для определения активного приложения в режимах «Главный экран» и «Выбранные». В режиме «Все приложения» доступ не нужен. Honda Box не сохраняет историю приложений.</string>
     <string name="settings_access">Доступ</string>
     <string name="settings_playback">Воспроизведение</string>
     <string name="settings_aux">Название AUX</string>

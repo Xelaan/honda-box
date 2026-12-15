@@ -12,7 +12,8 @@ final class MiniWidget {
     // Keep the original three values stable in preferences and backups.
     static final int EXTRA_SMALL=-1, SMALL=0, MEDIUM=1, LARGE=2;
     static final String TIME="calc:trip_current_time", DISTANCE="calc:trip_current_distance";
-    final ArrayList<String> fields=new ArrayList<>();
+    private static final List<String> DEFAULT_FIELDS=Collections.unmodifiableList(Arrays.asList(TIME,DISTANCE,"speed"));
+    final ArrayList<String> fields=new ArrayList<>(DEFAULT_FIELDS);
     static final int ALL=0, HOME=1, SELECTED=2;
     final Set<String> apps=new LinkedHashSet<>();
     int scope=ALL;
@@ -20,23 +21,32 @@ final class MiniWidget {
     int size=MEDIUM,ink;
     float x,y;
 
-    MiniWidget(){fields.addAll(Arrays.asList(TIME,DISTANCE,"speed"));}
     static SharedPreferences prefs(Context c){return c.getSharedPreferences(STORE,Context.MODE_PRIVATE);}
     static boolean enabled(Context c){return prefs(c).getBoolean("enabled",false);}
     static boolean positioned(Context c){return prefs(c).getBoolean("positioned",false);}
     static float fraction(float n){return Float.isFinite(n)?Math.max(0,Math.min(1,n)):0;}
-    private void select(String saved){
-        if(saved==null)return;
+    static List<String> selectedFields(Context c){
+        String saved=prefs(c).getString("fields",null);
+        if(saved==null)return DEFAULT_FIELDS;
         ArrayList<String> valid=new ArrayList<>();
         for(String id:saved.split("\\|")){
             if(!id.isEmpty()&&!valid.contains(id))valid.add(id);
             if(valid.size()==MAX)break;
         }
-        if(!valid.isEmpty()){fields.clear();fields.addAll(valid);}
+        return valid.isEmpty()?DEFAULT_FIELDS:valid;
+    }
+    // Adding from a card must not enable the overlay or mark first-time placement complete.
+    static boolean addField(Context c,String id){
+        List<String> fields=new ArrayList<>(selectedFields(c));
+        if(fields.contains(id)||fields.size()>=MAX)return false;
+        fields.add(id);
+        prefs(c).edit().putString("fields",TextUtils.join("|",fields)).apply();
+        if(enabled(c))VehicleDataAccess.get(c);
+        return true;
     }
     static MiniWidget read(Context c){
         SharedPreferences p=prefs(c);MiniWidget w=new MiniWidget();
-        w.select(p.getString("fields",null));
+        w.fields.clear();w.fields.addAll(selectedFields(c));
         w.scope=p.getInt("scope",ALL);
         for(String pkg:p.getString("apps","").split("\\|"))if(!pkg.isEmpty())w.apps.add(pkg);
         w.background=p.getBoolean("background",false);
@@ -73,7 +83,7 @@ final class MiniWidget {
     private static int validSize(int size){return Math.max(EXTRA_SMALL,Math.min(LARGE,size));}
     float textDp(){return 16+4*size;}
     static void includeSensors(Context c,Set<String> requested){
-        if(enabled(c))for(String id:read(c).fields)
+        if(enabled(c))for(String id:selectedFields(c))
             if(!id.startsWith("calc:")&&!id.equals("clock"))requested.add(id);
     }
 }

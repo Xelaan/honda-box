@@ -216,6 +216,10 @@ final class DuduSettingsUi {
         void drawSized(Canvas c,int x,int y,int size){setBounds(x,y,x+size,y+size);draw(c);}
         @Override public void draw(Canvas c){c.save();Rect b=getBounds();c.translate(b.left,b.top);c.scale(b.width()/32f,b.height()/32f);p.setColor(color);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.7f);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);Path path=new Path();
             switch(kind){
+                case "widget":
+                    c.drawRoundRect(2,6,30,26,4,4,p);c.drawLine(2,14,30,14,p);
+                    c.drawLine(7,10,13,10,p);c.drawLine(17,10,20,10,p);
+                    break;
                 case "apps":
                     for(int y=5;y<=18;y+=13)for(int x=5;x<=18;x+=13)c.drawRoundRect(x,y,x+9,y+9,2,2,p);
                     break;

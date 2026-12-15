@@ -469,6 +469,7 @@ public final class ProbeState {
     private long commandId;
     private boolean commandBusy;
     private String commandStatus = I18n.t(R.string.ui_commands_are_sent_only_when);
+    synchronized boolean isRunning() { return running; }
     public synchronized void running(boolean value) { running = value;if(!value)analyzer.end(System.currentTimeMillis()); }
     public synchronized void backend(String text) { backend = text; }
     public synchronized void status(String title, String text, boolean live) { status = title; detail = text;if(recording&&live&&!connected){Value p=values.get(1000);analyzer.begin(sessionId,p==null||p.ints==null||p.ints.length==0?-1:p.ints[0],System.currentTimeMillis());}if(!live)analyzer.end(System.currentTimeMillis()); connected = live; log(title + ": " + text); }

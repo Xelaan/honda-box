@@ -9,9 +9,29 @@ public interface VehicleDataClient {
     /** Monotonic timestamps captured when a live OBD connection ends. */
     final class ConnectionEnd {
         public final long at, gpsUpdatedAt;
-        public ConnectionEnd(long at,long gpsUpdatedAt){this.at=at;this.gpsUpdatedAt=gpsUpdatedAt;}
+        public final Reading speed;
+        public ConnectionEnd(long at,long gpsUpdatedAt){this(at,gpsUpdatedAt,null);}
+        public ConnectionEnd(long at,long gpsUpdatedAt,Reading speed){
+            this.at=at;this.gpsUpdatedAt=gpsUpdatedAt;this.speed=speed;
+        }
     }
     default ConnectionEnd connectionEnd(){return null;}
+    /** One consistent view of This Trip and the live signals used by the end-of-trip overlay. */
+    final class TripActivity {
+        public final long tripId,lastGpsMotionAt;
+        public final String adapter;
+        public final boolean live,stopConfirmed;
+        public final Reading rpm,speed,gps;
+        public final ConnectionEnd disconnect;
+        public TripActivity(long tripId,String adapter,boolean live,boolean stopConfirmed,Reading rpm,
+                Reading speed,Reading gps,long lastGpsMotionAt,ConnectionEnd disconnect){
+            this.tripId=tripId;this.adapter=adapter;this.live=live;this.stopConfirmed=stopConfirmed;
+            this.rpm=rpm;this.speed=speed;this.gps=gps;this.lastGpsMotionAt=lastGpsMotionAt;
+            this.disconnect=disconnect;
+        }
+    }
+    /** Null for demo data and providers without trip tracking. */
+    default TripActivity tripActivity(){return null;}
     enum Problem { NONE, PERMISSION, BLUETOOTH_OFF, NO_BLUETOOTH, CONNECTION, PROTOCOL, NO_ECU, DATA, BACKEND_MISSING, BLE_PROFILE, ADAPTER_RESPONSE }
     final class Device {
         public final String id, name, transport;

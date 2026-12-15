@@ -107,6 +107,145 @@ public final class MiniWidgetTests extends Instrumentation {
         click(tag("mini-default"));check(draft.scope==MiniWidget.ALL&&draft.apps.isEmpty(),"reset filter");
         click(tag("mini-apps"));
     }
+    private Dialog topDialog()throws Exception{
+        DuduSettingsUi ui=(DuduSettingsUi)field(activity,"style");
+        return ui.dialogs.get(ui.dialogs.size()-1);
+    }
+    private Button widgetAction()throws Exception{
+        Button button=topDialog().getWindow().getDecorView().findViewWithTag("sensor-add-widget");
+        check(button!=null,"widget action on sensor menu");
+        return button;
+    }
+    private Button listAction(boolean calculated,String id)throws Exception{
+        View root=activity.getWindow().getDecorView();
+        EditText filter=root.findViewWithTag(calculated?"obd-filter-calculated":"obd-filter-sensors");
+        GridView grid=root.findViewWithTag(calculated?"obd-calculated-list":"obd-sensor-list");
+        runOnMainSync(()->filter.setText(id));waitForIdleSync();
+        check(grid.findViewWithTag("obd-list-value-"+id)!=null,"demo reading in grid: "+id);
+        runOnMainSync(()->{
+            for(int i=0;i<grid.getChildCount();i++){
+                View card=grid.getChildAt(i);
+                if(card.findViewWithTag("obd-list-value-"+id)==null)continue;
+                int pos=grid.getFirstVisiblePosition()+i;
+                grid.getOnItemLongClickListener().onItemLongClick(grid,card,pos,grid.getItemIdAtPosition(pos));
+                break;
+            }
+        });
+        waitForIdleSync();return widgetAction();
+    }
+    private Button cardAction(View card)throws Exception{
+        check(card!=null,"dashboard or trip card");
+        runOnMainSync(card::performLongClick);waitForIdleSync();return widgetAction();
+    }
+    private void sensorMenuChecks(Context c)throws Exception{
+        runOnMainSync(activity::finish);waitForIdleSync();
+        SharedPreferences prefs=MiniWidget.prefs(c);
+        prefs.edit().clear().commit();
+        activity=startActivitySync(new Intent(c,CarInfoActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        waitForIdleSync();
+        View root=activity.getWindow().getDecorView();
+        Set<String> overview=DashboardFields.read(c,"overview"),engine=DashboardFields.read(c,"engine");
+        click(root.findViewWithTag("obd-page-4"));
+        Button add=listAction(false,"rpm");
+        check(add.isEnabled()&&add.getText().equals(I18n.t(R.string.mini_add_to_widget)),"localized widget shortcut");
+        shot("sensor-menu");click(add);
+        List<String> expected=new ArrayList<>(new MiniWidget().fields);expected.add("rpm");
+        check(MiniWidget.read(c).fields.equals(expected),"append sensor after defaults");
+        check(!MiniWidget.enabled(c)&&!MiniWidget.positioned(c),"adding does not bypass placement or opt in");
+        check(!MiniWidget.addField(c,"rpm"),"reject repeated addition");
+        GridView grid=root.findViewWithTag("obd-sensor-list");
+        ViewGroup card=(ViewGroup)grid.getChildAt(0);
+        ViewGroup heading=(ViewGroup)((ViewGroup)card.getChildAt(0)).getChildAt(0);
+        ViewGroup badges=(ViewGroup)heading.getChildAt(1);
+        check(badges.getChildCount()==3&&I18n.t(R.string.mini_title).contentEquals(badges.getChildAt(2).getContentDescription()),"widget badge alongside both dashboards");
+        shot("sensor-badges");
+        Button duplicate=listAction(false,"rpm");
+        check(!duplicate.isEnabled()&&duplicate.getText().equals(I18n.t(R.string.mini_in_widget)),"already added state");
+        Dialog menu=topDialog();runOnMainSync(menu::dismiss);waitForIdleSync();
+        check("rpm".equals(MiniWidgetData.widgetId("ecu_18DAF11D_rpm")),"use canonical ECU reading");
+        check("calc:gps_speed".equals(MiniWidgetData.widgetId("gps_speed")),"use calculated GPS speed");
+        check(MiniWidgetData.widgetId("raw_010D")==null,"skip raw frames");
+
+        MiniWidget placed=MiniWidget.read(c);placed.x=.4f;placed.y=.7f;placed.background=true;
+        placed.size=MiniWidget.EXTRA_SMALL;placed.scope=MiniWidget.SELECTED;placed.apps.add("com.example.maps");
+        placed.save(c);
+        click(root.findViewWithTag("obd-page-5"));
+        click(listAction(true,"tank_range"));expected.add("calc:tank_range");
+        click(root.findViewWithTag("obd-page-0"));
+        click(cardAction(root.findViewWithTag("overview-card-coolant")));expected.add("coolant");
+        click(root.findViewWithTag("overview-card-calc:trip_a_distance"));
+        Dialog trip=topDialog();View tripRoot=trip.getWindow().getDecorView();
+        click(cardAction(tripRoot.findViewWithTag("trip-card-trip_a_fuel")));expected.add("calc:trip_a_fuel");
+        check(trip.isShowing(),"adding a trip field leaves details open");
+        runOnMainSync(trip::dismiss);waitForIdleSync();
+        click(root.findViewWithTag("obd-page-1"));
+        click(cardAction(root.findViewWithTag("overview-card-voltage")));expected.add("voltage");
+        Button full=cardAction(root.findViewWithTag("overview-card-intake"));
+        check(!full.isEnabled()&&full.getText().toString().equals(I18n.t(R.string.mini_full)+" (8/8)"),"full widget state");
+        check(!MiniWidget.addField(c,"intake"),"full widget rejects ninth reading");
+        MiniWidget updated=MiniWidget.read(c);
+        check(updated.fields.equals(expected),"dashboard, calculated and trip choices retain order and identity");
+        check(updated.x==placed.x&&updated.y==placed.y&&updated.background&&updated.size==placed.size
+                &&updated.scope==placed.scope&&updated.apps.equals(placed.apps)&&MiniWidget.enabled(c),"preserve widget configuration");
+        check(overview.equals(DashboardFields.read(c,"overview"))&&engine.equals(DashboardFields.read(c,"engine")),"dashboard layouts unchanged");
+    }
+    private String debugText(View panel,String id){
+        return ((TextView)panel.findViewWithTag("mini-debug-"+id)).getText().toString();
+    }
+    private void awaitPanel(View panel,String pkg,int filter,boolean widget){
+        long until=SystemClock.elapsedRealtime()+6000;
+        boolean[] ready={false};
+        while(!ready[0]&&SystemClock.elapsedRealtime()<until){
+            SystemClock.sleep(100);
+            runOnMainSync(()->ready[0]=panel.isAttachedToWindow()&&pkg.equals(debugText(panel,"package"))
+                    &&debugText(panel,"filter").contains(I18n.t(filter))&&MiniWidgetOverlay.isShowing()==widget);
+        }
+        check(ready[0],"active package, filter and widget window agree for "+pkg);
+    }
+    private void debugPanelChecks(Context c)throws Exception{
+        runOnMainSync(activity::finish);waitForIdleSync();
+        SharedPreferences prefs=MiniWidget.prefs(c);
+        prefs.edit().clear().commit();
+        boolean usage=MiniWidgetVisibility.hasAccess(c),running=ProbeState.INSTANCE.isRunning();
+        String launcher=MiniWidgetVisibility.defaultHome(c);
+        activity=startActivitySync(new Intent(c,DebugActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        waitForIdleSync();
+        View screen=activity.getWindow().getDecorView();
+        Button start=screen.findViewWithTag("debug-active-package");
+        check(start.getText().toString().equals(I18n.t(R.string.mini_debug_start)),"localized package test action");
+        check(screen.findViewWithTag("debug-package-usage").isShown()!=usage,"usage shortcut only if needed");
+        try{
+            click(start);
+            Field current=MiniWidgetDebugOverlay.class.getDeclaredField("active");current.setAccessible(true);
+            View panel=(View)field(current.get(null),"panel");
+            String pkg=usage?c.getPackageName():I18n.t(R.string.mini_debug_need_usage);
+            awaitPanel(panel,pkg,R.string.mini_debug_match,false);
+            check(debugText(panel,"home").contains(launcher),"default launcher shown");
+            check(debugText(panel,"state").equals(I18n.t(R.string.mini_debug_widget_off)),"works when widget off");
+            check(!MiniWidget.enabled(c)&&ProbeState.INSTANCE.isRunning()==running,"test does not enable widget or start service");
+            shot("debug-app");
+            click(start);check(!panel.isAttachedToWindow()&&!MiniWidgetDebugOverlay.running(),"stop from debug");
+            MiniWidget selected=new MiniWidget();selected.scope=MiniWidget.HOME;
+            selected.background=true;selected.ink=1;selected.save(c);
+            Map<String,?> config=prefs.getAll();
+            ProbeState.INSTANCE.running(true);
+            runOnMainSync(()->overlay.refresh(null));click(start);
+            View live=(View)field(current.get(null),"panel");
+            awaitPanel(live,pkg,R.string.mini_debug_block,false);
+            check(getUiAutomation().performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME),"press Home");
+            awaitPanel(live,usage?launcher:pkg,usage?R.string.mini_debug_match:R.string.mini_debug_block,usage);
+            check(debugText(live,"state").equals(I18n.t(usage?R.string.mini_debug_visible:R.string.mini_debug_hidden)),
+                    "diagnostic state follows actual widget attachment immediately");
+            shot("debug-home");
+            check(config.equals(prefs.getAll()),"diagnostic leaves saved filter and widget configuration unchanged");
+            click(live.findViewWithTag("mini-debug-close"));
+            check(!live.isAttachedToWindow()&&!MiniWidgetDebugOverlay.running(),"close panel over the launcher");
+            check(MiniWidgetOverlay.isShowing()==usage,"closing the test leaves widget alone");
+        }finally{
+            runOnMainSync(()->{if(MiniWidgetDebugOverlay.running())MiniWidgetDebugOverlay.toggle(activity);overlay.close();});
+            ProbeState.INSTANCE.running(running);
+        }
+    }
     private void formatChecks(){
         Map<String,Reading> frames=new LinkedHashMap<>();long t=SystemClock.elapsedRealtime();
         frames.put("rpm",new Reading("rpm",889,"rpm","DA11",t-8000,5000,false));
@@ -121,6 +260,11 @@ public final class MiniWidgetTests extends Instrumentation {
         check(data.get(1).startsWith("0 "),"zero speed is valid");
         check(data.get(2).endsWith(I18n.t(R.string.mini_rate)),"idle fuel rate");
         check(data.get(3).contains("16"),"elapsed hours and minutes");
+        frames.put("ready",new Reading("ready",0,"yesno","DA11",t,5000,false));
+        frames.put("supported",new Reading("supported",0,"noyes","DA11",t,5000,false));
+        Snapshot flags=new Snapshot(Phase.LIVE,Problem.NONE,"","",frames,true,false,false);
+        List<String> states=new MiniWidgetData(flags,calc,false).values(Arrays.asList("ready","supported"));
+        check(states.equals(Arrays.asList(I18n.t(R.string.obd_yes),I18n.t(R.string.obd_no))),"monitor readiness and support use opposite bit meanings");
         frames.remove("ecu_18DAF11D_rpm");
         live=new Snapshot(Phase.LIVE,Problem.NONE,"","",frames,true,false,false);
         check(new MiniWidgetData(live,calc,false).values(ids).get(0).startsWith("—"),"stale engine speed suppressed");
@@ -244,6 +388,8 @@ public final class MiniWidgetTests extends Instrumentation {
             p.edit().putBoolean("enabled",false).apply();inputs.clear();MiniWidget.includeSensors(c,inputs);
             check(inputs.isEmpty(),"disabled widget adds no polling");
             runOnMainSync(()->overlay.refresh(null));check(field(overlay,"root")==null,"disabled window removed");
+            debugPanelChecks(c);
+            sensorMenuChecks(c);
             result.putString("result","PASS "+checks+" widget checks");
         }catch(Throwable failure){
             code=1;result.putString("failure",android.util.Log.getStackTraceString(failure));

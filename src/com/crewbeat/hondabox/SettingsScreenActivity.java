@@ -25,7 +25,7 @@ public abstract class SettingsScreenActivity extends Activity {
     private int languageRevision=-1; private ThemeSettings.Palette palette; private ThemeController themes; private ScrollView scroll;
     private TextView status, detail, source, rawSource, volume, left, right, fan, climateFlags, radio, radioTextInfo, media, fields, commandStatus, profile, stats, menu, backend, log, audioRouteInfo, standbyInfo, vehiclePacket0EInfo, vehiclePacket10Info, steeringInfo, protocolInfo, clockInfo;
     private final java.util.ArrayList<Button> commandButtons = new java.util.ArrayList<>();
-    private Button connect, stop;
+    private Button connect, stop, packageTest, packageAccess;
     private Spinner audioTransport,audioRoute,audioHold;
     private TextView rawInfo;
     private JsonExport jsonExport;
@@ -52,6 +52,18 @@ public abstract class SettingsScreenActivity extends Activity {
         root.addView(label(I18n.t(R.string.debug_help),12,MUTED));root.addView(space(10));
         Button fuelTests=button(I18n.t(R.string.obd_fuel_title),false);fuelTests.setTag("debug-fuel-tests");fuelTests.setOnClickListener(v->startActivity(new Intent(this,ObdFuelTestsActivity.class)));root.addView(fuelTests);root.addView(space(14));
         LinearLayout experiments=card();experiments.addView(label(I18n.t(R.string.debug_overlay_experiments),14,ACCENT));
+        experiments.addView(space(8));
+        LinearLayout appTest=row();
+        packageTest=button(I18n.t(R.string.mini_debug_start),false);packageTest.setTag("debug-active-package");
+        packageTest.setOnClickListener(v->{MiniWidgetDebugOverlay.toggle(this);refreshPackageTest();});
+        appTest.addView(packageTest,new LinearLayout.LayoutParams(0,-2,1));
+        packageAccess=button(I18n.t(R.string.mini_usage),true);packageAccess.setTag("debug-package-usage");
+        packageAccess.setOnClickListener(v->MiniWidgetVisibility.openUsageSettings(this));
+        LinearLayout.LayoutParams accessParams=new LinearLayout.LayoutParams(-2,-2);accessParams.leftMargin=dp(8);
+        appTest.addView(packageAccess,accessParams);experiments.addView(appTest);
+        experiments.addView(space(6));experiments.addView(label(I18n.t(R.string.mini_debug_help),12,MUTED));
+        experiments.addView(space(8));refreshPackageTest();
+        packageAccess.setVisibility(MiniWidgetVisibility.hasAccess(this)?View.GONE:View.VISIBLE);
         CheckBox extendClimate=new CheckBox(this);extendClimate.setTag("debug-climate-navigation");extendClimate.setText(I18n.t(R.string.debug_climate_extend_navigation));extendClimate.setTextColor(TEXT);extendClimate.setChecked(ClimateStripOverlay.extendToSystemNavigation(this));experiments.addView(extendClimate);
         extendClimate.setOnCheckedChangeListener((v,on)->ClimateStripOverlay.extendToSystemNavigation(this,on));
         experiments.addView(label(I18n.t(R.string.debug_climate_extend_navigation_notes),12,MUTED));root.addView(experiments);root.addView(space(14));
@@ -183,7 +195,13 @@ public abstract class SettingsScreenActivity extends Activity {
         try { if (Build.VERSION.SDK_INT>=26) startForegroundService(intent); else startService(intent); }
         catch (RuntimeException e) { ProbeState.INSTANCE.status(I18n.t(R.string.ui_could_not_start),e.toString(),false); }
     }
+    private void refreshPackageTest(){
+        if(packageTest==null)return;
+        String text=I18n.t(MiniWidgetDebugOverlay.running()?R.string.mini_debug_stop:R.string.mini_debug_start);
+        if(!text.contentEquals(packageTest.getText()))packageTest.setText(text);
+    }
     private void render() {
+        refreshPackageTest();
         if(languageRevision!=I18n.revision()||palette!=ThemeSettings.resolve(this).palette)buildUi(); themes.update();
         ProbeState.Snapshot s=ProbeState.INSTANCE.snapshot();
 
@@ -325,6 +343,10 @@ public abstract class SettingsScreenActivity extends Activity {
         super.onActivityResult(request,result,data);jsonExport.result(request,result,data);
     }
     @Override protected void onStart() { super.onStart();AndroidMediaSettings.status(this,findViewById(android.R.id.content));AndroidMediaMonitor.refresh(this);ui.removeCallbacks(refresh);ui.post(refresh); }
+    @Override protected void onResume(){
+        super.onResume();
+        if(packageAccess!=null)packageAccess.setVisibility(MiniWidgetVisibility.hasAccess(this)?View.GONE:View.VISIBLE);
+    }
     @Override protected void onStop() { ui.removeCallbacks(refresh);themes.stop();super.onStop(); }
     @Override protected void onDestroy(){super.onDestroy();}
     @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] grants){super.onRequestPermissionsResult(code,permissions,grants);themes.permissionResult(code);}

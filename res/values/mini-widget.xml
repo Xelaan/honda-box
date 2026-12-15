@@ -26,6 +26,11 @@
     <string name="mini_cancel">Cancel</string>
     <string name="mini_remove">Remove</string>
     <string name="mini_add">Add</string>
+    <string name="mini_add_to_widget">Add to widget</string>
+    <string name="mini_in_widget">Already in widget</string>
+    <string name="mini_full">Widget full</string>
+    <string name="mini_added">Added to widget</string>
+    <string name="mini_added_off">Added to widget. Turn it on in Settings → Vehicle.</string>
     <string name="mini_limit">Up to eight readings fit in this widget.</string>
     <string name="mini_empty">Choose a reading below</string>
     <string name="mini_time">Time</string>
@@ -55,4 +60,23 @@
     <string name="mini_usage">Usage access</string>
     <string name="mini_usage_help">Allow usage access to detect the active app. No app history is saved.</string>
     <string name="mini_usage_unavailable">Usage access settings are unavailable on this device.</string>
+    <string name="mini_debug_start">Show active package</string>
+    <string name="mini_debug_stop">Stop package test</string>
+    <string name="mini_debug_help">Press Home, then switch apps. For two minutes the panel compares the active package with the default launcher and checks the widget filter. No app history is saved.</string>
+    <string name="mini_debug_title">Active package</string>
+    <string name="mini_debug_home">Launcher</string>
+    <string name="mini_debug_unknown">Not detected</string>
+    <string name="mini_debug_need_usage">Usage access required</string>
+    <string name="mini_debug_locked">Screen off or locked</string>
+    <string name="mini_debug_unavailable">App events unavailable</string>
+    <string name="mini_debug_no_app">No active app reported</string>
+    <string name="mini_debug_match">Allowed by filter</string>
+    <string name="mini_debug_block">Hidden by filter</string>
+    <string name="mini_debug_widget_off">Widget is off</string>
+    <string name="mini_debug_service_off">Service stopped</string>
+    <string name="mini_debug_asleep">Head unit asleep</string>
+    <string name="mini_debug_editing">Widget editor open</string>
+    <string name="mini_debug_visible">Widget visible</string>
+    <string name="mini_debug_hidden">Widget hidden</string>
+    <string name="mini_debug_failed">Couldn’t open the active package panel.</string>
 </resources>

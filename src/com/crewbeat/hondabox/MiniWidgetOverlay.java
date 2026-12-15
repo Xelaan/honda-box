@@ -13,6 +13,15 @@ import java.util.List;
 
 /** One narrow service window. Only explicit placement mode accepts touches. */
 final class MiniWidgetOverlay {
+    // One service-owned window. The placement preview is never counted as the live widget.
+    private static boolean showing;
+    private static Runnable visibilityListener;
+    static boolean isShowing(){return showing;}
+    static void setVisibilityListener(Runnable listener){visibilityListener=listener;}
+    private static void windowChanged(boolean attached){
+        showing=attached;
+        if(visibilityListener!=null)visibilityListener.run();
+    }
     private final Context context;
     private final WindowManager wm;
     private final Handler main=new Handler(Looper.getMainLooper());
@@ -141,7 +150,13 @@ final class MiniWidgetOverlay {
         params.setTitle(editing?"Honda Box widget placement":"Honda Box status widget");
         // Keep touches available to the app underneath on Android 12 and newer.
         if(!editing&&Build.VERSION.SDK_INT>=31)params.alpha=.8f;
-        if(!editing)return;
+        if(!editing){
+            root.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
+                @Override public void onViewAttachedToWindow(View v){windowChanged(true);}
+                @Override public void onViewDetachedFromWindow(View v){windowChanged(false);}
+            });
+            return;
+        }
         GradientDrawable frame=new GradientDrawable();frame.setColor(Color.TRANSPARENT);
         frame.setCornerRadius(dp(12));frame.setStroke(dp(1.5f),0xFF5998F5);
         strip.setForeground(frame);strip.setOnTouchListener(this::drag);

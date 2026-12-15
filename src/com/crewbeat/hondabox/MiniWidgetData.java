@@ -45,6 +45,12 @@ final class MiniWidgetData {
         String raw=id.replace("calc:","calc_");
         return label(c,raw,id.replace("calc:","").replace('_',' '));
     }
+    // Match the editor even when a card represents an individual ECU or the raw GPS feed.
+    static String widgetId(String id){
+        if(id.startsWith("ecu_"))id=ReadingSources.canonical(id);
+        if(id.startsWith("raw_"))return null;
+        return id.equals("gps_speed")?"calc:gps_speed":id;
+    }
     Map<String,String> options(Context c,int tab){
         Map<String,String> names=new LinkedHashMap<>();
         if(tab==0)for(String id:POPULAR)names.put(id,name(c,id));
@@ -57,8 +63,8 @@ final class MiniWidgetData {
             for(String id:new String[]{"speed","rpm","voltage","coolant","fuel","sae_01_MIL","intake","load","throttle","runtime","atf","maf"})
                 names.put(id,name(c,id));
             for(Sensor sensor:snapshot.sensors){
-                String id=ReadingSources.canonical(sensor.id);
-                if(id.startsWith("raw_")||id.equals("gps_speed"))continue;
+                String id=widgetId(sensor.id);
+                if(id==null||id.startsWith("calc:"))continue;
                 if(id.equals(sensor.id)||!names.containsKey(id))names.put(id,label(c,id,sensor.name));
             }
         }
@@ -102,7 +108,11 @@ final class MiniWidgetData {
             if(example!=null){n=example;unit=defaultUnit(id);}
         }
         if(id.equals("calc:gps_compass"))return CompassDisplay.format(n,I18n.russian());
-        if(unit.equals("bool"))return n==null?"—":t(n==0?R.string.obd_no:R.string.obd_yes);
+        if(unit.equals("bool")||unit.equals("yesno")||unit.equals("noyes")){
+            if(n==null)return "—";
+            boolean yes=unit.equals("yesno")?n==0:n!=0;
+            return t(yes?R.string.obd_yes:R.string.obd_no);
+        }
         if(id.equals("runtime")&&n!=null){n/=60;unit="min";}
         if(unit.equals("min")&&n!=null&&n>=60)
             return String.format(Locale.getDefault(),"%d%s %02d%s",n.intValue()/60,t(R.string.mini_hr),n.intValue()%60,t(R.string.mini_minutes));

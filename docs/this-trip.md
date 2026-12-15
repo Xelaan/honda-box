@@ -14,3 +14,9 @@ The app looks for any of these signs that a new drive is starting.
 A screen wake, app restart, missing data, change of ECU, Bluetooth reconnect or stationary idle alone preserves the trip. If the engine stopped out of view and there is no reliable restart evidence, recording continues on the existing trip. The OBD trace records the reason for a detected stop or restart.
 
 Trip totals are saved on a stop or restart transition, on disconnect and periodically during recording. Confirmed restarts break distance and fuel interpolation. See [trip calculations](obd-integration.md) for how gaps within a drive are handled. Demo trip totals are illustrative.
+
+## Trip summary
+
+The optional overlay shows duration, distance and estimated cost once per **This Trip**. A confirmed engine stop needs two separate stationary zero-RPM observations from the same ECU and the trip calculator’s stop confirmation. An adapter reconnect, service restart or manual Trip A/B reset cannot re-enable a summary that was already shown for this drive.
+
+If OBD disconnects, the last valid wheel speed must show the car was stopped and GPS must have gone silent at least five seconds before the disconnect. Honda Box waits 60 seconds for the connection to recover. Reconnecting or moving cancels this notification. This fallback only controls the overlay and leaves trip recording and history unchanged.

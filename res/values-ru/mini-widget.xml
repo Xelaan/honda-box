@@ -26,6 +26,11 @@
     <string name="mini_cancel">Отмена</string>
     <string name="mini_remove">Убрать</string>
     <string name="mini_add">Добавить</string>
+    <string name="mini_add_to_widget">Добавить в виджет</string>
+    <string name="mini_in_widget">Уже в виджете</string>
+    <string name="mini_full">Виджет заполнен</string>
+    <string name="mini_added">Добавлено в виджет</string>
+    <string name="mini_added_off">Добавлено в виджет. Включите его в разделе «Настройки → Автомобиль».</string>
     <string name="mini_limit">Можно выбрать до восьми показателей.</string>
     <string name="mini_empty">Выберите показатель ниже</string>
     <string name="mini_time">Время</string>
@@ -55,4 +60,23 @@
     <string name="mini_usage">Дать доступ</string>
     <string name="mini_usage_help">Для определения активного приложения нужен доступ к статистике. История не сохраняется.</string>
     <string name="mini_usage_unavailable">Настройки доступа к статистике на этом устройстве недоступны.</string>
+    <string name="mini_debug_start">Показать активный пакет</string>
+    <string name="mini_debug_stop">Остановить проверку</string>
+    <string name="mini_debug_help">Нажмите «Домой», затем переключайтесь между приложениями. Панель две минуты показывает активный пакет, системный лаунчер и результат фильтра виджета. История не сохраняется.</string>
+    <string name="mini_debug_title">Активный пакет</string>
+    <string name="mini_debug_home">Лаунчер</string>
+    <string name="mini_debug_unknown">Не определён</string>
+    <string name="mini_debug_need_usage">Нужен доступ к статистике</string>
+    <string name="mini_debug_locked">Экран выключен или заблокирован</string>
+    <string name="mini_debug_unavailable">События приложений недоступны</string>
+    <string name="mini_debug_no_app">Нет данных об активном приложении</string>
+    <string name="mini_debug_match">Показ разрешён</string>
+    <string name="mini_debug_block">Скрыто фильтром</string>
+    <string name="mini_debug_widget_off">Виджет выключен</string>
+    <string name="mini_debug_service_off">Служба остановлена</string>
+    <string name="mini_debug_asleep">Магнитола в режиме сна</string>
+    <string name="mini_debug_editing">Открыт редактор виджета</string>
+    <string name="mini_debug_visible">Виджет показан</string>
+    <string name="mini_debug_hidden">Виджет скрыт</string>
+    <string name="mini_debug_failed">Не удалось показать активный пакет.</string>
 </resources>

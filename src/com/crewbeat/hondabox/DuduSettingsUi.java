@@ -176,11 +176,13 @@ final class DuduSettingsUi {
         dialogs.add(d);if(activity instanceof SettingsActivity)((SettingsActivity)activity).trackDialog(d);d.setOnDismissListener(v->{dialogs.remove(d);if(dismissed!=null)dismissed.run();});d.show();fullWindow(d);return d;
     }
     /** Keep the widget preview and actions fixed while its catalogue scrolls. */
-    Dialog showFixedPanel(View panel,Runnable dismissed){
+    Dialog showFixedPanel(View panel,Runnable dismissed){return showFixedPanel(panel,false,dismissed);}
+    Dialog showFixedPanel(View panel,boolean compact,Runnable dismissed){
         Dialog d=new Dialog(activity);d.requestWindowFeature(Window.FEATURE_NO_TITLE);
         int width=activity.getResources().getDisplayMetrics().widthPixels;
         int w=activity.getResources().getConfiguration().screenWidthDp<660?width-dp(20):Math.min(Math.round(width*.85f),layoutDp(1250));
-        int h=Math.min(dp(736),windowHeight()-dp(36));
+        if(compact)w=Math.min(w,Math.min(width-layoutDp(24),layoutDp(700)));
+        int h=Math.min(dp(compact?540:736),windowHeight()-dp(36));
         d.setContentView(backdrop(d,panel,w,h));fullWindow(d);dialogs.add(d);
         d.setOnDismissListener(v->{dialogs.remove(d);dismissed.run();});
         d.show();fullWindow(d);return d;

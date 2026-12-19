@@ -79,4 +79,16 @@
     <string name="mini_debug_visible">Widget visible</string>
     <string name="mini_debug_hidden">Widget hidden</string>
     <string name="mini_debug_failed">Couldn’t open the active package panel.</string>
+    <string name="mini_interactive">Interactive mode</string>
+    <string name="mini_settings">Widget settings</string>
+    <string name="mini_move">Move widget</string>
+    <string name="mini_trip_reset">Reset</string>
+    <string name="mini_trip_confirm">Reset %1$s?</string>
+    <string name="mini_minute_history">Last minute</string>
+    <string name="mini_waiting">Waiting for data</string>
+    <string name="mini_refuel">Refuel</string>
+    <string name="mini_history">Trip history</string>
+    <string name="mini_details">Details</string>
+    <string name="mini_range">Range</string>
+    <string name="mini_remaining">Remaining</string>
 </resources>

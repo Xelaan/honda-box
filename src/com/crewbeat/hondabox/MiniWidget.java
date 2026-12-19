@@ -17,7 +17,7 @@ final class MiniWidget {
     static final int ALL=0, HOME=1, SELECTED=2;
     final Set<String> apps=new LinkedHashSet<>();
     int scope=ALL;
-    boolean background,statusArea,appPage;
+    boolean background,statusArea,appPage,interactive;
     int size=MEDIUM,ink;
     float x,y;
 
@@ -50,6 +50,7 @@ final class MiniWidget {
         w.scope=p.getInt("scope",ALL);
         for(String pkg:p.getString("apps","").split("\\|"))if(!pkg.isEmpty())w.apps.add(pkg);
         w.background=p.getBoolean("background",false);
+        w.interactive=p.getBoolean("interactive",false);
         w.statusArea=p.getBoolean("statusArea",false);
         w.size=validSize(p.getInt("size",MEDIUM));
         w.ink=Math.max(0,Math.min(2,p.getInt("ink",0)));
@@ -60,13 +61,13 @@ final class MiniWidget {
         prefs(c).edit().putBoolean("enabled",true).putBoolean("positioned",true)
                 .putInt("scope",scope).putString("apps",TextUtils.join("|",apps))
                 .putString("fields",TextUtils.join("|",fields)).putBoolean("background",background)
-                .putBoolean("statusArea",statusArea).putInt("size",size).putInt("ink",ink).putFloat("x",fraction(x)).putFloat("y",fraction(y)).apply();
+                .putBoolean("interactive",interactive).putBoolean("statusArea",statusArea).putInt("size",size).putInt("ink",ink).putFloat("x",fraction(x)).putFloat("y",fraction(y)).apply();
         VehicleDataAccess.get(c);
     }
     Bundle bundle(){
         Bundle b=new Bundle();b.putStringArrayList("fields",new ArrayList<>(fields));
         b.putInt("scope",scope);b.putStringArrayList("apps",new ArrayList<>(apps));b.putBoolean("appPage",appPage);
-        b.putBoolean("statusArea",statusArea);b.putBoolean("background",background);b.putInt("size",size);b.putInt("ink",ink);
+        b.putBoolean("interactive",interactive);b.putBoolean("statusArea",statusArea);b.putBoolean("background",background);b.putInt("size",size);b.putInt("ink",ink);
         b.putFloat("x",x);b.putFloat("y",y);return b;
     }
     static MiniWidget draft(Bundle b){
@@ -74,7 +75,7 @@ final class MiniWidget {
         w.scope=b.getInt("scope",ALL);w.appPage=b.getBoolean("appPage");
         if(b.containsKey("apps"))w.apps.addAll(b.getStringArrayList("apps"));
         w.fields.clear();w.fields.addAll(b.getStringArrayList("fields"));
-        w.statusArea=b.getBoolean("statusArea");w.background=b.getBoolean("background");w.size=validSize(b.getInt("size",MEDIUM));w.ink=b.getInt("ink");
+        w.interactive=b.getBoolean("interactive");w.statusArea=b.getBoolean("statusArea");w.background=b.getBoolean("background");w.size=validSize(b.getInt("size",MEDIUM));w.ink=b.getInt("ink");
         w.x=fraction(b.getFloat("x"));w.y=fraction(b.getFloat("y"));return w;
     }
     boolean lightText(boolean night){return ink==0?night:ink==1;}

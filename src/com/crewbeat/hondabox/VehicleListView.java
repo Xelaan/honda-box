@@ -78,6 +78,10 @@ final class VehicleListView extends LinearLayout {
   filter(sourceChanged);
  }
  private String readingValue(VehicleDataClient.Reading r){if(r==null)return "—";if(r.unit.equals("bool")&&Double.isFinite(r.value))return t(r.value==0?"no":"yes");return !r.text.isEmpty()?r.text:number(r.value,r.unit);}
+ void openSensor(Activity a,String id){
+  Row row=rows.get(id);
+  if(row!=null)showSources(a,row);
+ }
  private void showSources(Activity a,Row row){showSources(a,row,null);}
  private void showSources(Activity a,Row row,Dialog parent){LinearLayout body=p.column();VehicleDataClient.Snapshot snapshot=client.snapshot();long now=SystemClock.elapsedRealtime();VehicleDataClient.Reading active=com.crewbeat.vehicle.api.ReadingSources.select(snapshot.readings,row.id,now);List<VehicleDataClient.Sensor> members=sensorGroups.get(row.id);if(members==null)return;boolean ru=I18n.language(a).equals("ru");
   Dialog[] dialog=new Dialog[1];

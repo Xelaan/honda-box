@@ -11,7 +11,7 @@ import android.widget.*;
 import com.crewbeat.vehicle.api.VehicleDataClient;
 import java.util.List;
 
-/** One narrow service window. Only explicit placement mode accepts touches. */
+/** One narrow service window. Touches are opt-in outside placement mode. */
 final class MiniWidgetOverlay {
     // One service-owned window. The placement preview is never counted as the live widget.
     private static boolean showing;
@@ -28,6 +28,7 @@ final class MiniWidgetOverlay {
     private HandlerThread reader;
     private FrameLayout root;
     private MiniWidgetStrip strip;
+    private MiniWidgetPopover popup;
     private LinearLayout controls;
     private WindowManager.LayoutParams params;
     private MiniWidget config;
@@ -89,16 +90,17 @@ final class MiniWidgetOverlay {
                 else if(filter!=null&&!filter.allows(active)){
                     main.post(()->{if(config==active)detach();});
                 }else{
-                    List<String> data=new MiniWidgetData(client,false).values(active.fields);
+                    MiniWidgetData readings=new MiniWidgetData(client,false);
+                    List<String> data=readings.values(active.fields);
                     boolean dark=ThemeSettings.resolve(context).palette.night;
-                    main.post(()->{if(config==active&&!dragging)render(data,dark);});
+                    main.post(()->{if(config==active&&!dragging)render(data,dark,readings);});
                 }
                 worker.postDelayed(this,awake?1000:3000);
             }
         });
     }
     void configurationChanged(){detach();}
-    private void render(List<String> data,boolean dark){
+    private void render(List<String> data,boolean dark,MiniWidgetData readings){
         if(!editing&&MiniWidgetEditor.visible()){detach();return;}
         if(!Settings.canDrawOverlays(context)){if(editing)finishPlacement(false);else close();return;}
         try{
@@ -107,6 +109,7 @@ final class MiniWidgetOverlay {
             int priorW=screenW,priorH=screenH;
             bounds();
             boolean changed=strip.render(data,dark,screenW);
+            if(popup!=null)popup.update(readings,dark);
             if(!changed&&!added&&screenW==priorW&&screenH==priorH)return;
             stripW=Math.min(screenW,strip.getMeasuredWidth());stripH=strip.getMeasuredHeight();
             place(Math.round(config.x*(screenW-stripW)),Math.round(config.y*(screenH-stripH)),added);
@@ -137,7 +140,7 @@ final class MiniWidgetOverlay {
         strip=new MiniWidgetStrip(context,config,dark,false);root.addView(strip);
         int type=Build.VERSION.SDK_INT>=26?WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY:WindowManager.LayoutParams.TYPE_PHONE;
         int flags=WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL;
-        if(!editing)flags|=WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
+        if(!editing&&!config.interactive)flags|=WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
         params=new WindowManager.LayoutParams(1,1,type,flags,PixelFormat.TRANSLUCENT);
         params.gravity=Gravity.TOP|Gravity.LEFT;params.windowAnimations=0;
         // Some launchers expose their top strip as an inset. This only changes
@@ -149,8 +152,9 @@ final class MiniWidgetOverlay {
         }
         params.setTitle(editing?"Honda Box widget placement":"Honda Box status widget");
         // Keep touches available to the app underneath on Android 12 and newer.
-        if(!editing&&Build.VERSION.SDK_INT>=31)params.alpha=.8f;
+        if(!editing&&!config.interactive&&Build.VERSION.SDK_INT>=31)params.alpha=.8f;
         if(!editing){
+            if(config.interactive)popup=new MiniWidgetPopover(context,wm,strip,config,()->refresh(config.bundle()));
             root.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
                 @Override public void onViewAttachedToWindow(View v){windowChanged(true);}
                 @Override public void onViewDetachedFromWindow(View v){windowChanged(false);}
@@ -213,6 +217,7 @@ final class MiniWidgetOverlay {
     }
     private void unavailable(){Toast.makeText(context,I18n.t(R.string.mini_unavailable),Toast.LENGTH_LONG).show();}
     private void detach(){
+        if(popup!=null){popup.dismiss();popup=null;}
         if(root!=null&&root.isAttachedToWindow())try{wm.removeViewImmediate(root);}catch(IllegalArgumentException ignored){}
         root=null;controls=null;strip=null;params=null;dragging=false;
     }

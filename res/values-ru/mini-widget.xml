@@ -79,4 +79,16 @@
     <string name="mini_debug_visible">Виджет показан</string>
     <string name="mini_debug_hidden">Виджет скрыт</string>
     <string name="mini_debug_failed">Не удалось показать активный пакет.</string>
+    <string name="mini_interactive">Интерактивный режим</string>
+    <string name="mini_settings">Настройки виджета</string>
+    <string name="mini_move">Переместить виджет</string>
+    <string name="mini_trip_reset">Сбросить</string>
+    <string name="mini_trip_confirm">Сбросить %1$s?</string>
+    <string name="mini_minute_history">За минуту</string>
+    <string name="mini_waiting">Ожидание данных</string>
+    <string name="mini_refuel">Заправка</string>
+    <string name="mini_history">История</string>
+    <string name="mini_details">Подробнее</string>
+    <string name="mini_range">Запас хода</string>
+    <string name="mini_remaining">Остаток</string>
 </resources>

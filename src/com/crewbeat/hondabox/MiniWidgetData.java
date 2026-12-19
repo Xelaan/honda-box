@@ -11,12 +11,12 @@ import java.util.*;
 final class MiniWidgetData {
     static final String[] POPULAR={
         MiniWidget.TIME,MiniWidget.DISTANCE,"speed","rpm","coolant","voltage",
-        "calc:consumption","calc:tank_range","calc:tank_remaining","calc:trip_current_consumption",
+        "calc:consumption","calc:tank_range","calc:tank_remaining","calc:tank_percent","calc:trip_current_consumption",
         "calc:odometer","calc:gps_speed","calc:gps_compass","clock","sae_01_MIL","fuel","atf","load"
     };
     private static final String[] TRIP={"time","distance","average","moving","idle","max","moving_average","fuel","consumption","cost","coverage","co2"};
     private static final String[] PREFIX={"","calc:trip_current_","calc:trip_a_","calc:trip_b_"};
-    private final Snapshot snapshot;
+    final Snapshot snapshot;
     private final Map<String,Calculated> calculated=new LinkedHashMap<>();
     private final long now;
     final boolean sample;
@@ -89,8 +89,17 @@ final class MiniWidgetData {
         if(c.id.startsWith("gps_"))return c.value; // provider checks the age of the fix
         return snapshot.phase==Phase.LIVE&&c.updatedAt>0&&now>=c.updatedAt&&now-c.updatedAt<=5000?c.value:null;
     }
-    private String value(String id){
+    static final class Point {
+        final Double number;
+        final String unit;
+        Point(Double n,String u){number=n;unit=u;}
+    }
+    String value(String id){
         if(id.equals("clock"))return android.text.format.DateFormat.format("HH:mm",System.currentTimeMillis()).toString();
+        Point point=point(id);
+        return format(id,point.number,point.unit);
+    }
+    Point point(String id){
         Double n=null;String unit=defaultUnit(id);
         if(id.startsWith("calc:")){
             Calculated c=calculated.get(id.substring(5));
@@ -107,6 +116,9 @@ final class MiniWidgetData {
             Double example=example(id);
             if(example!=null){n=example;unit=defaultUnit(id);}
         }
+        return new Point(n,unit);
+    }
+    static String format(String id,Double n,String unit){
         if(id.equals("calc:gps_compass"))return CompassDisplay.format(n,I18n.russian());
         if(unit.equals("bool")||unit.equals("yesno")||unit.equals("noyes")){
             if(n==null)return "—";
@@ -151,7 +163,7 @@ final class MiniWidgetData {
         switch(id){
             case "speed":case "calc:gps_speed":return 48.;case "rpm":return 1850.;
             case "voltage":return 14.2;case "coolant":return 86.;case "calc:tank_range":return 412.;
-            case "calc:tank_remaining":return 40.4;case "calc:odometer":return 285462.;
+            case "calc:tank_remaining":return 40.4;case "calc:tank_percent":return 62.;case "calc:odometer":return 285462.;
             case "calc:consumption":return 8.6;case "calc:gps_compass":return 45.;
             case "sae_01_MIL":return 0.;case "fuel":return 62.;case "load":return 34.;
             case "atf":return 74.;default:return null;

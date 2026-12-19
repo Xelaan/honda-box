@@ -35,11 +35,12 @@ final class MiniWidgetEditor {
     private Button confirm,position;
     private int tab;
     private String dragging;
-    private boolean styling;
+    private Dialog appearanceDialog;
+    private HorizontalScrollView appearancePreview;
     private final Runnable update=new Runnable(){
         @Override public void run(){
             if(!shell.isAttachedToWindow())return;
-            if(dragging==null&&dialog.isShowing()&&shell.hasWindowFocus()){
+            if(dragging==null&&dialog.isShowing()&&(shell.hasWindowFocus()||appearanceDialog!=null)){
                 data=new MiniWidgetData(client,true);
                 if(strip!=null)strip.render(data.values(draft.fields),ui.night,0);
                 hint();
@@ -85,7 +86,7 @@ final class MiniWidgetEditor {
     }
     private static String t(int res){return I18n.t(res);}
     private void hint(){
-        String label=styling?t(R.string.mini_appearance):t(R.string.mini_help);
+        String label=t(R.string.mini_help);
         if(draft.appPage)label=t(draft.scope==MiniWidget.ALL?R.string.mini_everywhere:
                 usageMissing?R.string.mini_usage_help:draft.scope==MiniWidget.HOME?R.string.mini_home_help:R.string.mini_choose_apps);
         String text=(data.sample?t(R.string.mini_sample)+"  ·  ":"")+label;
@@ -101,23 +102,23 @@ final class MiniWidgetEditor {
         if(gap)lp.leftMargin=ui.dp(14);return lp;
     }
     Dialog show(Runnable dismissed){
-        dialog=ui.showFixedPanel(shell,()->{shell.removeCallbacks(update);dismissed.run();});
+        dialog=ui.showFixedPanel(shell,()->{shell.removeCallbacks(update);if(appearanceDialog!=null)appearanceDialog.dismiss();dismissed.run();});
         visiblePanel=new java.lang.ref.WeakReference<>(shell);
         shell.postDelayed(update,1200);return dialog;
     }
     private void defaults(){
         draft.fields.clear();draft.fields.addAll(new MiniWidget().fields);
         draft.scope=MiniWidget.ALL;draft.apps.clear();
-        draft.background=false;draft.statusArea=false;draft.size=MiniWidget.MEDIUM;draft.ink=0;tab=0;
+        draft.interactive=false;draft.background=false;draft.statusArea=false;draft.size=MiniWidget.MEDIUM;draft.ink=0;tab=0;
         rebuildPreview();rebuildBody();
     }
     private void apply(boolean move){
         if(draft.fields.isEmpty()||(draft.scope==MiniWidget.SELECTED&&draft.apps.isEmpty()))return;
         if(draft.scope==MiniWidget.HOME&&MiniWidgetVisibility.defaultHome(a)==null){
-            draft.appPage=true;styling=false;rebuildBody();Toast.makeText(a,t(R.string.mini_home_unknown),Toast.LENGTH_LONG).show();return;
+            draft.appPage=true;rebuildBody();Toast.makeText(a,t(R.string.mini_home_unknown),Toast.LENGTH_LONG).show();return;
         }
         if(draft.scope!=MiniWidget.ALL&&!MiniWidgetVisibility.hasAccess(a)){
-            draft.appPage=true;styling=false;rebuildBody();MiniWidgetVisibility.openUsageSettings(a);return;
+            draft.appPage=true;rebuildBody();MiniWidgetVisibility.openUsageSettings(a);return;
         }
         if(!Settings.canDrawOverlays(a)){
             Toast.makeText(a,t(R.string.mini_need_permission),Toast.LENGTH_LONG).show();
@@ -140,17 +141,19 @@ final class MiniWidgetEditor {
         if(adding)preview.post(()->preview.fullScroll(View.FOCUS_RIGHT));
     }
     private void rebuildPreview(){
-        preview.removeAllViews();strip=null;
+        HorizontalScrollView target=appearancePreview==null?preview:appearancePreview;
+        target.removeAllViews();strip=null;
         boolean valid=!draft.fields.isEmpty();
         refreshActions();
         LinearLayout center=ui.row();center.setGravity(Gravity.CENTER);
-        preview.addView(center,new FrameLayout.LayoutParams(-2,-1));
+        target.addView(center,new FrameLayout.LayoutParams(-2,-1));
         if(!valid){center.addView(ui.text(t(R.string.mini_empty),18,ui.muted));return;}
         strip=new MiniWidgetStrip(a,draft,ui.night,true);
         strip.render(data.values(draft.fields),ui.night,0);
         if(!draft.background&&draft.lightText(ui.night)!=ui.night)
             center.setBackground(ui.shape(ui.night?0xFFE1E7F0:0xFF484F58,12));
         center.addView(strip,new LinearLayout.LayoutParams(-2,-2));
+        if(appearancePreview!=null)return;
         for(int i=0;i<draft.fields.size();i++){
             String id=draft.fields.get(i);View chip=strip.getChildAt(i);
             chip.setOnClickListener(v->toggle(id));chip.setOnLongClickListener(v->beginDrag(v,id));
@@ -167,7 +170,7 @@ final class MiniWidgetEditor {
     private boolean dropOnPreview(DragEvent e){
         if(e.getLocalState()!=this||dragging==null)return false;
         int target=0;
-        for(int i=1;i<strip.getChildCount();i++)if(e.getX()>=strip.getChildAt(i).getLeft())target=i;
+        for(int i=1;i<draft.fields.size();i++)if(e.getX()>=strip.getChildAt(i).getLeft())target=i;
         switch(e.getAction()){
             case DragEvent.ACTION_DRAG_LOCATION:
                 for(int i=0;i<strip.getChildCount();i++)strip.getChildAt(i).setAlpha(i==target?.38f:1f);
@@ -211,7 +214,7 @@ final class MiniWidgetEditor {
             label.setSingleLine();label.setEllipsize(TextUtils.TruncateAt.END);
             label.setMaxWidth(ui.dp(178));button.addView(label);
         }
-        button.setOnClickListener(v->{draft.appPage=!draft.appPage;styling=false;rebuildBody();});
+        button.setOnClickListener(v->{draft.appPage=!draft.appPage;rebuildBody();});
         appsButton=button;
         header.addView(button,new FrameLayout.LayoutParams(-2,ui.touchTarget(),Gravity.START|Gravity.CENTER_VERTICAL));
     }
@@ -219,15 +222,13 @@ final class MiniWidgetEditor {
         usageMissing=draft.scope!=MiniWidget.ALL&&!MiniWidgetVisibility.hasAccess(a);
         refreshActions();appsHeader();hint();badges.clear();body.removeAllViews();
         if(modeButton!=null)header.removeView(modeButton);
-        modeButton=ui.headerIcon(styling?"list":"gear",t(styling?R.string.mini_sensors:R.string.mini_appearance),
-                ()->{draft.appPage=false;styling=!styling;rebuildBody();});
+        modeButton=ui.headerIcon("gear",t(R.string.mini_appearance),this::appearance);
         modeButton.setTag("mini-appearance");
         header.addView(modeButton,new FrameLayout.LayoutParams(ui.touchTarget(),ui.touchTarget(),Gravity.END|Gravity.CENTER_VERTICAL));
         if(draft.appPage){
             new MiniWidgetApps(a,ui,draft,this::refreshActions).show(body,this::rebuildBody,()->MiniWidgetVisibility.openUsageSettings(a));
             return;
         }
-        if(styling){appearance();return;}
         String[] labels={t(R.string.mini_popular),t(R.string.mini_current),"Trip A","Trip B",t(R.string.mini_calculated),t(R.string.mini_sensors)};
         View tabs=ui.segments("mini-tab",labels,tab,i->{tab=i;rebuildBody();});
         for(int i=0;i<labels.length;i++){
@@ -273,22 +274,39 @@ final class MiniWidgetEditor {
         cell.setOnClickListener(v->toggle(id));cell.setOnLongClickListener(v->beginDrag(v,id));return cell;
     }
     private void appearance(){
-        ScrollView sc=new ScrollView(a);body.addView(sc,new LinearLayout.LayoutParams(-1,-1));
+        if(appearanceDialog!=null)return;
+        LinearLayout panel=ui.column();panel.setTag("mini-appearance-panel");
+        panel.setPadding(ui.dp(26),ui.dp(16),ui.dp(26),ui.dp(16));
+        panel.setBackground(ui.shape(ui.dialog,28));
+        TextView heading=ui.text(t(R.string.mini_appearance),25,ui.text);
+        heading.setGravity(Gravity.CENTER);panel.addView(heading);
+        appearancePreview=new HorizontalScrollView(a);
+        appearancePreview.setHorizontalScrollBarEnabled(false);appearancePreview.setFillViewport(true);
+        panel.addView(appearancePreview,-1,Math.max(ui.dp(80),Math.round(54*a.getResources().getDisplayMetrics().density)));
+        ScrollView sc=new ScrollView(a);panel.addView(sc,new LinearLayout.LayoutParams(-1,0,1));
         LinearLayout column=ui.column();sc.addView(column);
-        LinearLayout toggles=narrow?ui.column():ui.row();
-        column.addView(toggles);
-        LinearLayout fill=ui.column(),edge=ui.column();
-        toggles.addView(fill,narrow?new LinearLayout.LayoutParams(-1,-2):new LinearLayout.LayoutParams(0,-2,1));
-        LinearLayout.LayoutParams ep=narrow?new LinearLayout.LayoutParams(-1,-2):new LinearLayout.LayoutParams(0,-2,1);
-        if(!narrow)ep.leftMargin=ui.dp(30);toggles.addView(edge,ep);
-        ui.primaryRow(fill,"mini-solid",t(R.string.mini_background),draft.background,null,on->{draft.background=on;rebuildPreview();});
-        ui.primaryRow(edge,"mini-edge",t(R.string.mini_status_area),draft.statusArea,null,on->draft.statusArea=on);
-        ui.add(column,ui.text(t(R.string.mini_size),18,ui.text));
-        ui.add(column,ui.segments("mini-size",new String[]{t(R.string.mini_extra_small),t(R.string.mini_small),
+        appearanceControls(column);rebuildPreview();
+        appearanceDialog=ui.showFixedPanel(panel,true,()->{
+            appearanceDialog=null;appearancePreview=null;
+            if(dialog.isShowing())rebuildPreview();
+        });
+    }
+    private void appearanceControls(LinearLayout column){
+        column.removeAllViews();
+        ui.primaryRow(column,"mini-solid",t(R.string.mini_background),draft.background,null,on->{draft.background=on;rebuildPreview();});
+        ui.primaryRow(column,"mini-edge",t(R.string.mini_status_area),draft.statusArea,null,on->draft.statusArea=on);
+        ui.primaryRow(column,"mini-interactive",t(R.string.mini_interactive),draft.interactive,null,on->{draft.interactive=on;rebuildPreview();});
+        choice(column,R.string.mini_size,ui.segments("mini-size",new String[]{t(R.string.mini_extra_small),t(R.string.mini_small),
                 t(R.string.mini_normal),t(R.string.mini_large)},draft.size-MiniWidget.EXTRA_SMALL,
-                i->{draft.size=MiniWidget.EXTRA_SMALL+i;rebuildPreview();rebuildBody();}));
-        ui.add(column,ui.text(t(R.string.mini_text),18,ui.text));
-        ui.add(column,ui.segments("mini-ink",new String[]{t(R.string.mini_auto),t(R.string.mini_light),t(R.string.mini_dark)},
-                draft.ink,i->{draft.ink=i;rebuildPreview();rebuildBody();}));
+                i->{draft.size=MiniWidget.EXTRA_SMALL+i;rebuildPreview();appearanceControls(column);}));
+        choice(column,R.string.mini_text,ui.segments("mini-ink",new String[]{t(R.string.mini_auto),t(R.string.mini_light),t(R.string.mini_dark)},
+                draft.ink,i->{draft.ink=i;rebuildPreview();appearanceControls(column);}));
+    }
+    private void choice(LinearLayout column,int title,View control){
+        LinearLayout group=narrow?ui.column():ui.row();
+        group.setGravity(Gravity.CENTER_VERTICAL);
+        group.addView(ui.text(t(title),18,ui.text),narrow?-1:ui.dp(128),-2);
+        group.addView(control,new LinearLayout.LayoutParams(narrow?-1:0,-2,1));
+        ui.add(column,group);
     }
 }

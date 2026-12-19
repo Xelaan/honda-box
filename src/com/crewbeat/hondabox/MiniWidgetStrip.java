@@ -27,6 +27,12 @@ final class MiniWidgetStrip extends LinearLayout {
             v.setTag("mini-reading-"+id);v.setMaxLines(1);
             addView(v,new LayoutParams(-2,-2));
         }
+        if(config.interactive){
+            TextView more=new TextView(c);
+            more.setText("⋮");more.setGravity(Gravity.CENTER);more.setIncludeFontPadding(false);
+            more.setTag("mini-more");more.setContentDescription(I18n.t(R.string.mini_settings));
+            addView(more,new LayoutParams(-2,-2));
+        }
     }
     private int px(float dp){return Math.round(dp*density);}
     boolean render(List<String> data,boolean dark,int width){
@@ -63,6 +69,13 @@ final class MiniWidgetStrip extends LinearLayout {
         for(int i=0;i<getChildCount();i++){
             TextView v=(TextView)getChildAt(i);
             v.setPadding(space,0,space,0);v.setTextSize(TypedValue.COMPLEX_UNIT_PX,px(font));
+            if(i==config.fields.size()){
+                v.setTextColor(config.textColor(night));v.setMinWidth(height);
+                v.setMinHeight(preview?Math.max(height,px(44)):height);
+                v.setTextSize(TypedValue.COMPLEX_UNIT_PX,px(font*1.25f));
+                v.setShadowLayer(px(1.5f),0,0,config.lightText(night)?0xB0000000:0xBFFFFFFF);
+                continue;
+            }
             v.setCompoundDrawables(new MiniWidgetIcon(config.fields.get(i),icon),null,null,null);
             v.setCompoundDrawablePadding(px(font*.23f));v.setMinHeight(preview?Math.max(height,px(44)):height);
         }

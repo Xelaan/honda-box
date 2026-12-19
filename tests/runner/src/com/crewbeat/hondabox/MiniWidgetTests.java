@@ -41,6 +41,13 @@ public final class MiniWidgetTests extends Instrumentation {
         event.setSource(InputDevice.SOURCE_TOUCHSCREEN);
         try{getUiAutomation().injectInputEvent(event,true);}finally{event.recycle();}
     }
+    private void tapWidget(View child)throws Exception{
+        int[] xy=new int[2];child.getLocationOnScreen(xy);
+        long now=SystemClock.uptimeMillis();
+        for(int a:new int[]{MotionEvent.ACTION_DOWN,MotionEvent.ACTION_UP})
+            pointer(now,a,xy[0]+child.getWidth()/2,xy[1]+child.getHeight()/2);
+        waitForIdleSync();Thread.sleep(240);
+    }
     private void drag(View start,View end,boolean hold)throws Exception{
         int[] from=new int[2];int[] to=new int[2];start.getLocationOnScreen(from);
         from[0]+=start.getWidth()/2;from[1]+=start.getHeight()/2;
@@ -319,7 +326,12 @@ public final class MiniWidgetTests extends Instrumentation {
             click(tag("mini-tab-5"));click(tag("mini-add-intake"));check(draft.fields.contains("intake"),"sensor catalogue");
             check(!MiniWidget.enabled(c),"draft is not applied during selection");
             click(tag("mini-default"));check(draft.fields.equals(original.fields),"restore defaults");
-            click(tag("mini-appearance"));click(tag("mini-solid"));click(tag("mini-edge"));
+            Dialog catalogue=editor;
+            click(tag("mini-appearance"));
+            DuduSettingsUi settingsUi=(DuduSettingsUi)field(activity,"ui");
+            editor=settingsUi.dialogs.get(settingsUi.dialogs.size()-1);
+            check(editor!=catalogue&&tag("mini-appearance-panel")!=null,"separate appearance dialog");
+            click(tag("mini-solid"));click(tag("mini-edge"));
             check(tag("mini-size-2").isSelected()&&draft.textDp()==20,"medium remains default");
             click(tag("mini-size-1"));check(draft.size==MiniWidget.SMALL&&draft.textDp()==16,"original small size");
             click(tag("mini-size-0"));
@@ -332,7 +344,12 @@ public final class MiniWidgetTests extends Instrumentation {
             click(tag("mini-size-3"));click(tag("mini-ink-1"));
             check(draft.background&&draft.ink==1&&draft.size==MiniWidget.LARGE&&draft.textDp()==24,"appearance controls");
             check(MiniWidget.draft(draft.bundle()).statusArea,"status area travels with draft");
-            shot("appearance");click(tag("mini-default"));click(tag("mini-appearance"));
+            check(!draft.interactive,"passive by default");
+            click(tag("mini-interactive"));
+            check(MiniWidget.draft(draft.bundle()).interactive&&tag("mini-more")!=null,"interactive preview");
+            shot("appearance");click(tag("settings-backdrop"));editor=catalogue;
+            check(tag("mini-more")!=null&&tag("mini-add-voltage")!=null,"draft returns to catalogue");
+            click(tag("mini-default"));
             click(tag("mini-add-voltage"));
             draft.ink=1;
             runOnMainSync(()->{
@@ -375,6 +392,75 @@ public final class MiniWidgetTests extends Instrumentation {
             check(MiniWidget.read(c).size==MiniWidget.EXTRA_SMALL,"extra small saved");
             check(params.height==Math.round(12*1.84f*density)&&params.width<mediumWidth,"extra small live dimensions");
             shot("extra-small");
+            next.size=MiniWidget.MEDIUM;next.statusArea=false;next.background=true;
+            next.interactive=true;next.fields.add("calc:trip_a_distance");next.save(c);
+            runOnMainSync(()->overlay.refresh(null));Thread.sleep(1100);
+            View live=(View)field(overlay,"strip");Object popup=field(overlay,"popup");
+            tapWidget(live.findViewWithTag("mini-reading-speed"));
+            check("speed".equals(field(popup,"selected")),"open sensor");
+            check(((View)field(popup,"panel")).findViewWithTag("mini-details")!=null,"sensor shortcut");
+            shot("trend");
+            tapWidget(live.findViewWithTag("mini-reading-"+MiniWidget.TIME));
+            check(((View)field(popup,"panel")).findViewWithTag("mini-reset")==null,"current trip has no reset");
+            tapWidget(live.findViewWithTag("mini-reading-calc:trip_a_distance"));
+            View card=(View)field(popup,"panel");shot("trip-card");
+            tapWidget(card.findViewWithTag("mini-reset"));
+            check(card.findViewWithTag("mini-confirm-reset")!=null,"reset needs confirmation");
+            long down=SystemClock.uptimeMillis();
+            pointer(down,MotionEvent.ACTION_DOWN,12,110);pointer(down,MotionEvent.ACTION_UP,12,110);
+            Thread.sleep(250);check(field(popup,"panel")==null,"tap outside dismisses");
+            VehicleDataClient demoClient=VehicleDataAccess.get(c);
+            MiniWidgetData beforeReset=new MiniWidgetData(demoClient,false);
+            check(beforeReset.snapshot.demo&&beforeReset.point("calc:trip_a_distance").number>0,"cancel preserves demo trip");
+            tapWidget(live.findViewWithTag("mini-reading-calc:trip_a_distance"));
+            card=(View)field(popup,"panel");
+            tapWidget(card.findViewWithTag("mini-reset"));
+            tapWidget(card.findViewWithTag("mini-confirm-reset"));
+            MiniWidgetData afterReset=new MiniWidgetData(demoClient,false);
+            Double distance=afterReset.point("calc:trip_a_distance").number;
+            check(distance==null||distance==0,"confirmed reset clears Trip A");
+            check(Objects.equals(beforeReset.point("calc:trip_b_distance").number,
+                    afterReset.point("calc:trip_b_distance").number),"reset preserves Trip B");
+            tapWidget(live.findViewWithTag("mini-more"));
+            View menu=(View)field(popup,"panel");
+            check(menu.findViewWithTag("mini-settings")!=null,"settings shortcut");
+            tapWidget(menu.findViewWithTag("mini-move"));Thread.sleep(450);
+            click(((View)field(overlay,"root")).findViewWithTag("mini-cancel"));
+            next.fields.remove("calc:trip_a_distance");next.fields.add("calc:trip_b_time");
+            next.x=1;next.y=1;next.save(c);
+            runOnMainSync(()->overlay.refresh(null));Thread.sleep(620);
+            live=(View)field(overlay,"strip");popup=field(overlay,"popup");
+            tapWidget(live.findViewWithTag("mini-reading-calc:trip_b_time"));
+            card=(View)field(popup,"panel");
+            int[] pos=new int[2],bar=new int[2];card.getLocationOnScreen(pos);live.getLocationOnScreen(bar);
+            check(pos[1]+card.getHeight()<=bar[1],"bottom placement opens above");
+            shot("trip-bottom");
+            tapWidget(live.findViewWithTag("mini-more"));
+            ActivityMonitor settings=addMonitor(SettingsActivity.class.getName(),null,false);
+            tapWidget(((View)field(popup,"panel")).findViewWithTag("mini-settings"));
+            Activity opened=waitForMonitorWithTimeout(settings,3000);removeMonitor(settings);
+            waitForIdleSync();check(opened!=null&&field(opened,"detail")!=null,"direct editor shortcut");
+            runOnMainSync(opened::finish);waitForIdleSync();
+            next.fields.remove("calc:trip_b_time");
+            List<String> tanks=Arrays.asList("calc:tank_remaining","calc:tank_percent","calc:tank_range");
+            next.fields.addAll(tanks);next.x=0;next.y=0;next.save(c);
+            runOnMainSync(()->overlay.refresh(null));
+            for(int retry=0;retry<40&&field(overlay,"strip")==null;retry++)Thread.sleep(100);
+            waitForIdleSync();check(field(overlay,"strip")!=null,"strip resumes after editor closes");
+            live=(View)field(overlay,"strip");popup=field(overlay,"popup");
+            for(String id:tanks){
+                tapWidget(live.findViewWithTag("mini-reading-"+id));
+                card=(View)field(popup,"panel");
+                check(card.findViewWithTag("mini-refuel")!=null&&card.findViewWithTag("mini-full")!=null,"tank actions "+id);
+                check(((Map<?,?>)field(popup,"values")).keySet().containsAll(tanks),"combined tank metrics");
+                if(id.endsWith("percent"))shot("tank");
+            }
+            ActivityMonitor carMonitor=addMonitor(CarInfoActivity.class.getName(),null,false);
+            tapWidget(card.findViewWithTag("mini-refuel"));
+            Activity car=waitForMonitorWithTimeout(carMonitor,4000);removeMonitor(carMonitor);
+            waitForIdleSync();check(car!=null&&field(field(car,"overview"),"tankSummary")!=null,"refuel opens tank form");
+            runOnMainSync(car::finish);waitForIdleSync();
+            next.fields.removeAll(tanks);next.interactive=false;
             next.fields.add("intake");next.save(c);Set<String> inputs=new HashSet<>();
             MiniWidget.includeSensors(c,inputs);
             check(inputs.contains("intake")&&inputs.contains("speed")&&!inputs.contains(MiniWidget.TIME),"raw widget sensors requested");

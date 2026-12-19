@@ -103,9 +103,27 @@ public final class CarInfoActivity extends Activity {
 
  @Override protected void onStart(){super.onStart();client.setReadMode(page==4?2:page==1?1:3);ui.post(tick);}
  @Override protected void onStop(){ui.removeCallbacks(tick);super.onStop();}
- @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);openRefuelIntent();}
- private void openRefuelIntent(){String action=getIntent().getStringExtra("refuelAction");if(action==null)return;getIntent().removeExtra("refuelAction");if(page!=0)choosePage(0);if(overview!=null)overview.openRefuel(action.equals("full"));}
- @Override protected void onResume(){super.onResume();openRefuelIntent();client.setAwake(BackgroundRecovery.awake(this));client.setScreenActive(true);}
+ @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);openQuickAction();}
+ private void openQuickAction(){
+  Intent intent=getIntent();
+  String refuel=intent.getStringExtra("refuelAction");
+  if(refuel!=null){
+   intent.removeExtra("refuelAction");choosePage(0);
+   if(overview!=null)overview.openRefuel("full".equals(refuel));
+   return;
+  }
+  String action=intent.getStringExtra("widgetAction");
+  if(action==null)return;
+  String key=intent.getStringExtra("widgetKey");
+  intent.removeExtra("widgetAction");intent.removeExtra("widgetKey");
+  switch(action){
+   case "faults":choosePage(3);break;
+   case "analysis":choosePage(7);break;
+   case "history":choosePage(7);fuelAnalysis.openTripHistory(key);break;
+   case "sensor":choosePage(4);sensorList.render();sensorList.openSensor(this,key);break;
+  }
+ }
+ @Override protected void onResume(){super.onResume();openQuickAction();client.setAwake(BackgroundRecovery.awake(this));client.setScreenActive(true);}
  @Override protected void onPause(){rememberPosition();client.setReadMode(3);client.setScreenActive(false);super.onPause();}
  @Override protected void onDestroy(){if(style!=null)style.close();super.onDestroy();}
  @Override protected void onSaveInstanceState(Bundle b){rememberPosition();b.putInt("page",page);b.putInt("sidebarY",sidebarY);b.putInt("sidebarX",sidebarX);super.onSaveInstanceState(b);}

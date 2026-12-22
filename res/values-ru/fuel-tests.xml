@@ -49,4 +49,26 @@
     <string name="obd_fuel_profile_slow">Медленно · raw CAN · интервал 40 мс</string>
     <string name="obd_fuel_profile_auto">Медленно · автоформатирование ELM</string>
     <string name="obd_fuel_profile_elm_default">ELM по умолчанию · длинные ответы</string>
+    <string name="obd_fuel_cu2_title">Тесты Accord CU2</string>
+    <string name="obd_fuel_cu2_help">Проводите тесты на стоянке. Общий запуск отправляет семь запросов чтения. Экспортируйте последние 70 попыток до смены адаптера или закрытия Honda Box.</string>
+    <string name="obd_fuel_cu2_log">Показать / скрыть запрос и ответ</string>
+    <string name="obd_fuel_test_cu2_pressure">Давление масла</string>
+    <string name="obd_fuel_test_cu2_gear">Передача</string>
+    <string name="obd_fuel_test_cu2_mixture">Состав смеси и лямбда</string>
+    <string name="obd_fuel_test_cu2_oil">Уровень и температура масла двигателя</string>
+    <string name="obd_fuel_test_cu2_odometer">Пробег</string>
+    <string name="obd_fuel_test_cu2_misfires">Пропуски зажигания 1–4</string>
+    <string name="obd_fuel_test_cu2_vtc">Нагрузка VTC</string>
+    <string name="obd_fuel_value_oil_pressure">Давление масла</string>
+    <string name="obd_fuel_value_gear">Передача</string>
+    <string name="obd_fuel_value_afr">Воздух / топливо</string>
+    <string name="obd_fuel_value_lambda">Лямбда</string>
+    <string name="obd_fuel_value_oil_level">Уровень масла двигателя</string>
+    <string name="obd_fuel_value_oil_temperature">Температура масла двигателя</string>
+    <string name="obd_fuel_value_odometer">Пробег</string>
+    <string name="obd_fuel_value_misfire1">Пропуски в цилиндре 1</string>
+    <string name="obd_fuel_value_misfire2">Пропуски в цилиндре 2</string>
+    <string name="obd_fuel_value_misfire3">Пропуски в цилиндре 3</string>
+    <string name="obd_fuel_value_misfire4">Пропуски в цилиндре 4</string>
+    <string name="obd_fuel_value_vtc">Нагрузка VTC</string>
 </resources>

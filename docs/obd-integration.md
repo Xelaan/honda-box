@@ -94,8 +94,13 @@ calculation inputs. With neither owner active the socket closes. Leaving
 connection settings always cancels discovery. Settings → Vehicle uses the same
 DUDU controls, dialog, choice rows, help and typography as the other settings.
 ACC sleep and main service shutdown also suspend it. The selected adapter and
-enabled preference persist, so returning resumes connection when awake. Manual
-Disconnect disables reconnection until another explicit adapter selection.
+enabled preference persist, so returning resumes connection when awake.
+If Bluetooth starts later than the head unit, the service signals the waiting
+OBD worker when Android reports Bluetooth is on. While the radio or permission
+is unavailable, the worker also rechecks readiness every 10 seconds. These
+checks do not scan or send commands. The diagnostic trace records the wait
+reason and resumption. ACC OFF cancels the wait. Manual Disconnect disables
+reconnection until another explicit adapter selection.
 Retry, incomplete replies and session changes cannot present old data as live.
 Demo is explicitly labelled and never opens Bluetooth; demo samples are discarded
 when demo ends. No trip logging or cloud transfer is added.

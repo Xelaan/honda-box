@@ -196,6 +196,22 @@ adb -s emulator-5558 shell am instrument -w com.crewbeat.hondabox.tests/com.crew
 
 This uses a fake provider to exercise every button, EN/RU and day/night, receive-filter validation, Run all, busy/connection/Demo gating, raw expansion, JSON export and cancellation on screen exit. It also exercises the real provider queue with its worker disabled. Screenshots are labelled synthetic and saved under the app external `fuel-preview` directory. No physical Bluetooth/CAN connection is made.
 
+## Background OBD wake
+
+Use a disposable Android 14 emulator with Bluetooth, the full beta and the test
+runner installed. This test toggles the emulator radio and sends ACC events.
+It checks for a connection attempt with the coolant widget on screen and no
+foreground activity. It also checks that ACC OFF and manual Disconnect prevent
+reconnection. A real adapter is unnecessary.
+
+```sh
+adb -s emulator-5558 shell pm grant com.crewbeat.hondabox android.permission.BLUETOOTH_CONNECT
+adb -s emulator-5558 shell pm grant com.crewbeat.hondabox android.permission.BLUETOOTH_SCAN
+adb -s emulator-5558 shell appops set com.crewbeat.hondabox SYSTEM_ALERT_WINDOW allow
+adb -s emulator-5558 shell am force-stop com.crewbeat.hondabox
+adb -s emulator-5558 shell am instrument -w com.crewbeat.hondabox.tests/com.crewbeat.hondabox.ObdWakeTests
+```
+
 ## Fuel adapter comparisons (0.9 Beta 9)
 
 Run `python3 tests/run_obd_tests.py --require-backend` and `python3 tests/run_obd_transport_tests.py --require-backend`. The latter compiles the actual Classic and BLE transports against scripted Android sockets/GATT, covering fragmented notifications, prompt completion, partial/silent timeouts, delayed Classic replies beyond four seconds, cancellation, and bounded diagnostics. These are synthetic tests, not hardware validation. `ObdFuelTests` also checks the default Slow selection and prevents changing the mode during an active batch. See [fuel tests](fuel-tests.md).

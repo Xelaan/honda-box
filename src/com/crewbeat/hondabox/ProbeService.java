@@ -1,9 +1,11 @@
 package com.crewbeat.hondabox;
 
 import android.app.*;
+import android.bluetooth.BluetoothAdapter;
 import android.content.*;
 import android.content.pm.*;
 import android.os.*;
+import com.crewbeat.vehicle.api.VehicleDataClient;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -29,7 +31,15 @@ public class ProbeService extends Service {
     private long lastWakeAt=-1;
     private final BroadcastReceiver wakeReceiver=new BroadcastReceiver(){@Override public void onReceive(Context c,Intent i){
         String action=i==null?null:i.getAction();
-        if(BackgroundRecovery.ACC_OFF.equals(action)){
+        if(BluetoothAdapter.ACTION_STATE_CHANGED.equals(action)){
+            // Bluetooth often starts after ACC ON. A radio event alone must never wake the car.
+            if(i.getIntExtra(BluetoothAdapter.EXTRA_STATE,BluetoothAdapter.ERROR)==BluetoothAdapter.STATE_ON){
+                worker.post(()->{
+                    if(active&&BackgroundSettings.wanted(c)&&BackgroundRecovery.awake(c))
+                        VehicleDataAccess.get(c).onBluetoothReady();
+                });
+            }
+        }else if(BackgroundRecovery.ACC_OFF.equals(action)){
             BackgroundRecovery.notePower(c,false);androidMedia.reset();final PendingResult pending=goAsync();
             if(!worker.post(()->{try{prepareForSleep();}finally{pending.finish();}}))pending.finish();
         }else if(Intent.ACTION_SCREEN_ON.equals(action)||BackgroundRecovery.ACC_ON.equals(action)){
@@ -95,6 +105,7 @@ public class ProbeService extends Service {
         // Fulfil startForegroundService immediately, including rejected/racing start requests.
         showNotification();
         state.processAsHondaAccord(AccordCompatibility.enabled(this));state.recording(DiagnosticSettings.enabled(this));state.carMenuMemory.restore(getSharedPreferences("carMenuMemory",MODE_PRIVATE).getString("received",""));state.radioPresets.restore(getSharedPreferences("radioPresets",MODE_PRIVATE).getString("received",""));state.auxSource(SourceSettings.aux(this));state.auxName(SourceSettings.auxName(this));unknownOverlay=new UnknownOverlay(this);trackOverlay=new TrackOverlay(this);carMenuOverlay=new CarMenuOverlay(this); audioScreens=new AudioSourceController(this);androidMedia=new AuxPlaybackController(this); overlay = new VolumeOverlay(this);sourceOverlay=new SourceOverlay(this);climateOverlay=new ClimateOverlay(this);climateStrip=new ClimateStripOverlay(this,climateOverlay); thread = new HandlerThread("FytProbeIPC"); thread.start(); worker = new Handler(thread.getLooper());IntentFilter wakeFilter=new IntentFilter(Intent.ACTION_SCREEN_ON);wakeFilter.addAction(BackgroundRecovery.ACC_ON);wakeFilter.addAction(BackgroundRecovery.ACC_OFF);
+        wakeFilter.addAction(BluetoothAdapter.ACTION_STATE_CHANGED);
         if(Build.VERSION.SDK_INT>=33)registerReceiver(wakeReceiver,wakeFilter,Context.RECEIVER_EXPORTED);else registerReceiver(wakeReceiver,wakeFilter);
 
     }
@@ -157,8 +168,10 @@ public class ProbeService extends Service {
         state.log("SERVICE START: "+startReason);
         if(tripSummary==null){tripSummary=new TripSummaryOverlay(this);tripSummary.start();}
         if(fuelReminders==null){fuelReminders=new FuelReminders(this);fuelReminders.start();}
-        VehicleDataAccess.get(this).setServiceActive(true);
-        VehicleDataAccess.get(this).setAwake(BackgroundRecovery.awake(this));
+        // A sticky restart during ACC OFF must not briefly open the saved adapter.
+        VehicleDataClient vehicle=VehicleDataAccess.get(this);
+        vehicle.setAwake(BackgroundRecovery.awake(this));
+        vehicle.setServiceActive(true);
         miniWidget.refresh(null);
         if(intent==null||(intent!=null&&intent.getBooleanExtra("backgroundStart",false)))audioScreens.backgroundStart();
         showNotification();

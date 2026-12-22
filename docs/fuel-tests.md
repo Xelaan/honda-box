@@ -1,6 +1,26 @@
 # Fuel-reading experiments
 
-Available in the complete **0.9 Beta 10** build. Open **Settings → About → Debug → Fuel tests**, or **Settings → Vehicle → OBD adapter → Fuel tests · Debug**. Connect the selected OBD adapter first; stop Torque while Honda Box owns it. Park before running tests.
+Park before testing and connect the selected OBD adapter. Close any other app using the adapter.
+
+## Accord CU2 tests
+
+In the full Beta 18 build, open **Settings → Vehicle → OBD adapter → Accord CU2 tests**. Each button reads one block. **Run all tests** reads just the seven blocks below.
+
+| Request | Transmit ID | Experimental readings |
+| --- | --- | --- |
+| `22 2203` | `18DA1DF1` | Oil pressure |
+| `22 2221` | `18DA1DF1` | Gear |
+| `22 2611` | `18DA11F1` | Air/fuel ratio and lambda |
+| `22 2666` | `18DA11F1` | Engine oil level and temperature |
+| `22 2660` | `18DA1DF1` | Odometer |
+| `22 2663` | `18DA1DF1` | Misfire counts for cylinders 1–4 |
+| `22 2662` | `18DA11F1` | VTC duty |
+
+Use **Show / hide request and response** to inspect each exchange. **Export results** saves up to 70 attempts under `obd.accordCU2Tests` in the diagnostic JSON, including CAN IDs, requests, replies, outcomes and decoded candidates. Export before selecting another adapter, switching to Demo or closing Honda Box. These readings do not update the calculated odometer or other trip data.
+
+## Fuel tests
+
+Open **Settings → About → Debug → Fuel tests** for the full list. For direct requests, open **Settings → Vehicle → OBD adapter → Fuel tests · 01 2F / 22 2623**.
 
 Press an individual button or **Run all tests**. Each selected request runs once on the same serialized worker as ordinary polling. Normal polling pauses during the batch. These are a fixed allowlist of read requests, never a DID/address sweep. No diagnostic write, reset, actuator or adaptation service is sent. The Honda/TSX enhanced-polling preference is not required for these explicit tests.
 

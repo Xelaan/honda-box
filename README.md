@@ -1,6 +1,6 @@
 # Honda Box
 
-**[0.9 Beta 17](https://github.com/Xelaan/honda-box/releases/tag/v0.9-beta.17)** — interactive status bar widget with trip summaries, sensor charts and refuelling shortcuts. [Beta notes](docs/releases/v0.9-beta.17.md) · [Build details](docs/obd-integration.md). The full beta includes a separately maintained OBD provider. Its source and research data stay private.
+**[0.9 Beta 18](https://github.com/Xelaan/honda-box/releases/tag/v0.9-beta.18)** — automatic OBD reconnect after parking and seven experimental Accord CU2 tests with request and response logs. [Beta notes](docs/releases/v0.9-beta.18.md) · [Build details](docs/obd-integration.md). The full beta includes a separately maintained OBD provider. Its source and research data stay private.
 
 An Android companion for Honda's original audio and climate system on FYT head units, with profile-specific BSJ/XBS and LZ/HZ support. Native Java, built without Gradle or a cloud service. [Русский](README.ru.md).
 

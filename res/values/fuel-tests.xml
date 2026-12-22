@@ -49,4 +49,26 @@
     <string name="obd_fuel_profile_slow">Slow · raw CAN · 40 ms spacing</string>
     <string name="obd_fuel_profile_auto">Slow · ELM automatic formatting</string>
     <string name="obd_fuel_profile_elm_default">ELM defaults · long replies</string>
+    <string name="obd_fuel_cu2_title">Accord CU2 tests</string>
+    <string name="obd_fuel_cu2_help">Park before testing. Run all sends seven read requests. Export the last 70 attempts before changing adapters or closing Honda Box.</string>
+    <string name="obd_fuel_cu2_log">Show / hide request and response</string>
+    <string name="obd_fuel_test_cu2_pressure">Oil pressure</string>
+    <string name="obd_fuel_test_cu2_gear">Gear</string>
+    <string name="obd_fuel_test_cu2_mixture">Air/fuel ratio and lambda</string>
+    <string name="obd_fuel_test_cu2_oil">Engine oil level and temperature</string>
+    <string name="obd_fuel_test_cu2_odometer">Odometer</string>
+    <string name="obd_fuel_test_cu2_misfires">Misfires 1–4</string>
+    <string name="obd_fuel_test_cu2_vtc">VTC duty</string>
+    <string name="obd_fuel_value_oil_pressure">Oil pressure</string>
+    <string name="obd_fuel_value_gear">Gear</string>
+    <string name="obd_fuel_value_afr">Air/fuel ratio</string>
+    <string name="obd_fuel_value_lambda">Lambda</string>
+    <string name="obd_fuel_value_oil_level">Engine oil level</string>
+    <string name="obd_fuel_value_oil_temperature">Engine oil temperature</string>
+    <string name="obd_fuel_value_odometer">Odometer</string>
+    <string name="obd_fuel_value_misfire1">Cylinder 1 misfires</string>
+    <string name="obd_fuel_value_misfire2">Cylinder 2 misfires</string>
+    <string name="obd_fuel_value_misfire3">Cylinder 3 misfires</string>
+    <string name="obd_fuel_value_misfire4">Cylinder 4 misfires</string>
+    <string name="obd_fuel_value_vtc">VTC duty</string>
 </resources>

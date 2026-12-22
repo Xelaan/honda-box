@@ -20,13 +20,13 @@ public final class ObdFuelTests extends Instrumentation {
                 activity=startActivitySync(new Intent(c,ObdFuelTestsActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));waitForIdleSync();Thread.sleep(200);
                 runOnMainSync(()->{
                     check(fake.calls==before,"opening screen sends no tests");check(fake.visible&&fake.testVisible,"visible Debug screen owns test permission");
-                    for(FuelTest test:FuelTest.values())check(tag("fuel-test-"+test.name()) instanceof Button,"all candidate buttons present: "+test);
+                    for(FuelTest test:FuelTest.values())if(!test.cu2())check(tag("fuel-test-"+test.name()) instanceof Button,"all candidate buttons present: "+test);
                     check(tag("fuel-run-all").isEnabled(),"live session enables tests");
                     tag("fuel-test-ENGINE_11").performClick();check(fake.last.equals(Collections.singletonList(FuelTest.ENGINE_11)),"individual button queues only its selected request");
                     check(fake.selectedProfile==FuelProfile.ELM_DEFAULT,"default flow control with long replies is selected");check(!tag("fuel-profile").isEnabled(),"queued profile cannot be changed");
                     check(!tag("fuel-run-all").isEnabled()&&tag("fuel-stop").isEnabled(),"running batch cannot be doubled");tag("fuel-stop").performClick();check(!fake.running,"stop cancels batch");check(((Spinner)tag("fuel-profile")).getCount()==4,"all comparison profiles available");
                     EditText filter=(EditText)tag("fuel-filter");filter.setText("FFFFFFFF");int calls=fake.calls;tag("fuel-run-all").performClick();check(fake.calls==calls&&filter.getError()!=null,"invalid CAN filter never reaches provider");
-                    filter.setText("18daf111");tag("fuel-run-all").performClick();check(fake.last.size()==FuelTest.values().length&&new HashSet<>(fake.last).size()==fake.last.size(),"Run all uses unique fixed candidates");check(fake.filter.equals("18DAF111"),"receive filter normalized");tag("fuel-stop").performClick();
+                    filter.setText("18daf111");tag("fuel-run-all").performClick();check(fake.last.size()==FuelTest.values().length-7&&fake.last.stream().noneMatch(FuelTest::cu2)&&new HashSet<>(fake.last).size()==fake.last.size(),"Run all uses unique fixed candidates");check(fake.filter.equals("18DAF111"),"receive filter normalized");tag("fuel-stop").performClick();
                     fake.demo=true;refresh();check(!tag("fuel-run-all").isEnabled(),"demo cannot run hardware tests");fake.demo=false;fake.phase=Phase.RETRYING;refresh();check(!tag("fuel-run-all").isEnabled(),"reconnecting session cannot queue tests");fake.phase=Phase.LIVE;
                     fake.supported=false;refresh();check(!tag("fuel-run-all").isEnabled(),"missing provider disables experiments");fake.supported=true;
                     fake.seed();refresh();check(tag("fuel-result-ENGINE_11")!=null&&tag("fuel-export").isEnabled(),"completed results can be exported");tag("fuel-show-raw-ENGINE_11").performClick();check(tag("fuel-raw-ENGINE_11").getVisibility()==View.VISIBLE,"raw response expandable");
@@ -35,6 +35,30 @@ public final class ObdFuelTests extends Instrumentation {
                 });waitForIdleSync();screenshot(lang+"-"+mode);
                 runOnMainSync(()->{tag("fuel-test-CLUSTER").performClick();activity.finish();});waitForIdleSync();check(!fake.running&&!fake.testVisible,"leaving Debug cancels pending tests");
             }
+            activity=startActivitySync(new Intent(c,ObdFuelTestsActivity.class).putExtra("accordCu2",true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            waitForIdleSync();
+            runOnMainSync(()->{
+                for(FuelTest test:FuelTest.values())check((tag("fuel-test-"+test.name())!=null)==test.cu2(),"CU2 group "+test);
+                tag("fuel-run-all").performClick();
+                check(fake.last.size()==7&&fake.last.stream().allMatch(FuelTest::cu2),"CU2 reads only");
+                tag("fuel-stop").performClick();
+                tag("fuel-test-CU2_GEAR").performClick();
+                check(fake.last.equals(Collections.singletonList(FuelTest.CU2_GEAR)),"individual gear");
+                tag("fuel-stop").performClick();
+                fake.results=Collections.singletonList(new FuelResult(FuelTest.CU2_GEAR,FuelOutcome.RESPONSE,"222221","18DAF11D",
+                    "18DAF11D101B622221000000","00","test\nAccord CU2: TX 222221\nRX 18DAF11D101B622221000000",SystemClock.elapsedRealtime(),false,Collections.singletonList(new FuelValue("gear",5,""))));
+                refresh();
+                check(((TextView)tag("fuel-value-gear")).getText().toString().contains("5"),"gear visible");
+                tag("fuel-show-raw-CU2_GEAR").performClick();
+                check(((TextView)tag("fuel-raw-CU2_GEAR")).getText().toString().contains("TX 222221"),"transcript visible");
+                try{
+                    org.json.JSONObject item=ObdDiagnostics.export(c).getJSONArray("accordCU2Tests").getJSONObject(0);
+                    check(item.getString("txCanId").equals("18DA1DF1")&&item.getString("rxCanId").equals("18DAF11D")
+                        &&item.getString("raw").equals(fake.results.get(0).raw)&&item.getString("detail").contains("TX 222221")
+                        &&item.getJSONArray("candidateValues").getJSONObject(0).getDouble("value")==5,"CU2 log");
+                }catch(Exception e){throw new RuntimeException(e);}
+            });
+            waitForIdleSync();screenshot("cu2");runOnMainSync(activity::finish);waitForIdleSync();
             // Exercise the real queue and ownership guards without starting its worker.
             VehicleDataClient provider=(VehicleDataClient)Class.forName("com.crewbeat.obd.android.AndroidObdClient").getConstructor(Context.class).newInstance(c);
             check(!provider.runFuelTests(Arrays.asList(FuelTest.values()),""),"real provider rejects hidden/offline requests");
@@ -51,6 +75,7 @@ public final class ObdFuelTests extends Instrumentation {
     }
     static final class Fake implements VehicleDataClient {
         FuelProfile selectedProfile;Phase phase=Phase.LIVE;boolean demo,supported=true,visible,testVisible,running;int calls;String filter="";List<FuelTest>last=Collections.emptyList();List<FuelResult>results=new ArrayList<>();
+        public List<FuelResult> cu2Log(){return results;}
         void seed(){results=Collections.singletonList(new FuelResult(FuelTest.ENGINE_11,FuelOutcome.RESPONSE,"222613","18DAF111","18DAF1111039622613FFE000\r18DAF111210000C00086007E\r18DAF1112217FE03675403A2","FF E0 00 ...","Synthetic UI fixture; no vehicle connected.",SystemClock.elapsedRealtime(),false,Arrays.asList(new FuelValue("level",50.2,"%"),new FuelValue("average",50,"%"))));}
         public boolean fuelTestsAvailable(){return supported;}public FuelReport fuelReport(){return new FuelReport(running,running?last.get(0):null,running?last.size()-1:0,"TEST FIXTURE · no car",results);}
         public void setFuelTestScreenActive(boolean active){testVisible=active;if(!active)cancelFuelTests();}public boolean runFuelTests(List<FuelTest>tests,String filter){calls++;last=new ArrayList<>(tests);this.filter=filter;running=true;return true;}public boolean runFuelTests(List<FuelTest> tests,String filter,FuelProfile profile){selectedProfile=profile;return runFuelTests(tests,filter);}public void cancelFuelTests(){running=false;}

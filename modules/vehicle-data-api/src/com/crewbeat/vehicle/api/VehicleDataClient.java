@@ -135,7 +135,20 @@ public interface VehicleDataClient {
     default Diagnostics diagnostics(){return new Diagnostics("","",0,Collections.emptyList());}
     /** Fixed, user-triggered diagnostic experiments. Never scheduled as normal sensors. */
     enum FuelTest { STANDARD, ENGINE_11, ENGINE_10, ENGINE_ALT_11, ENGINE_ALT_10,
-        DIESEL_11, DIESEL_10, CLUSTER, RANGE, CONSUMPTION, PASSIVE_CAN, STANDARD_DA11 }
+        DIESEL_11, DIESEL_10, CLUSTER, RANGE, CONSUMPTION, PASSIVE_CAN, STANDARD_DA11,
+        CU2_PRESSURE("1D","222203",10), CU2_GEAR("1D","222221",24),
+        CU2_MIXTURE("11","222611",10), CU2_OIL("11","222666",12),
+        CU2_ODOMETER("1D","222660",46), CU2_MISFIRES("1D","222663",42),
+        CU2_VTC("11","222662",29);
+
+        public final String target,command;
+        public final int minimumBytes;
+        FuelTest(){this("","",0);}
+        FuelTest(String target,String command,int minimumBytes){
+            this.target=target;this.command=command;this.minimumBytes=minimumBytes;
+        }
+        public boolean cu2(){return minimumBytes>0;}
+    }
     enum FuelOutcome { RESPONSE, NO_DATA, NEGATIVE_RESPONSE, INVALID_RESPONSE, ADAPTER_UNSUPPORTED, ERROR, CANCELLED, CAPTURED }
     final class FuelValue {
         public final String id,unit;public final double value;
@@ -155,6 +168,7 @@ public interface VehicleDataClient {
         public FuelReport(boolean running,FuelTest active,int remaining,String deviceName,List<FuelResult> results){this.running=running;this.active=active;this.remaining=remaining;this.deviceName=deviceName;this.results=Collections.unmodifiableList(new ArrayList<>(results));}
     }
     enum FuelProfile { BASELINE, SLOW, AUTO, ELM_DEFAULT }
+    default List<FuelResult> cu2Log(){return Collections.emptyList();}
     default boolean fuelTestsAvailable(){return false;}
     default FuelReport fuelReport(){return new FuelReport(false,null,0,"",Collections.emptyList());}
     /** Only the visible Debug fuel-test screen owns permission to enqueue an experiment. */
@@ -243,6 +257,8 @@ public interface VehicleDataClient {
     /** Existing Honda Box foreground service can keep recording while another screen is open. */
     void setServiceActive(boolean active);
     void setAwake(boolean awake);
+    /** A radio-ready hint may unblock a pending connection. It must never power up or enable OBD. */
+    default void onBluetoothReady(){}
     /** Only the head unit's explicit accessory power-off event, never a screen or app pause. */
     default void onAccessoryPowerOff(){setAwake(false);}
     void setEnginePage(boolean engine);

@@ -179,9 +179,7 @@ final class MiniWidgetPopover {
                 panel.addView(action(t(R.string.gps_title),"mini-gps",()->settings("gps")));
             else if(id.equals("fuel")||id.equals("calc:consumption")||id.equals("calc:fuel_rate")||id.equals("calc:range"))
                 panel.addView(action(t(R.string.obd_fuel_analysis),"mini-analysis",()->car("analysis",id)));
-            else if(id.startsWith("calc:"))
-                panel.addView(action(t(R.string.obd_calculation_profile),"mini-profile",()->settings("obd-calculation")));
-            else if(!id.equals("clock"))
+            else if(!id.startsWith("calc:")&&!id.equals("clock"))
                 panel.addView(action(t(R.string.mini_details),"mini-details",()->car("sensor",id)));
         }
     }

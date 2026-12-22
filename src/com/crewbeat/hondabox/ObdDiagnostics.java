@@ -12,7 +12,10 @@ final class ObdDiagnostics {
         JSONObject out=new JSONObject().put("phase",s.phase.name()).put("problem",s.problem.name()).put("device",s.deviceName).put("transport",client.selectedDeviceId().startsWith("ble:")?"BLE":"Classic").put("protocol",s.protocol).put("enhanced",s.enhanced).put("demo",s.demo).put("stage",d.stage).put("lastError",d.lastError).put("connectionAttempts",d.connectionAttempts);
         JSONArray trace=new JSONArray();for(VehicleDataClient.DiagnosticEntry e:d.entries)trace.put(new JSONObject().put("atMs",e.atMs).put("kind",e.kind).put("detail",e.detail));out.put("trace",trace);
         VehicleDataClient.FuelReport fuel=client.fuelReport();JSONArray fuelResults=new JSONArray();
-        for(VehicleDataClient.FuelResult r:fuel.results){JSONArray candidates=new JSONArray();for(VehicleDataClient.FuelValue v:r.values)candidates.put(new JSONObject().put("id",v.id).put("value",v.value).put("unit",v.unit));fuelResults.put(new JSONObject().put("test",r.test.name()).put("outcome",r.outcome.name()).put("request",r.request).put("ecu",r.ecu).put("raw",r.raw).put("payload",r.payload).put("detail",r.detail).put("atMs",r.atMs).put("experimental",r.experimental).put("truncated",r.truncated).put("candidateValues",candidates));}
+        for(VehicleDataClient.FuelResult r:fuel.results)fuelResults.put(probeResult(r));
+        JSONArray cu2=new JSONArray();
+        for(VehicleDataClient.FuelResult r:client.cu2Log())cu2.put(probeResult(r));
+        out.put("accordCU2Tests",cu2);
         out.put("fuelTests",new JSONObject().put("device",fuel.deviceName).put("running",fuel.running).put("active",fuel.active==null?JSONObject.NULL:fuel.active.name()).put("remaining",fuel.remaining).put("results",fuelResults));
         JSONArray readings=new JSONArray();for(VehicleDataClient.Reading r:s.readings.values())readings.put(new JSONObject().put("id",r.id).put("name",r.name).put("value",Double.isFinite(r.value)?r.value:JSONObject.NULL).put("text",r.text).put("unit",r.unit).put("source",r.source).put("ageMs",Math.max(0,now-r.updatedAt)).put("experimental",r.experimental));out.put("lastReadings",readings);
         JSONArray sensors=new JSONArray();
@@ -32,4 +35,15 @@ final class ObdDiagnostics {
         return out;
     }
     private ObdDiagnostics(){}
+    private static JSONObject probeResult(VehicleDataClient.FuelResult r)throws JSONException{
+        JSONArray candidates=new JSONArray();
+        for(VehicleDataClient.FuelValue v:r.values)
+            candidates.put(new JSONObject().put("id",v.id).put("value",v.value).put("unit",v.unit));
+        JSONObject result=new JSONObject().put("test",r.test.name()).put("outcome",r.outcome.name())
+                .put("request",r.request).put("ecu",r.ecu).put("raw",r.raw).put("payload",r.payload)
+                .put("detail",r.detail).put("atMs",r.atMs).put("experimental",r.experimental)
+                .put("truncated",r.truncated).put("candidateValues",candidates);
+        if(r.test.cu2())result.put("txCanId","18DA"+r.test.target+"F1").put("rxCanId","18DAF1"+r.test.target);
+        return result;
+    }
 }

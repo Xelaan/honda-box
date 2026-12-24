@@ -33,7 +33,8 @@ final class ObdSettings {
   Button info=ui.button(t(R.string.obd_open_car_info),false,()->activity.startActivity(new Intent(activity,CarInfoActivity.class)));info.setTag("obd-open-car-info");LinearLayout links=ui.row();links.addView(system,new LinearLayout.LayoutParams(0,-2,1));LinearLayout.LayoutParams infoParams=new LinearLayout.LayoutParams(0,-2,1);infoParams.leftMargin=ui.dp(12);links.addView(info,infoParams);ui.add(box,links);
   Button cu2=ui.button(I18n.t(R.string.obd_fuel_cu2_title),false,()->activity.startActivity(new Intent(activity,ObdFuelTestsActivity.class).putExtra("accordCu2",true)));
   cu2.setTag("obd-cu2-tests");ui.add(box,cu2);
-  Button directFuel=ui.button(I18n.language(activity).equals("ru")?"Тесты топлива · 01 2F / 22 2623":"Fuel tests · 01 2F / 22 2623",false,()->activity.startActivity(new Intent(activity,ObdFuelTestsActivity.class).putExtra("directFuelOnly",true)));directFuel.setTag("obd-direct-fuel-test");ui.add(box,directFuel);
+  Button directFuel=ui.button(t(R.string.obd_fuel_check_title),false,()->activity.startActivity(new Intent(activity,ObdFuelTestsActivity.class)));
+  directFuel.setTag("obd-direct-fuel-test");ui.add(box,directFuel);
   Button export=ui.button(t(R.string.obd_export_log),false,()->{if(activity instanceof SettingsActivity)((SettingsActivity)activity).exportObdLog();});export.setTag("obd-export-log");ui.add(box,export);
   android.content.res.ColorStateList colors=new android.content.res.ColorStateList(new int[][]{new int[]{-android.R.attr.state_enabled},new int[]{}},new int[]{ui.muted,ui.text});scan.setTextColor(colors);disconnect.setTextColor(new android.content.res.ColorStateList(new int[][]{new int[]{-android.R.attr.state_enabled},new int[]{}},new int[]{ui.muted,ui.accentText}));
   client.setAwake(BackgroundRecovery.awake(activity));client.setScreenActive(true);handler.post(tick);return box;

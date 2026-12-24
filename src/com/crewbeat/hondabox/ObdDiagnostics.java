@@ -11,12 +11,12 @@ final class ObdDiagnostics {
         VehicleDataClient client=VehicleDataAccess.get(context);VehicleDataClient.Snapshot s=client.snapshot();VehicleDataClient.Diagnostics d=client.diagnostics();long now=SystemClock.elapsedRealtime();
         JSONObject out=new JSONObject().put("phase",s.phase.name()).put("problem",s.problem.name()).put("device",s.deviceName).put("transport",client.selectedDeviceId().startsWith("ble:")?"BLE":"Classic").put("protocol",s.protocol).put("enhanced",s.enhanced).put("demo",s.demo).put("stage",d.stage).put("lastError",d.lastError).put("connectionAttempts",d.connectionAttempts);
         JSONArray trace=new JSONArray();for(VehicleDataClient.DiagnosticEntry e:d.entries)trace.put(new JSONObject().put("atMs",e.atMs).put("kind",e.kind).put("detail",e.detail));out.put("trace",trace);
-        VehicleDataClient.FuelReport fuel=client.fuelReport();JSONArray fuelResults=new JSONArray();
-        for(VehicleDataClient.FuelResult r:fuel.results)fuelResults.put(probeResult(r));
-        JSONArray cu2=new JSONArray();
-        for(VehicleDataClient.FuelResult r:client.cu2Log())cu2.put(probeResult(r));
-        out.put("accordCU2Tests",cu2);
-        out.put("fuelTests",new JSONObject().put("device",fuel.deviceName).put("running",fuel.running).put("active",fuel.active==null?JSONObject.NULL:fuel.active.name()).put("remaining",fuel.remaining).put("results",fuelResults));
+        VehicleDataClient.FuelReport fuel=client.fuelReport();
+        out.put("accordCU2Tests",probeResults(client.cu2Log()));
+        out.put("fuelTests",new JSONObject().put("device",fuel.deviceName).put("running",fuel.running)
+                .put("active",fuel.active==null?JSONObject.NULL:fuel.active.name()).put("remaining",fuel.remaining)
+                .put("results",probeResults(fuel.results)).put("latestCheck",probeResults(fuel.latestCheck))
+                .put("previousCheck",probeResults(fuel.previousCheck)));
         JSONArray readings=new JSONArray();for(VehicleDataClient.Reading r:s.readings.values())readings.put(new JSONObject().put("id",r.id).put("name",r.name).put("value",Double.isFinite(r.value)?r.value:JSONObject.NULL).put("text",r.text).put("unit",r.unit).put("source",r.source).put("ageMs",Math.max(0,now-r.updatedAt)).put("experimental",r.experimental));out.put("lastReadings",readings);
         JSONArray sensors=new JSONArray();
         for(VehicleDataClient.Sensor sensor:s.sensors)sensors.put(new JSONObject().put("id",sensor.id)
@@ -35,6 +35,11 @@ final class ObdDiagnostics {
         return out;
     }
     private ObdDiagnostics(){}
+    private static JSONArray probeResults(java.util.List<VehicleDataClient.FuelResult> results)throws JSONException{
+        JSONArray array=new JSONArray();
+        for(VehicleDataClient.FuelResult result:results)array.put(probeResult(result));
+        return array;
+    }
     private static JSONObject probeResult(VehicleDataClient.FuelResult r)throws JSONException{
         JSONArray candidates=new JSONArray();
         for(VehicleDataClient.FuelValue v:r.values)
@@ -44,6 +49,9 @@ final class ObdDiagnostics {
                 .put("detail",r.detail).put("atMs",r.atMs).put("experimental",r.experimental)
                 .put("truncated",r.truncated).put("candidateValues",candidates);
         if(r.test.cu2())result.put("txCanId","18DA"+r.test.target+"F1").put("rxCanId","18DAF1"+r.test.target);
+        else if(r.test==VehicleDataClient.FuelTest.ENGINE_11||r.test==VehicleDataClient.FuelTest.ENGINE_ALT_11)
+            result.put("txCanId","18DA11F1").put("rxCanId","18DAF111");
+        else if(r.test==VehicleDataClient.FuelTest.PASSIVE_CAN_11)result.put("monitorProtocol",6);
         return result;
     }
 }

@@ -4,7 +4,7 @@ Park before testing and connect the selected OBD adapter. Close any other app us
 
 ## Accord CU2 tests
 
-In the full Beta 18 build, open **Settings → Vehicle → OBD adapter → Accord CU2 tests**. Each button reads one block. **Run all tests** reads just the seven blocks below.
+In the full beta, open **Settings → Vehicle → OBD adapter → Accord CU2 tests**. Each button reads one block. **Run all tests** reads just the seven blocks below.
 
 | Request | Transmit ID | Experimental readings |
 | --- | --- | --- |
@@ -18,22 +18,31 @@ In the full Beta 18 build, open **Settings → Vehicle → OBD adapter → Accor
 
 Use **Show / hide request and response** to inspect each exchange. **Export results** saves up to 70 attempts under `obd.accordCU2Tests` in the diagnostic JSON, including CAN IDs, requests, replies, outcomes and decoded candidates. Export before selecting another adapter, switching to Demo or closing Honda Box. These readings do not update the calculated odometer or other trip data.
 
-## Fuel tests
+## Fuel check
 
-Open **Settings → About → Debug → Fuel tests** for the full list. For direct requests, open **Settings → Vehicle → OBD adapter → Fuel tests · 01 2F / 22 2623**.
+Open **Settings → Vehicle → OBD adapter → Fuel check**. **Settings → About → Debug → Fuel tests** opens the same screen.
 
-Press an individual button or **Run all tests**. Each selected request runs once on the same serialized worker as ordinary polling. Normal polling pauses during the batch. These are a fixed allowlist of read requests, never a DID/address sweep. No diagnostic write, reset, actuator or adaptation service is sent. The Honda/TSX enhanced-polling preference is not required for these explicit tests.
+1. Park with the adapter connected and tap **Run fuel check**. Honda Box reads DA11 `22 2613` and `22 2623` once each using the long-reply profile. A silent 11-bit CAN recording follows for up to 3 seconds or 16 KiB. Normal polling pauses during these steps.
+2. Tap **Save log** and choose a file. A missing reply or a failed recording is useful evidence too. A reply alone cannot establish a fuel quantity.
+3. After refueling, let the gauge settle and repeat. Keep both files and note how many litres you added.
+
+The JSON contains the current run in `obd.fuelTests.latestCheck` and the preceding completed run in `obd.fuelTests.previousCheck`. A cancelled run does not displace the last completed comparison. Changing adapters, switching Demo or ending the process clears this in-memory history. Individual tests remain separate in `obd.fuelTests.results`, which keeps the latest result per command and target.
+
+## More tests
+
+Tap **More tests** for individual commands, timing profiles and the full **Run all tests** batch. Only that full batch includes the cluster, diesel and standard fuel tests. Explicit requests share the polling worker. No diagnostic writes, resets, actuator operations or automatic retries are sent. The enhanced-polling preference is optional.
 
 | Button | Request | Transmit header | Candidate fields |
 | --- | --- | --- | --- |
 | Standard fuel | `01 2F` | Existing standard functional header | Standard percentage, including valid zero |
 | Engine 11 / Engine 10 | `22 2613` | `18DA11F1` / `18DA10F1` | Level: byte 11 × 100/255; average: bytes 12–13 / 10 |
-| Engine alternate 11 / 10 | `22 2623` | `18DA11F1` / `18DA10F1` | Level: byte 11 × 100/255 |
+| Engine alternate 11 / 10 | `22 2623` | `18DA11F1` / `18DA10F1` | Raw data only. Fuel mapping unverified. |
 | Diesel 11 / Diesel 10 | `22 2516` | `18DA11F1` / `18DA10F1` | Level: byte 29 × 100/255 |
 | Cluster fuel | `22 7029` | `18DA60F1` | Sender: bytes 10–11; gauge: 12–13; stopped: 14–15; each /100 litres |
 | Cluster range | `22 702A` | `18DA60F1` | Raw only; no range formula asserted |
 | Cluster consumption | `22 702B` | `18DA60F1` | Raw only; no consumption formula asserted |
-| Passive CAN | `AT MA` | No diagnostic request during capture | At most 3 seconds or 16 KiB, then stop and wait for prompt |
+| 11-bit CAN | `AT SP 6` then `AT MA` | Silent capture | All IDs, up to 3 seconds or 16 KiB |
+| Connected CAN | `AT MA` | No diagnostic request during capture | At most 3 seconds or 16 KiB, then stop and wait for prompt |
 
 Byte indexes above are zero-based **after ISO-TP reassembly and removal of `62 DID_hi DID_lo`**. Two-byte candidates use big-endian order. Custom mappings come from the locally researched Honda diagnostic definitions and require validation on the actual vehicle. A positive reply does not establish that every byte/field is supported. Zero-filled unused fields must not be mistaken for an empty tank. Out-of-range average percentages are omitted. Other candidate results remain visible as experimental evidence; none updates the normal fuel gauge, supported-sensor catalogue, range estimate, or trip calculations.
 
@@ -41,7 +50,9 @@ Expected physical responses reverse the tester/module addresses, for example `18
 
 ## Passive recording
 
-The optional filter accepts exactly three hex digits (`000`–`7FF`) or eight (`00000000`–`1FFFFFFF`). It is a receive filter only. Blank records all IDs on the currently connected CAN protocol; it cannot reach a separate B-CAN network or discover a fuel CAN ID automatically. No arbitrary transmit command or sender wiring experiment is exposed.
+The quick check temporarily selects protocol 6 for silent recording and restores the detected polling protocol afterwards. The preceding DA11 requests use protocol 7. No diagnostic requests are sent during the recording. See the [ELM327 protocol and monitoring commands](https://www.elmelectronics.com/wp-content/uploads/2016/07/ELM327DSH.pdf).
+
+The optional filter on **Connected CAN** accepts exactly three hex digits (`000`–`7FF`) or eight (`00000000`–`1FFFFFFF`). It is a receive filter only. Blank records all IDs on the currently connected CAN protocol; it cannot reach a separate B-CAN network or discover a fuel CAN ID automatically. No arbitrary transmit command or sender wiring experiment is exposed.
 
 The adapter must acknowledge silent monitoring (`AT CSM1`) and disabled automatic flow control (`AT CFC0`). The capture stops with a character and consumes the prompt before normal requests resume. Byte/time limits and adapter `BUFFER FULL` are reported. A failed stop, lost connection or failed restoration forces reconnect instead of sending ordinary requests into a running monitor. A reconnect repeats warm reset if the first command only stopped an old monitor stream.
 
@@ -82,7 +93,7 @@ A completed test restores normal addressing, automatic formatting/flow control, 
 1. Select one adapter, connect, and choose ELM defaults · long replies. Start with Classic for the current first-frame-only investigation.
 2. Try Engine 11 `22 2613` and `22 2623`, or Run all. Export the results.
 3. For comparison, choose the earlier Slow · ELM automatic formatting or Slow · raw CAN mode, repeat, and export again. Use Baseline if a direct Beta 8 comparison is needed.
-4. Repeat with the other adapter. Export before switching: results are cleared when changing devices and each repeated request replaces its previous result.
+4. Repeat with the other adapter. Export before switching: results are cleared when changing devices and each repeated individual request replaces its previous result.
 
 Results include the selected mode, elapsed duration, full bounded raw reply and failure details. Both transports preserve partial timeout data (up to the existing 32 KiB response limit), without decoding it as a completed result. BLE fuel reads additionally log the first 64 notification boundaries with byte counts and hex payloads, including the Android 10 callback path. The in-memory trace retains at most 1000 entries, 2048 characters each; it is exported only on request.
 
@@ -100,4 +111,4 @@ The [ELM327 flow-control documentation](https://www.elmelectronics.com/wp-conten
 
 After a completed or rejected setup, the app restores `ATNL` if long-message mode was attempted, then normal polling addressing, flow control and timing. Failed restoration causes reconnection. After a timeout without a prompt, it sends no further commands on that session, preserves partial data, and reconnects. Passive capture is unchanged.
 
-The motivating Classic logs showed first-frame-only positive replies for both engine DIDs with AUTO, and no bytes with either raw profile. That makes the distinct default flow-control / long-message setup a targeted next comparison. Synthetic tests require both settings to produce a complete response, verify that no custom flow-control commands leak into this mode, and cover rejected settings, missing prompts and failed restoration. No complete physical CU2 fuel reply is assumed.
+The motivating Classic logs showed first-frame-only positive replies for both engine DIDs with AUTO, and no bytes with either raw profile. That makes the distinct default flow-control / long-message setup a targeted next comparison. Synthetic tests require both settings to produce a complete response, verify that no custom flow-control commands leak into this mode, and cover rejected settings, missing prompts and failed restoration. Complete ECU replies still need independent validation against tank readings.

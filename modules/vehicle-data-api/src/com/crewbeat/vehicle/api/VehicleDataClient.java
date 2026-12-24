@@ -139,7 +139,12 @@ public interface VehicleDataClient {
         CU2_PRESSURE("1D","222203",10), CU2_GEAR("1D","222221",24),
         CU2_MIXTURE("11","222611",10), CU2_OIL("11","222666",12),
         CU2_ODOMETER("1D","222660",46), CU2_MISFIRES("1D","222663",42),
-        CU2_VTC("11","222662",29);
+        CU2_VTC("11","222662",29), PASSIVE_CAN_11;
+
+        /** A single explicit check. Monitor last so a lost stop prompt cannot cost us the ECU replies. */
+        public static final List<FuelTest> QUICK_CHECK=Collections.unmodifiableList(
+                Arrays.asList(ENGINE_11, ENGINE_ALT_11, PASSIVE_CAN_11));
+        public boolean passive(){return this==PASSIVE_CAN || this==PASSIVE_CAN_11;}
 
         public final String target,command;
         public final int minimumBytes;
@@ -164,8 +169,18 @@ public interface VehicleDataClient {
     }
     final class FuelReport {
         public final boolean running;public final FuelTest active;public final int remaining;
-        public final String deviceName;public final List<FuelResult> results;
-        public FuelReport(boolean running,FuelTest active,int remaining,String deviceName,List<FuelResult> results){this.running=running;this.active=active;this.remaining=remaining;this.deviceName=deviceName;this.results=Collections.unmodifiableList(new ArrayList<>(results));}
+        public final String deviceName;
+        public final List<FuelResult> results, latestCheck, previousCheck;
+        public FuelReport(boolean running,FuelTest active,int remaining,String deviceName,List<FuelResult> results){
+            this(running,active,remaining,deviceName,results,Collections.emptyList(),Collections.emptyList());
+        }
+        public FuelReport(boolean running,FuelTest active,int remaining,String deviceName,Collection<FuelResult> results,
+                          List<FuelResult> latestCheck,List<FuelResult> previousCheck){
+            this.running=running;this.active=active;this.remaining=remaining;this.deviceName=deviceName;
+            this.results=Collections.unmodifiableList(new ArrayList<>(results));
+            this.latestCheck=Collections.unmodifiableList(new ArrayList<>(latestCheck));
+            this.previousCheck=Collections.unmodifiableList(new ArrayList<>(previousCheck));
+        }
     }
     enum FuelProfile { BASELINE, SLOW, AUTO, ELM_DEFAULT }
     default List<FuelResult> cu2Log(){return Collections.emptyList();}

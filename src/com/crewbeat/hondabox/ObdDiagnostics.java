@@ -13,6 +13,10 @@ final class ObdDiagnostics {
         JSONArray trace=new JSONArray();for(VehicleDataClient.DiagnosticEntry e:d.entries)trace.put(new JSONObject().put("atMs",e.atMs).put("kind",e.kind).put("detail",e.detail));out.put("trace",trace);
         VehicleDataClient.FuelReport fuel=client.fuelReport();
         out.put("accordCU2Tests",probeResults(client.cu2Log()));
+        VehicleDataClient.FuelSampling sampling=client.fuelSampling();
+        out.put("fuelSampling",new JSONObject().put("version",1).put("enabled",sampling.enabled)
+                .put("paused",sampling.paused).put("writeFailed",sampling.writeFailed)
+                .put("samples",new JSONArray(client.fuelSamplingLog())));
         out.put("fuelTests",new JSONObject().put("device",fuel.deviceName).put("running",fuel.running)
                 .put("active",fuel.active==null?JSONObject.NULL:fuel.active.name()).put("remaining",fuel.remaining)
                 .put("results",probeResults(fuel.results)).put("latestCheck",probeResults(fuel.latestCheck))

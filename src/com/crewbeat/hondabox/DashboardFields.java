@@ -2,7 +2,7 @@ package com.crewbeat.hondabox;
 import android.app.*;import android.content.*;import android.view.*;import android.widget.*;import java.util.*;
 final class DashboardFields {
  private static final String TRIP_DISTANCES="calc:trip_current_distance|calc:trip_a_distance|calc:trip_b_distance";
- static LinkedHashSet<String> defaults(String target){return new LinkedHashSet<>(Arrays.asList(((target.equals("engine")?"":TRIP_DISTANCES+"|")+(target.equals("engine")?"rpm|coolant|voltage|intake|load|short_trim|long_trim|throttle|maf|map|advance|runtime":"rpm|speed|coolant|calc:consumption|calc:trip_current_consumption|calc:tank_remaining|calc:tank_range|voltage|calc:odometer")).split("\\|")));}
+ static LinkedHashSet<String> defaults(String target){return new LinkedHashSet<>(Arrays.asList(((target.equals("engine")?"":TRIP_DISTANCES+"|")+(target.equals("engine")?"rpm|coolant|voltage|intake|load|short_trim|long_trim|throttle|maf|map|advance|runtime":"rpm|speed|coolant|calc:consumption|calc:trip_current_consumption|calc:tank_remaining|calc:fuel_possible|calc:tank_range|voltage|calc:odometer")).split("\\|")));}
  static LinkedHashSet<String> read(Context c,String target){
   SharedPreferences prefs=c.getSharedPreferences(target,0);String saved=prefs.getString("fields",null);
   LinkedHashSet<String> fields=saved==null?defaults(target):saved.isEmpty()?new LinkedHashSet<>():new LinkedHashSet<>(Arrays.asList(saved.split("\\|")));
@@ -14,6 +14,7 @@ final class DashboardFields {
   if(!prefs.getBoolean("conditional-mil-v1",false)){
    // Remove the former default only when the saved layout still matches it.
    LinkedHashSet<String> previous=defaults(target);
+   if(!fields.contains("calc:fuel_possible"))previous.remove("calc:fuel_possible");
    if(target.equals("engine")){previous.addAll(Arrays.asList(TRIP_DISTANCES.split("\\|")));}
    previous.add("sae_01_MIL");
    if(fields.equals(previous))fields.remove("sae_01_MIL");
@@ -22,6 +23,15 @@ final class DashboardFields {
   if(target.equals("engine")&&!prefs.getBoolean("engine-no-trips-v1",false)){
    fields.removeIf(id->id.startsWith("calc:trip_"));
    prefs.edit().putString("fields",android.text.TextUtils.join("|",fields)).putBoolean("engine-no-trips-v1",true).apply();
+  }
+  if(target.equals("overview")&&!prefs.getBoolean("cu2-level-v1",false)){
+   // Insert once next to the tank without resetting the owner's choices or sort order.
+   if(!fields.isEmpty()&&!fields.contains("calc:fuel_possible")){
+    LinkedHashSet<String> ordered=new LinkedHashSet<>();
+    for(String item:fields){ordered.add(item);if(item.equals("calc:tank_remaining"))ordered.add("calc:fuel_possible");}
+    ordered.add("calc:fuel_possible");fields=ordered;
+   }
+   prefs.edit().putString("fields",android.text.TextUtils.join("|",fields)).putBoolean("cu2-level-v1",true).apply();
   }
   return fields;
  }

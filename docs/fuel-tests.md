@@ -18,6 +18,22 @@ In the full beta, open **Settings → Vehicle → OBD adapter → Accord CU2 tes
 
 Use **Show / hide request and response** to inspect each exchange. **Export results** saves up to 70 attempts under `obd.accordCU2Tests` in the diagnostic JSON, including CAN IDs, requests, replies, outcomes and decoded candidates. Export before selecting another adapter, switching to Demo or closing Honda Box. These readings do not update the calculated odometer or other trip data.
 
+## Periodic logging
+
+On the full beta, tap **Car Info → Overview → Possible fuel level** to open Fuel check. Enable **Log every 5 minutes** for the selected adapter. This option starts off and persists across restarts. The service can collect readings with the screen closed. It waits for a live 29-bit protocol 7 session with primary ECU `18DAF111`, a short settling period, and fresh speed and positive RPM readings. A stopped car with its engine running qualifies.
+
+Each cycle reads DA11 `22 2613` once, lets regular speed and RPM polling resume, then listens silently in protocol 6 for up to 3 seconds or 16 KiB. It skips `22 2623`. Five consecutive incomplete samples or transport failures pause automatic checks. Turn the switch off and on to retry.
+
+| Source | Data recorded |
+| --- | --- |
+| DA11 `22 2613` | Byte K, index 10 in the 54 data bytes after `62 26 13` |
+| `0x1A6` | Median of byte 4 and median of byte 5, counted from 1 |
+| `0x378` | Median of bytes 5–6 as a big-endian word, counted from 1 |
+
+The CAN medians use eight-byte frames that pass the Honda checksum. The experimental percentage interpolates between two observed values of `0x378` from one refill. It requires agreement with both other sources and covers only about 60–100%. The card can indicate a lower level without extrapolating a percentage. A missing, conflicting, disconnected or stale reading gives no numeric estimate. Samples expire from the card after six minutes. This comparison is independent of tank calculations, range and reminders.
+
+With logging enabled, enter refills and corrections on the **calculated tank** as usual. Tap **Save log** in Fuel check to export the most recent 1,024 entries for this adapter under `obd.fuelSampling.samples`. The local journal survives restarts. It includes timestamps, available calculated litres and percentage, capacity, raw candidate values, frame counts, outcomes, possible percentage and tank changes. A completed manual fuel check also records a comparison. Periodic entries store summaries. Use the manual check below for complete bounded transcripts.
+
 ## Fuel check
 
 Open **Settings → Vehicle → OBD adapter → Fuel check**. **Settings → About → Debug → Fuel tests** opens the same screen.
@@ -35,7 +51,7 @@ Tap **More tests** for individual commands, timing profiles and the full **Run a
 | Button | Request | Transmit header | Candidate fields |
 | --- | --- | --- | --- |
 | Standard fuel | `01 2F` | Existing standard functional header | Standard percentage, including valid zero |
-| Engine 11 / Engine 10 | `22 2613` | `18DA11F1` / `18DA10F1` | Level: byte 11 × 100/255; average: bytes 12–13 / 10 |
+| Engine 11 / Engine 10 | `22 2613` | `18DA11F1` / `18DA10F1` | DA11 uses raw K at index 10. DA10 retains the older level candidate at index 11 × 100/255 and average at indexes 12–13 / 10. |
 | Engine alternate 11 / 10 | `22 2623` | `18DA11F1` / `18DA10F1` | Raw data only. Fuel mapping unverified. |
 | Diesel 11 / Diesel 10 | `22 2516` | `18DA11F1` / `18DA10F1` | Level: byte 29 × 100/255 |
 | Cluster fuel | `22 7029` | `18DA60F1` | Sender: bytes 10–11; gauge: 12–13; stopped: 14–15; each /100 litres |
@@ -60,7 +76,7 @@ The adapter must acknowledge silent monitoring (`AT CSM1`) and disabled automati
 
 Results retain request, ECU, raw reply, reassembled payload, candidate values, outcome, time and truncation state. Expand **Show / hide raw response** to inspect it. The on-screen raw text may be shortened; **Export results** includes the whole bounded capture in the existing diagnostic JSON under `obd.fuelTests`.
 
-**Stop**, leaving the test screen, ACC sleep, disconnecting, changing adapter, enabling Demo, or a connection failure cancels unfinished tests. Queued tests never restart automatically. Results stay in memory until the adapter changes, Demo changes, or the app process ends. Test controls are disabled in Demo, without a backend, and until the OBD connection is live. Ordinary polling/service ownership resumes according to existing lifecycle settings.
+For manual checks, **Stop**, leaving the test screen, ACC sleep, disconnecting, changing adapter, enabling Demo, or a connection failure cancels unfinished tests. Queued tests never restart automatically. Results stay in memory until the adapter changes, Demo changes, or the app process ends. Test controls are disabled in Demo, without a backend, and until the OBD connection is live. Ordinary polling/service ownership resumes according to existing lifecycle settings.
 
 ## Evidence and limitations
 

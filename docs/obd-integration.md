@@ -171,8 +171,10 @@ speed readings in a live session. GPS tracks and instantaneous readings stay raw
 Reset buttons affect only local app counters. No OEM Trip A/B or Maintenance
 Minder values are changed.
 
-The complete local build is version **0.9 Beta 10** (`0.9-beta.10`, Android versionCode 62). `build_beta.py` requires and bundles the ignored provider and its attributed OBDb data. A plain `build.py` remains the public, provider-free build. Neither build packages the research database.
+The complete local build is version **0.9 Beta 20** (`0.9-beta.20`, Android versionCode 72). `build_beta.py` requires and bundles the ignored provider and its attributed OBDb data. A plain `build.py` remains the public, provider-free build. Neither build packages the research database.
 
-## Explicit fuel experiments
+## Fuel experiments
 
-The full beta exposes [Fuel tests](fuel-tests.md) from Debug and the OBD adapter settings. Tests are individually requested or run as a fixed batch, serialized with normal polling, and cancelled when their screen/session ownership ends. Results and complete bounded raw responses are exported under `obd.fuelTests`. They remain separate from sensor discovery, dashboard fuel and calculations.
+The full beta exposes [Fuel tests](fuel-tests.md) from Debug and the OBD adapter settings. Manual tests are individually requested or run as a fixed batch, serialized with normal polling, and cancelled when their screen/session ownership ends. Results and complete bounded raw responses are exported under `obd.fuelTests`.
+
+The optional [periodic comparison](fuel-tests.md#periodic-logging) runs on the existing OBD worker. It records three candidate sources alongside the calculated tank and exports a per-adapter journal under `obd.fuelSampling.samples`. Overview displays the latest usable result as **Possible fuel level**. Neither path changes the calculated tank, range or trip data.

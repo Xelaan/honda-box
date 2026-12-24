@@ -86,7 +86,7 @@ final class MiniWidgetData {
     private Double number(Calculated c){
         if(c==null||c.value==null||!Double.isFinite(c.value))return null;
         if(snapshot.demo||c.id.startsWith("trip_")||c.id.startsWith("tank_")||c.id.equals("odometer"))return c.value;
-        if(c.id.startsWith("gps_"))return c.value; // provider checks the age of the fix
+        if(c.id.startsWith("gps_")||c.id.equals("fuel_possible"))return c.value; // provider checks the age of the fix
         return snapshot.phase==Phase.LIVE&&c.updatedAt>0&&now>=c.updatedAt&&now-c.updatedAt<=5000?c.value:null;
     }
     static final class Point {

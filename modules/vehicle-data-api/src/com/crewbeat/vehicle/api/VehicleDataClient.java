@@ -182,6 +182,29 @@ public interface VehicleDataClient {
             this.previousCheck=Collections.unmodifiableList(new ArrayList<>(previousCheck));
         }
     }
+    /** One comparison only. Raw sender counts never substitute for a standard OBD reading. */
+    final class FuelObservation {
+        public final long elapsedMs;
+        public final Integer k,level,sender,cluster;
+        public final Double percent;
+        public final String state;
+        public FuelObservation(long at,Integer k,Integer level,Integer sender,Integer cluster,Double percent,String state){
+            elapsedMs=at;this.k=k;this.level=level;this.sender=sender;this.cluster=cluster;
+            this.percent=percent;this.state=state;
+        }
+    }
+    final class FuelSampling {
+        public final boolean enabled,busy,paused,hasLog,writeFailed;
+        public final FuelObservation current;
+        public FuelSampling(boolean enabled,boolean busy,boolean paused,boolean hasLog,boolean writeFailed,FuelObservation current){
+            this.enabled=enabled;this.busy=busy;this.paused=paused;this.hasLog=hasLog;
+            this.writeFailed=writeFailed;this.current=current;
+        }
+    }
+    default FuelSampling fuelSampling(){return new FuelSampling(false,false,false,false,false,null);}
+    default boolean setFuelSampling(boolean enabled){return false;}
+    /** Export worker only. Oldest record first, scoped to the selected device. */
+    default String fuelSamplingLog(){return "[]";}
     enum FuelProfile { BASELINE, SLOW, AUTO, ELM_DEFAULT }
     default List<FuelResult> cu2Log(){return Collections.emptyList();}
     default boolean fuelTestsAvailable(){return false;}

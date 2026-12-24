@@ -29,6 +29,9 @@ public final class ObdFuelTests extends Instrumentation {
                 }catch(org.json.JSONException pending){}
             }
             check(monitor.getHits()==1&&report!=null,"Save log writes one document");
+            org.json.JSONObject sample=report.getJSONObject("obd").getJSONObject("fuelSampling").getJSONArray("samples").getJSONObject(0);
+            check(sample.getInt("da11_2613_K")==60&&sample.getInt("can1A6_byte5")==62&&sample.getInt("can378_bytes5_6_be")==17664
+                    &&sample.getDouble("calculatedL")==51.5,"stored sample and tank in Save log");
             org.json.JSONObject log=report.getJSONObject("obd").getJSONObject("fuelTests");
             org.json.JSONArray latest=log.getJSONArray("latestCheck");
             check(latest.length()==3&&latest.getJSONObject(0).getString("txCanId").equals("18DA11F1")
@@ -38,6 +41,31 @@ public final class ObdFuelTests extends Instrumentation {
             check(log.getJSONArray("previousCheck").getJSONObject(0).getLong("atMs")<latest.getJSONObject(0).getLong("atMs"),"previous run kept separately");
         }finally{removeMonitor(monitor);file.delete();}
     }
+    void checkOverview(Context c)throws Exception{
+        SharedPreferences p=c.getSharedPreferences("overview",0);
+        String fields=p.getString("fields",null);
+        boolean migrated=p.getBoolean("cu2-level-v1",false);
+        try{
+            p.edit().putString("fields","rpm|calc:tank_remaining|speed").remove("cu2-level-v1").commit();
+            check(new ArrayList<>(DashboardFields.read(c,"overview")).equals(Arrays.asList("rpm","calc:tank_remaining","calc:fuel_possible","speed")),"upgrade preserves custom order");
+            check(!DashboardFields.defaults("engine").contains("calc:fuel_possible"),"engine defaults unchanged");
+            fake.automatic=fake.stored=true;
+            activity=startActivitySync(new Intent(c,CarInfoActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            waitForIdleSync();
+            runOnMainSync(()->{
+                TextView value=(TextView)tag("overview-value-calc:fuel_possible");
+                check(value!=null&&value.getText().toString().equals("≈ 80%"),"Overview estimate");
+                check(tag("overview-card-calc:fuel_possible").isClickable(),"fuel details link");
+            });
+            Thread.sleep(500);
+            screenshot("possible-level");
+            runOnMainSync(activity::finish);waitForIdleSync();
+            p.edit().putString("fields","speed").commit();
+            check(DashboardFields.read(c,"overview").size()==1,"owner can remove the new card");
+        }finally{
+            p.edit().putString("fields",fields).putBoolean("cu2-level-v1",migrated).commit();
+        }
+    }
     @Override public void onCreate(Bundle b){super.onCreate(b);start();}
     @Override public void onStart(){int code=0;Bundle out=new Bundle();Context c=getTargetContext();String language=I18n.language(c),theme=ThemeSettings.mode(c);VehicleDataClient original=VehicleDataAccess.get(c);Field singleton=null;
         try{
@@ -45,12 +73,23 @@ public final class ObdFuelTests extends Instrumentation {
             for(String lang:new String[]{"en","ru"})for(String mode:new String[]{ThemeSettings.DAY,ThemeSettings.NIGHT}){
                 runOnMainSync(()->{I18n.language(c,lang);ThemeSettings.mode(c,mode);});int before=fake.calls;
                 fake.latest=fake.previous=Collections.emptyList();
+                fake.automatic=fake.stored=fake.busy=false;
                 activity=startActivitySync(new Intent(c,ObdFuelTestsActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));waitForIdleSync();Thread.sleep(200);
                 if(lang.equals("en")&&mode.equals(ThemeSettings.DAY))screenshot("first-check");
                 runOnMainSync(()->{
                     check(fake.calls==before,"opening screen sends no tests");check(fake.visible&&fake.testVisible,"visible Debug screen owns test permission");
                     check(tag("fuel-test-CLUSTER")==null&&tag("fuel-test-DIESEL_10")==null&&tag("fuel-profile")==null,"unused choices hidden");
                     check(!tag("fuel-export").isEnabled(),"no stale export on first run");
+                    tag("fuel-auto").performClick();
+                    check(fake.automatic&&fake.calls==before,"automatic logging controlled separately from manual tests");
+                    fake.busy=true;refresh();
+                    check(!tag("fuel-auto").isEnabled()&&!tag("fuel-run-all").isEnabled(),"no interleaving during scheduled sample");
+                    fake.busy=false;fake.stored=true;refresh();
+                    check(tag("fuel-export").isEnabled()&&((TextView)tag("fuel-sample-raw")).getText().toString().contains("17664"),"export without a manual run");
+                    check(((TextView)tag("fuel-sample-summary")).getText().toString().contains("80%"),"possible percent");
+                    tag("fuel-auto").performClick();
+                    check(!fake.automatic&&tag("fuel-export").isEnabled(),"turning logging off keeps history");
+                    tag("fuel-auto").performClick();
                     tag("fuel-run-all").performClick();
                     check(fake.calls==before+1&&fake.last.equals(Arrays.asList(FuelTest.ENGINE_11,FuelTest.ENGINE_ALT_11,FuelTest.PASSIVE_CAN_11))
                             &&fake.selectedProfile==FuelProfile.ELM_DEFAULT&&fake.filter.isEmpty(),"one tap runs only the two DA11 reads and silent monitor");
@@ -108,6 +147,7 @@ public final class ObdFuelTests extends Instrumentation {
                 }catch(Exception e){throw new RuntimeException(e);}
             });
             waitForIdleSync();screenshot("cu2");runOnMainSync(activity::finish);waitForIdleSync();
+            checkOverview(c);
             // Exercise the real queue and ownership guards without starting its worker.
             VehicleDataClient provider=(VehicleDataClient)Class.forName("com.crewbeat.obd.android.AndroidObdClient").getConstructor(Context.class).newInstance(c);
             check(!provider.runFuelTests(Arrays.asList(FuelTest.values()),""),"real provider rejects hidden/offline requests");
@@ -132,6 +172,17 @@ public final class ObdFuelTests extends Instrumentation {
         finally{if(activity!=null)runOnMainSync(activity::finish);try{if(singleton!=null)singleton.set(null,original);}catch(Exception ignored){}runOnMainSync(()->{I18n.language(c,language);ThemeSettings.mode(c,theme);});}finish(code,out);
     }
     static final class Fake implements VehicleDataClient {
+        boolean automatic,stored,busy;
+        public FuelSampling fuelSampling(){
+            return new FuelSampling(automatic,busy,false,stored,false,automatic&&stored?
+                    new FuelObservation(SystemClock.elapsedRealtime(),60,90,62,17664,80.15,"estimate"):null);
+        }
+        public boolean setFuelSampling(boolean on){automatic=on;return true;}
+        public String fuelSamplingLog(){
+            return stored?"[{\"da11_2613_K\":60,\"can1A6_byte4\":90,\"can1A6_byte5\":62,\"can378_bytes5_6_be\":17664,\"calculatedL\":51.5}]":"[]";
+        }
+        public Double calculatedFuel(){return 51.5;}
+        public double calculatedTankCapacity(){return 65;}
         FuelProfile selectedProfile;Phase phase=Phase.LIVE;boolean demo,supported=true,visible,testVisible,running;int calls;String filter="";List<FuelTest>last=Collections.emptyList();List<FuelResult>results=new ArrayList<>();
         List<FuelResult> latest=Collections.emptyList(),previous=Collections.emptyList();
         void complete(){
@@ -149,6 +200,6 @@ public final class ObdFuelTests extends Instrumentation {
         public boolean fuelTestsAvailable(){return supported;}public FuelReport fuelReport(){return new FuelReport(running,running?last.get(0):null,running?last.size()-1:0,"TEST FIXTURE · no car",results,latest,previous);}
         public void setFuelTestScreenActive(boolean active){testVisible=active;if(!active)cancelFuelTests();}public boolean runFuelTests(List<FuelTest>tests,String filter){calls++;last=new ArrayList<>(tests);this.filter=filter;running=true;return true;}public boolean runFuelTests(List<FuelTest> tests,String filter,FuelProfile profile){selectedProfile=profile;return runFuelTests(tests,filter);}public void cancelFuelTests(){running=false;}
         public Snapshot snapshot(){return new Snapshot(phase,Problem.NONE,"TEST FIXTURE · no car","CAN 29 · 500 kbit/s",Collections.emptyMap(),true,false,demo);}public List<Device>pairedDevices(){return Collections.emptyList();}public String selectedDeviceId(){return "test-fixture";}
-        public VehicleProfile profile(){return new VehicleProfile("auto",0,0,0,0,"");}public void configureProfile(VehicleProfile p){}public List<Calculated>calculated(){return Collections.emptyList();}public void resetLocalTrip(String t){}public FaultReport faults(){return new FaultReport(false,0,Collections.emptyList());}public void readFaults(){}public void startDiscovery(){}public void stopDiscovery(){}public boolean discovering(){return false;}public void setEnhanced(boolean b){}public void connect(String id,boolean b){}public void disconnect(){}public void setScreenActive(boolean b){visible=b;}public void setServiceActive(boolean b){}public void setAwake(boolean b){}public void setEnginePage(boolean b){}public void setReadMode(int m){}public void setDemo(boolean b){demo=b;}
+        public VehicleProfile profile(){return new VehicleProfile("auto",0,0,0,0,"");}public void configureProfile(VehicleProfile p){}public List<Calculated>calculated(){return Arrays.asList(new Calculated("fuel_possible",80.15,"%","experimental","fuel_check"),new Calculated("tank_remaining",51.5,"L","estimated","tank_start"));}public void resetLocalTrip(String t){}public FaultReport faults(){return new FaultReport(false,0,Collections.emptyList());}public void readFaults(){}public void startDiscovery(){}public void stopDiscovery(){}public boolean discovering(){return false;}public void setEnhanced(boolean b){}public void connect(String id,boolean b){}public void disconnect(){}public void setScreenActive(boolean b){visible=b;}public void setServiceActive(boolean b){}public void setAwake(boolean b){}public void setEnginePage(boolean b){}public void setReadMode(int m){}public void setDemo(boolean b){demo=b;}
     }
 }

@@ -19,6 +19,9 @@ public final class ObdFuelTestsActivity extends Activity {
     private final Handler handler=new Handler(Looper.getMainLooper());private boolean resumed;private int language;
     private boolean cu2,more;
     private Button mode;
+    private CheckBox sampling;
+    private TextView sampleInfo,rawInfo;
+    private boolean syncing;
     private String savedFilter="";
     private boolean quick(){return !cu2&&!more;}
     private String rendered=null;private final Set<FuelTest> expanded=EnumSet.noneOf(FuelTest.class);
@@ -59,15 +62,22 @@ public final class ObdFuelTestsActivity extends Activity {
         save=ui.button(t(quick()?"save_log":"export"),false,()->export.start());save.setTag("fuel-export");
         for(Button button:new Button[]{all,stop,save}){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-2,1);p.rightMargin=ui.dp(8);actions.addView(button,p);}ui.add(root,actions);
         LinearLayout options=ui.column();options.setPadding(ui.dp(14),ui.dp(14),ui.dp(14),ui.dp(14));options.setBackground(ui.shape(ui.card,14));
-        mode=null;
+        mode=null;sampling=null;sampleInfo=null;rawInfo=null;
         if(!cu2){
             mode=ui.button(t(quick()?"more":"check_title"),false,()->{more=!more;build();render();});
             mode.setTag("fuel-more");
             if(more)ui.add(options,mode);
         }
         if(quick()){
-            ui.add(options,ui.text(t("compare"),25,ui.text));
-            ui.add(options,ui.text(t("check_help"),21,ui.muted));
+            sampling=ui.toggle("fuel-auto",t("auto_record"),client.fuelSampling().enabled,null,on->{
+                if(syncing)return;
+                if(!client.setFuelSampling(on))Toast.makeText(this,t("connect_first"),Toast.LENGTH_SHORT).show();
+                render();
+            });
+            ui.add(options,sampling);
+            ui.add(options,ui.text(t("auto_help"),17,ui.muted));
+            ui.add(options,ui.text(t("compare"),21,ui.text));
+            ui.add(options,ui.text(t("check_help"),17,ui.muted));
             ui.add(options,mode);
         }else{
             ui.add(options,ui.text(t(cu2?"cu2_help":"help"),15,ui.muted));
@@ -111,21 +121,34 @@ public final class ObdFuelTestsActivity extends Activity {
         List<FuelResult> visible=new ArrayList<>();
         if(quick())visible.addAll(report.latestCheck);
         else for(FuelResult r:report.results)if(r.test.cu2()==cu2)visible.add(r);
-        if(mode!=null)mode.setEnabled(!report.running);
+        FuelSampling samples=client.fuelSampling();
+        boolean busy=report.running||samples.busy;
+        if(sampling!=null){
+            syncing=true;sampling.setChecked(samples.enabled);syncing=false;
+            sampling.setEnabled(!busy&&!snapshot.demo&&client.fuelTestsAvailable()&&!client.selectedDeviceId().isEmpty());
+        }
+        if(mode!=null)mode.setEnabled(!busy);
         all.setVisibility(quick()&&report.running?View.GONE:View.VISIBLE);
         stop.setVisibility(quick()&&!report.running?View.GONE:View.VISIBLE);
-        boolean ready=client.fuelTestsAvailable()&&!snapshot.demo&&snapshot.phase==Phase.LIVE&&!report.running;
-        all.setEnabled(ready);for(Button button:testButtons)button.setEnabled(ready);stop.setEnabled(report.running);save.setEnabled(!report.running&&!visible.isEmpty());
+        boolean ready=client.fuelTestsAvailable()&&!snapshot.demo&&snapshot.phase==Phase.LIVE&&!busy;
+        all.setEnabled(ready);for(Button button:testButtons)button.setEnabled(ready);stop.setEnabled(report.running);save.setEnabled(!busy&&(!visible.isEmpty()||quick()&&samples.hasLog));
         if(filter!=null)filter.setEnabled(!report.running);
         if(profileChoice!=null)profileChoice.setEnabled(!report.running);
         for(Button button:new Button[]{all,stop,save})button.setAlpha(button.isEnabled()?1f:.45f);
         for(Button button:testButtons)button.setAlpha(button.isEnabled()?1f:.45f);
         String state=snapshot.demo?t("no_demo"):!client.fuelTestsAvailable()?I18n.t(R.string.obd_error_backend_missing):report.running?t("running")+" · "+(report.active==null?t("queued"):title(report.active))+" · "+report.remaining:snapshot.phase==Phase.LIVE?t("ready"):t("connect_first");
         if(quick()&&save.isEnabled())state=t("save_ready");
+        if(samples.busy)state=t("sampling");
+        if(samples.writeFailed)state=t("write_failed");
         status.setText(state+(snapshot.deviceName.isEmpty()?"":" · "+snapshot.deviceName)+(snapshot.protocol.isEmpty()?"":" · "+snapshot.protocol));
         String signature=report.deviceName+"|"+report.running+"|"+report.active;for(FuelResult result:visible)signature+="|"+result.test+":"+result.atMs+":"+result.outcome+":"+result.raw.length();
-        if(signature.equals(rendered))return;rendered=signature;int scroll=resultScroll.getScrollY();results.removeAllViews();
-        if(quick()){showCheck(report);return;}
+        signature+="|"+samples.busy+"|"+samples.hasLog+"|"+samples.enabled+"|"+samples.paused;
+        if(signature.equals(rendered)){if(quick())updateSample(samples);return;}rendered=signature;int scroll=resultScroll.getScrollY();results.removeAllViews();
+        if(quick()){
+            sampleInfo=ui.text("",22,ui.text);sampleInfo.setTag("fuel-sample-summary");ui.add(results,sampleInfo);
+            rawInfo=ui.text("",17,ui.muted);rawInfo.setTag("fuel-sample-raw");ui.add(results,rawInfo);
+            updateSample(samples);showCheck(report);return;
+        }
         ui.add(results,ui.text(t("results"),22,ui.text));
         if(visible.isEmpty())ui.add(results,ui.text(t("empty"),17,ui.muted));
         else {ui.add(results,ui.text(report.deviceName,14,ui.muted));for(FuelResult result:visible)addResult(result);}
@@ -136,9 +159,30 @@ public final class ObdFuelTestsActivity extends Activity {
         return new java.text.SimpleDateFormat("HH:mm:ss",Locale.getDefault()).format(new java.util.Date(wall));
     }
     private String outcome(FuelResult result){return t("outcome_"+result.outcome.name().toLowerCase(Locale.US));}
+    private String raw(Integer v){return v==null?"—":String.valueOf(v);}
+    private void updateSample(FuelSampling status){
+        FuelObservation sample=status.current;
+        String label=status.busy?t("sampling"):status.paused?t("auto_paused"):
+                sample==null?t(status.enabled?"waiting":"auto_off"):
+                sample.percent!=null?String.format(Locale.getDefault(),"≈ %.0f%%",sample.percent):t("state_"+sample.state);
+        if(sample!=null&&sample.percent!=null&&!status.busy&&!status.paused)
+            label+=" · "+t("experimental_short");
+        sampleInfo.setText(label);
+        Double litres=client.calculatedFuel();
+        double capacity=client.calculatedTankCapacity();
+        String tank=litres==null?"—":String.format(Locale.getDefault(),"%.1f L",litres);
+        if(litres!=null&&capacity>0)tank+=String.format(Locale.getDefault()," · %.0f%%",litres*100/capacity);
+        String raw=t("calculated")+"   "+tank;
+        if(sample!=null){
+            long mins=Math.max(0,(SystemClock.elapsedRealtime()-sample.elapsedMs)/60000);
+            raw+="\nDA11 K   "+raw(sample.k)+"   ·   0x1A6   "+raw(sample.level)+" / "+raw(sample.sender)
+                    +"   ·   0x378   "+raw(sample.cluster)+"   ·   "+mins+" "+t("minutes");
+        }
+        rawInfo.setText(raw);
+    }
     private void showCheck(FuelReport report){
         boolean finished=save.isEnabled();
-        all.setText(t(finished?"repeat":"run_check"));
+        all.setText(t(!report.latestCheck.isEmpty()?"repeat":"run_check"));
         all.setTextColor(finished?ui.text:ui.accentText);
         all.setBackground(ui.ripple(finished?ui.control:ui.accent,28));
         save.setTextColor(finished?ui.accentText:ui.text);
@@ -167,7 +211,7 @@ public final class ObdFuelTestsActivity extends Activity {
         ui.add(card,ui.text(metadata,13,ui.muted));
         if(result.experimental)ui.add(card,ui.text(t("experimental"),14,ui.muted));
         for(FuelValue value:result.values){
-            String fmt=!cu2?"%.2f":value.id.equals("lambda")||value.id.equals("afr")?"%.4f":value.value==Math.rint(value.value)?"%.0f":"%.2f";
+            String fmt=value.id.startsWith("can_")||value.id.startsWith("frames_")||value.id.equals("sender_k")?"%.0f":!cu2?"%.2f":value.id.equals("lambda")||value.id.equals("afr")?"%.4f":value.value==Math.rint(value.value)?"%.0f":"%.2f";
             TextView reading=ui.text(t("value_"+value.id)+"  "+String.format(Locale.US,fmt,value.value)+" "+value.unit,20,ui.text);
             reading.setTag("fuel-value-"+value.id);ui.add(card,reading);
         }

@@ -137,7 +137,10 @@ final class OverviewCards extends LinearLayout {
     card.setOnClickListener(v->SensorPolling.showDashboardFailure(ui,client,id,names.get(id),this::render));
     card.setClickable(false);
  }
- if(id.startsWith("calc:tank_")){card.setBackground(ui.ripple(ui.card,10));card.setFocusable(true);card.setContentDescription(names.get(id));card.setOnClickListener(v->showTank());View corner=ui.icon("corner",ui.control,17);FrameLayout.LayoutParams cornerParams=new FrameLayout.LayoutParams(ui.dp(17),ui.dp(17),Gravity.RIGHT|Gravity.BOTTOM);cornerParams.setMargins(0,0,ui.dp(8),ui.dp(8));card.addView(corner,cornerParams);}
+ if(id.equals("calc:fuel_possible")||id.startsWith("calc:tank_")){card.setBackground(ui.ripple(ui.card,10));card.setFocusable(true);card.setContentDescription(names.get(id));card.setOnClickListener(v->{
+   if(id.equals("calc:fuel_possible"))activity.startActivity(new android.content.Intent(activity,ObdFuelTestsActivity.class));
+   else showTank();
+  });View corner=ui.icon("corner",ui.control,17);FrameLayout.LayoutParams cornerParams=new FrameLayout.LayoutParams(ui.dp(17),ui.dp(17),Gravity.RIGHT|Gravity.BOTTOM);cornerParams.setMargins(0,0,ui.dp(8),ui.dp(8));card.addView(corner,cornerParams);}
  if(id.startsWith("calc:trip_a_")||id.startsWith("calc:trip_b_")||id.startsWith("calc:trip_current_")){String trip=id.startsWith("calc:trip_current_")?"CURRENT":id.substring(10,11).toUpperCase(Locale.US);card.setBackground(ui.ripple(ui.card,10));card.setFocusable(true);card.setContentDescription(names.get(id));card.setOnClickListener(v->showTrip(trip));View corner=ui.icon("corner",ui.control,17);FrameLayout.LayoutParams cornerParams=new FrameLayout.LayoutParams(ui.dp(17),ui.dp(17),Gravity.RIGHT|Gravity.BOTTOM);cornerParams.setMargins(0,0,ui.dp(8),ui.dp(8));card.addView(corner,cornerParams);}
  card.setOnLongClickListener(v->{
   DashboardFields.showMenu(activity,ui,selected.contains(id)?destination:null,id,names.get(id),this::refreshDashboardSelection);
@@ -151,6 +154,18 @@ final class OverviewCards extends LinearLayout {
     if(failure!=null)note=failure.paused()?t("poll_paused"):SensorPolling.label(failure);
     caption.setTextColor(SensorPolling.color(ui,failure));
     sensorCards.get(id).setClickable(failure!=null);
+ }
+ if(id.equals("calc:fuel_possible")&&!snapshot.demo){
+   VehicleDataClient.FuelSampling sampling=client.fuelSampling();
+   if(number!=null){
+    value.setText(String.format(Locale.getDefault(),"≈ %.0f%%",number));
+    if(sampling.current!=null)note+=" · "+Math.max(0,(now-sampling.current.elapsedMs)/60000)+" "+t("fuel_minutes");
+   }else if(sampling.paused)note=t("fuel_auto_paused");
+   else if(sampling.current!=null){
+    if("below".equals(sampling.current.state))value.setText("< 60%");
+    else note=t("fuel_state_"+sampling.current.state);
+   }else note=t(sampling.enabled?"fuel_waiting":"fuel_enable_hint");
+   value.setContentDescription(names.get(id)+" "+value.getText()+" "+note);
  }
  caption.setText(snapshot.demo?t("simulated"):note);if(number!=null&&unit.equals("s"))value.setText(String.format(Locale.getDefault(),"%d:%02d",number.longValue()/60,number.longValue()%60));if(id.equals("calc:gps_compass"))value.setText(CompassDisplay.format(number,I18n.language(activity).equals("ru")));value.setContentDescription(names.get(id)+": "+value.getText());}}
 }

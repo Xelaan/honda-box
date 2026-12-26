@@ -25,7 +25,7 @@ final class SensorPolling {
         if(a==null)return b;
         return b!=null&&b.attempts>a.attempts?b:a;
     }
-    private static String reason(PollError error){
+    static String reason(PollError error){
         switch(error){
             case TIMEOUT:return I18n.t(R.string.obd_poll_timeout);
             case LINK_LOST:return I18n.t(R.string.obd_poll_link_lost);

@@ -187,6 +187,82 @@ final class DuduSettingsUi {
         d.setOnDismissListener(v->{dialogs.remove(d);dismissed.run();});
         d.show();fullWindow(d);return d;
     }
+    private android.content.Context pickerContext() {
+        ContextThemeWrapper context = new ContextThemeWrapper(activity,
+                night ? android.R.style.Theme_Material : android.R.style.Theme_Material_Light);
+        android.content.res.Configuration config = new android.content.res.Configuration();
+        config.setLocale(I18n.russian() ? new java.util.Locale("ru") : java.util.Locale.ENGLISH);
+        context.applyOverrideConfiguration(config);
+        return context;
+    }
+
+    void pickPastDate(java.util.Calendar value, Runnable selected) {
+        CalendarView calendar = new CalendarView(pickerContext());
+        calendar.setTag("settings-calendar");
+        calendar.setMaxDate(System.currentTimeMillis());
+        calendar.setDate(Math.min(value.getTimeInMillis(),calendar.getMaxDate()), false, true);
+        java.util.Calendar day = java.util.Calendar.getInstance();
+        day.setTimeInMillis(calendar.getDate());
+        calendar.setOnDateChangeListener((v,y,m,d) -> day.set(y,m,d));
+        showPicker(calendar, () -> {
+            value.set(day.get(java.util.Calendar.YEAR), day.get(java.util.Calendar.MONTH),
+                    day.get(java.util.Calendar.DAY_OF_MONTH));
+            selected.run();
+        });
+    }
+
+    void pickTime(java.util.Calendar value, Runnable selected) {
+        TimePicker clock = new TimePicker(pickerContext());
+        clock.setTag("settings-clock");
+        clock.setIs24HourView(true);
+        clock.setHour(value.get(java.util.Calendar.HOUR_OF_DAY));
+        clock.setMinute(value.get(java.util.Calendar.MINUTE));
+        showPicker(clock, () -> {
+            clock.clearFocus();
+            value.set(java.util.Calendar.HOUR_OF_DAY,clock.getHour());
+            value.set(java.util.Calendar.MINUTE,clock.getMinute());
+            value.set(java.util.Calendar.SECOND,0);
+            value.set(java.util.Calendar.MILLISECOND,0);
+            selected.run();
+        });
+    }
+
+    private void showPicker(View picker, Runnable accepted) {
+        boolean ru = I18n.russian();
+        Dialog d = new Dialog(activity);
+        d.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        LinearLayout shell = column();
+        shell.setPadding(dp(16), dp(8), dp(16), dp(12));
+        shell.setBackground(shape(dialog,20));
+        // Android's picker has a native minimum size independent of the head unit's UI scale.
+        int available = activity.getResources().getDisplayMetrics().widthPixels - dp(64);
+        picker.measure(View.MeasureSpec.makeMeasureSpec(available,View.MeasureSpec.AT_MOST),
+                View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));
+        // CalendarView reports zero height when measured before attachment on some Android versions.
+        boolean calendar = picker instanceof CalendarView;
+        float density = activity.getResources().getDisplayMetrics().density;
+        int width = Math.min(available,calendar ? Math.round(336*density) : picker.getMeasuredWidth());
+        int height = calendar ? Math.round(336*density) : picker.getMeasuredHeight();
+        ScrollView scroll = new ScrollView(activity);
+        scroll.addView(picker,new FrameLayout.LayoutParams(-1,height,Gravity.CENTER_HORIZONTAL));
+        shell.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        LinearLayout actions = row();
+        Button cancel = button(ru?"Отмена":"Cancel",false,d::dismiss);
+        Button save = button(ru?"Выбрать":"Select",true,() -> { accepted.run(); d.dismiss(); });
+        save.setTag("settings-picker-select");
+        actions.addView(cancel,new LinearLayout.LayoutParams(0,touchTarget(),1));
+        LinearLayout.LayoutParams right = new LinearLayout.LayoutParams(0,touchTarget(),1);
+        right.leftMargin = dp(10);
+        actions.addView(save,right);
+        shell.addView(actions);
+        d.setContentView(backdrop(d,shell,width+dp(32),height+touchTarget()+dp(32)));
+        fullWindow(d);
+        dialogs.add(d);
+        d.setOnDismissListener(v -> dialogs.remove(d));
+        d.show();
+        fullWindow(d);
+    }
+
     private FrameLayout backdrop(Dialog d,View panel,int width,int height){
         FrameLayout overlay=new FrameLayout(activity);overlay.setTag("settings-window-overlay");
         View scrim=new View(activity);scrim.setTag("settings-backdrop");scrim.setBackgroundColor(0x73000000);scrim.setContentDescription(I18n.t(R.string.player_title_help_close));scrim.setOnClickListener(v->d.dismiss());overlay.addView(scrim,new FrameLayout.LayoutParams(-1,-1));
@@ -245,6 +321,12 @@ final class DuduSettingsUi {
                 case "calculate":c.drawRoundRect(6,2,26,30,3,3,p);c.drawLine(10,10,22,10,p);for(int y=16;y<=25;y+=9)for(int x=11;x<=21;x+=10)c.drawCircle(x,y,1.2f,p);break;
                 case "check":p.setStrokeWidth(2.2f);path.moveTo(5,17);path.lineTo(12,24);path.lineTo(28,7);c.drawPath(path,p);break;
                 case "delete":c.drawLine(5,8,27,8,p);c.drawRoundRect(10,3,22,8,2,2,p);path.moveTo(8,8);path.lineTo(9,29);path.lineTo(23,29);path.lineTo(24,8);c.drawPath(path,p);c.drawLine(13,13,13,24,p);c.drawLine(19,13,19,24,p);break;
+                case "monthly":
+                    c.drawRoundRect(4,5,28,28,4,4,p);
+                    c.drawLine(4,11,28,11,p);
+                    c.drawLine(10,3,10,7,p);c.drawLine(22,3,22,7,p);
+                    c.drawLine(11,20,11,23,p);c.drawLine(16,15,16,23,p);c.drawLine(21,18,21,23,p);
+                    break;
                 case "history":c.drawArc(5,5,27,27,35,300,false,p);path.moveTo(4,5);path.lineTo(4,12);path.lineTo(11,12);c.drawPath(path,p);c.drawLine(16,10,16,17,p);c.drawLine(16,17,21,20,p);break;
                 case "restart":c.drawArc(5,5,27,27,40,285,false,p);path.moveTo(27,3);path.lineTo(27,11);path.lineTo(19,11);c.drawPath(path,p);break;
                 case "back":path.moveTo(21,5);path.lineTo(10,16);path.lineTo(21,27);c.drawPath(path,p);break;

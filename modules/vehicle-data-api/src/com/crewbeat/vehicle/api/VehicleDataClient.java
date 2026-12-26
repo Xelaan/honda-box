@@ -132,6 +132,21 @@ public interface VehicleDataClient {
         public Diagnostics(String stage,String error,int attempts,List<DiagnosticEntry> entries){this.stage=stage;lastError=error;connectionAttempts=attempts;this.entries=Collections.unmodifiableList(new ArrayList<>(entries));}
     }
     /** Bounded local connection/adapter trace; exporting is always a user action. */
+    /** The host stores summaries only. Callbacks run on the provider thread unless noted. */
+    interface HistorySink {
+        default void begin(String transport, boolean wake) {}
+        default void end(String reason) {}
+        default void event(String kind, String detail) {}
+        default void poll(long durationMs, boolean answered) {}
+        default void problem(PollFailure failure) {}
+        default void fuel(long now, long sampleAt, boolean running, double seconds,
+                          double measuredSeconds, boolean baseline, boolean complete) {}
+        /** Called off the UI thread. A clear operation requires a durable pre-clear snapshot. */
+        default boolean scan(String kind, List<FaultGroup> groups, Double km, Map<String,Reading> readings) { return false; }
+    }
+    default void setHistorySink(HistorySink sink) {}
+    /** Includes the unarchived current drive, taken under the same lock as the archive. */
+    default List<TripRecord> monthlyTrips(){return tripHistory("CURRENT");}
     default Diagnostics diagnostics(){return new Diagnostics("","",0,Collections.emptyList());}
     /** Fixed, user-triggered diagnostic experiments. Never scheduled as normal sensors. */
     enum FuelTest { STANDARD, ENGINE_11, ENGINE_10, ENGINE_ALT_11, ENGINE_ALT_10,

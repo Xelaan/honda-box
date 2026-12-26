@@ -31,11 +31,13 @@ public final class ObdWakeTests extends Instrumentation {
     private int attempts(){return client.diagnostics().connectionAttempts;}
     private void bluetooth(boolean on)throws IOException{
         if(radio.getState()==(on?BluetoothAdapter.STATE_ON:BluetoothAdapter.STATE_OFF))return;
+        // Allow the emulator Bluetooth service to finish the previous transition before reversing it.
+        SystemClock.sleep(600);
         try(InputStream in=new ParcelFileDescriptor.AutoCloseInputStream(
                 getUiAutomation().executeShellCommand("cmd bluetooth_manager "+(on?"enable":"disable")))){
             while(in.read()!=-1){}
         }
-        await(()->radio.getState()==(on?BluetoothAdapter.STATE_ON:BluetoothAdapter.STATE_OFF),"Bluetooth state");
+        await(()->radio.getState()==(on?BluetoothAdapter.STATE_ON:BluetoothAdapter.STATE_OFF),"Bluetooth state "+on,20000);
     }
     private void acc(boolean on){
         context.sendBroadcast(new Intent(on?BackgroundRecovery.ACC_ON:BackgroundRecovery.ACC_OFF)
@@ -62,6 +64,10 @@ public final class ObdWakeTests extends Instrumentation {
         check(!ProbeApplication.foreground(),"no activity opened");
         acc(false);
         await(()->client.snapshot().phase==Phase.PAUSED,"ACC off cancels the attempt");
+        org.json.JSONObject row=DriveLog.get(context).sessions().get(0);
+        check(row.optBoolean("wake")&&row.has("waitAt")&&row.has("readyAt")&&row.has("attemptAt")&&
+                row.optString("end").equals("sleep")&&transport.equalsIgnoreCase(row.optString("link")),
+                transport+" wake and Bluetooth transitions recorded");
     }
     private void missedBroadcast()throws IOException{
         // Keep the provider active without a service receiver to deliver STATE_ON.
@@ -105,7 +111,7 @@ public final class ObdWakeTests extends Instrumentation {
             result.putString("failure","Bluetooth and overlay permissions required");finish(1,result);return;
         }
         Map<SharedPreferences,Map<String,?>> saved=new LinkedHashMap<>();
-        for(String key:new String[]{"background","obd",MiniWidget.STORE}){
+        for(String key:new String[]{"background","obd",MiniWidget.STORE,DriveLog.SESSIONS}){
             SharedPreferences prefs=context.getSharedPreferences(key,0);
             saved.put(prefs,new HashMap<>(prefs.getAll()));
         }
@@ -120,6 +126,7 @@ public final class ObdWakeTests extends Instrumentation {
             bluetooth(false);
             runOnMainSync(()->BackgroundSettings.open(context));
             await(()->ProbeState.INSTANCE.overlaySnapshot().running,"service started");
+            waitForIdleSync();
             waiting();
             returnFromParking("classic");
             returnFromParking("ble");

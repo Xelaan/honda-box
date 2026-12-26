@@ -42,9 +42,10 @@ final class OverviewCards extends LinearLayout {
   Button restore=ui.button(I18n.language(activity).equals("ru")?"Восстановить по умолчанию":"Reset to defaults",false,()->{selected.clear();selected.addAll(DashboardFields.defaults(destination));order.clear();order.addAll(selected);for(String id:names.keySet())if(!order.contains(id))order.add(id);persist.run();draw[0].run();});
   ui.showInformationWithHeaderAction(destination.equals("engine")?(I18n.language(activity).equals("ru")?"Показатели двигателя":"Engine fields"):(I18n.language(activity).equals("ru")?"Показатели обзора":"Overview fields"),list,()->{persist.run();build();render();},headerActions,restore);
  }
- void openRefuel(boolean full){if(full&&client.calculatedTankCapacity()>0)showFullTank("");else showTank();}
+ void openRefuel(boolean full){if(full&&client.calculatedTankCapacity()>0)new FuelJournalUi(activity,client,ui).refill(true,"",this::render);else showTank();}
  private void showTank(){
   boolean demo=client.snapshot().demo;String device=client.selectedDeviceId();boolean ru=I18n.language(activity).equals("ru");LinearLayout body=ui.column();
+  FuelJournalUi journal=new FuelJournalUi(activity,client,ui);
   tankSummary=ui.text("",24,ui.text);tankSummary.setTag("tank-dialog-summary");ui.add(body,tankSummary);
   ui.add(body,ui.text(ru?(demo?"Демо: бак 65 л. Изменения не затрагивают данные автомобиля.":"Расчётная оценка. Поездки без данных расхода не учитываются."):(demo?"Demo: 65 L tank. Changes do not affect vehicle data.":"Calculated estimate. Travel without fuel-rate data is not deducted."),17,ui.muted));
   tankCalibrationSummary=ui.text("",17,ui.muted);ui.add(body,tankCalibrationSummary);
@@ -53,9 +54,12 @@ final class OverviewCards extends LinearLayout {
   final android.app.Dialog[] dialog={null};
   for(int mode=0;mode<3;mode++){final int action=mode;String label=I18n.t(mode==0?R.string.obd_tank_set:mode==1?R.string.obd_tank_add:R.string.obd_tank_full);Button button=ui.button(label,false,()->{
    if(demo!=client.snapshot().demo||!device.equals(client.selectedDeviceId())){dialog[0].dismiss();return;}
-   try{if(action==2){showFullTank(litres.getText().toString());return;}else{String input=litres.getText().toString().trim().replace(',','.');if(input.isEmpty())throw new IllegalArgumentException();double amount=Double.parseDouble(input);if(action==0)client.setCalculatedFuel(amount);else client.addCalculatedFuel(amount);}litres.setText("");litres.setError(null);render();}catch(IllegalArgumentException e){litres.setError(I18n.t(R.string.obd_tank_invalid));}
-  });button.setTag("tank-dialog-action-"+mode);button.setEnabled(mode!=2||client.calculatedTankCapacity()>0);ui.add(body,button);}
-  dialog[0]=ui.show(ru?"Расчётный бак":"Calculated tank",body,()->{tankSummary=null;tankCalibrationSummary=null;});render();
+   Runnable updated=()->{litres.setText("");litres.setError(null);render();};
+   if(action!=0){journal.refill(action==2,litres.getText().toString(),updated);return;}
+   try{client.setCalculatedFuel(Double.parseDouble(litres.getText().toString().trim().replace(',','.')));updated.run();}
+   catch(IllegalArgumentException e){litres.setError(I18n.t(R.string.obd_tank_invalid));}
+  });button.setTag("tank-dialog-action-"+mode);button.setEnabled(client.snapshot().problem!=VehicleDataClient.Problem.BACKEND_MISSING&&(mode!=2||client.calculatedTankCapacity()>0));ui.add(body,button);}
+  dialog[0]=ui.showWithHeaderAction(ru?"Расчётный бак":"Calculated tank",body,()->{tankSummary=null;tankCalibrationSummary=null;},journal.action());render();
  }
  private String calibrationText(){boolean ru=I18n.language(activity).equals("ru");VehicleDataClient.TankCalibration c=client.tankCalibration();String text=(ru?"Поправка расхода: ":"Fuel correction: ")+String.format(Locale.getDefault(),"×%.3f",c.factor);
   if(c.candidate!=null)text+="\n"+(ru?"Временная оценка: ":"Provisional estimate: ")+String.format(Locale.getDefault(),"×%.3f",c.candidate)+" · "+c.samples+"/3";
@@ -72,15 +76,6 @@ final class OverviewCards extends LinearLayout {
    default:note=ru?"Начните калибровку с полной заправки.":"Start calibration with a full refill.";
   }
   text+="\n"+note;if(c.lastActual>0)text+="\n"+String.format(Locale.getDefault(),ru?"За цикл: %.1f л по заправкам / %.1f л без поправки":"Cycle: %.1f L from refills / %.1f L uncorrected",c.lastActual,c.lastRaw);return text;
- }
- private void showFullTank(String initial){boolean ru=I18n.language(activity).equals("ru"),demo=client.snapshot().demo;String device=client.selectedDeviceId();double capacity=client.calculatedTankCapacity();if(capacity<=0)return;
-  LinearLayout body=ui.column();ui.add(body,ui.text(ru?"Сколько литров заправлено? Для уточнения показаний расхода. Каждый раз заправляйте до одинакового полного уровня и учитывайте промежуточные доливы.":"How many litres did you add? Used to refine fuel-consumption readings. Fill to the same full level each time and record intermediate top-ups.",18,ui.muted));
-  EditText amount=ui.input(initial,ru?"Заправлено, л":"Added fuel, L");amount.setTag("full-tank-litres");amount.setInputType(android.text.InputType.TYPE_CLASS_NUMBER|android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);ui.add(body,amount);
-  CheckBox covered=new CheckBox(activity);covered.setText(ru?"Все поездки и заправки с прошлого полного бака учтены":"All trips and refills since the previous full tank were recorded");covered.setTextColor(ui.text);covered.setButtonTintList(android.content.res.ColorStateList.valueOf(ui.accent));covered.setTag("full-tank-coverage");boolean baseline=client.tankCalibration().active;if(baseline)ui.add(body,covered);
-  ui.add(body,ui.text(ru?"Поправка сначала временная: применится после 3 согласованных замеров (разброс до 10%). Поездки без записи нельзя использовать для калибровки. Ранее накопленные Trip A/B не пересчитываются.":"Correction stays provisional until 3 consistent observations (within 10%). Trips without recording cannot calibrate consumption. Existing Trip A/B totals are not recalculated.",17,ui.muted));
-  final android.app.Dialog[] dialog={null};ui.add(body,ui.button(ru?"Сохранить заправку":"Save refill",true,()->{if(demo!=client.snapshot().demo||!device.equals(client.selectedDeviceId())||capacity!=client.calculatedTankCapacity()){dialog[0].dismiss();return;}try{double litres=Double.parseDouble(amount.getText().toString().trim().replace(',','.'));client.fillCalculatedTank(litres,covered.isChecked());dialog[0].dismiss();render();}catch(IllegalArgumentException e){amount.setError(ru?"Укажите заправленные литры: больше 0 и не больше объёма бака.":"Enter added litres: greater than 0 and no more than tank capacity.");}}));
-  ui.add(body,ui.button(ru?"Сбросить калибровку":"Reset calibration",false,()->{final android.app.Dialog[] confirm={null};TextView message=ui.text(ru?"Удалить временные замеры и вернуть коэффициент 1? Остаток топлива сохранится.":"Clear provisional observations and restore factor 1? Remaining fuel is kept.",20,ui.text);Button yes=ui.button(ru?"Сбросить":"Reset",true,()->{if(demo==client.snapshot().demo&&device.equals(client.selectedDeviceId()))client.resetTankCalibration();confirm[0].dismiss();dialog[0].dismiss();render();});confirm[0]=ui.showInformation(ru?"Сброс калибровки":"Reset calibration",message,null,yes);}));
-  dialog[0]=ui.show(ru?"Полный бак":"Full tank",body,null);
  }
  private String tripTitle(String trip){return trip.equals("CURRENT")?(I18n.language(activity).equals("ru")?"Эта поездка":"This Trip"):"Trip "+trip;}
  private void showTrip(String trip){

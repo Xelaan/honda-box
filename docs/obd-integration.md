@@ -171,7 +171,16 @@ speed readings in a live session. GPS tracks and instantaneous readings stay raw
 Reset buttons affect only local app counters. No OEM Trip A/B or Maintenance
 Minder values are changed.
 
-The complete local build is version **0.9 Beta 21** (`0.9-beta.21`, Android versionCode 73). `build_beta.py` requires and bundles the ignored provider and its attributed OBDb data. A plain `build.py` remains the public, provider-free build. Neither build packages the research database.
+The complete local build is version **0.9 Beta 22** (`0.9-beta.22`, Android versionCode 74). `build_beta.py` requires and bundles the ignored provider and its attributed OBDb data. A plain `build.py` remains the public, provider-free build. Neither build packages the research database.
+
+## History in Car Info
+
+* Tap the OBD status at the bottom of the sidebar. The history keeps the last 30 connection sessions. Each timeline keeps its first eight entries and the most recent transitions, up to 40 events. It shows Bluetooth availability, connection attempts, the adapter and ECU handshakes, losses and recovery. Response times come from normal polling. The app sends no extra commands for these measurements. Fuel coverage uses the time with measured fuel data during the session. The problem sensors tab can resume a paused request on the selected adapter.
+* Open the history icon in Fault codes to see up to 200 scans. Before clearing, the worker reads the faults again and commits the codes, calculated odometer if available and fresh readings from the app. These readings are sampled at scan time and are separate from ECU freeze frames. The worker cancels clearing if it cannot read stored codes or save the snapshot. A follow-up scan records the result separately. A missing or partial reply is labelled as such.
+* Fuel analysis opens the [fuel journal](full-tank-calibration.md). The full-to-full calculation includes every top-up after the first full tank through the closing full tank. It requires an increasing odometer. Editing or deleting a receipt updates historical totals and leaves live tank calibration unchanged.
+* Monthly stats groups individual drives by local end date and includes the current drive once. Trip A and B overlap these drives and are excluded. Driving time counts movement. Fuel used comes from trip estimates. Expenses include dated fuel purchases with prices and currencies, with a separate subtotal per currency.
+
+The fuel journal, session summaries and fault scans are included in the app backup. The latter two retain neither raw adapter logs nor location data. The new histories begin with this release. Earlier recorded drives can already contribute to monthly statistics.
 
 ## Fuel experiments
 

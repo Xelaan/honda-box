@@ -34,6 +34,20 @@ public final class BackupTests extends Instrumentation {
   try{call(backup,"restoreFile",arg,file);throw new AssertionError("bad stream accepted");}catch(IllegalArgumentException expected){checks++;}
   check(prefs.getInt("interval",0)==555,"rollback settings");
   check(((List<?>)call(store,"list",new Class[]{String.class},"CURRENT")).size()==6,"rollback SQLite");
+  SharedPreferences sessions=c.getSharedPreferences("obd-sessions-v1",0),scans=c.getSharedPreferences("fault-scans-v1",0);
+  String session=new JSONObject().put("at",1710001000000L).put("link","Classic").toString();
+  String scan=new JSONObject().put("at",1710001000000L).put("kind","before").put("km",185020).toString();
+  sessions.edit().putString("synthetic",session).commit();
+  scans.edit().putString("synthetic",scan).commit();
+  SharedPreferences refills=c.getSharedPreferences("fuel-journal-v1",0);
+  JSONObject receipt=new JSONObject().put("at",1730000000000L).put("litres",25.8).put("km",185000)
+      .put("full",true).put("station","АЗС 5").put("price",62.4).put("currency","RUB");
+  refills.edit().clear().putString("synthetic",receipt.toString()).commit();
+  JSONObject invalid=new JSONObject((String)call(backup,"exportData",new Class[]{}));
+  invalid.getJSONObject("preferences").getJSONObject("fuel-journal-v1").getJSONObject("synthetic")
+      .put("value",new JSONObject(receipt.toString()).put("litres",-5).toString());
+  try{call(backup,"validate",new Class[]{String.class},invalid.toString());throw new AssertionError("invalid refill accepted");}
+  catch(IllegalArgumentException expected){checks++;}
   android.database.sqlite.SQLiteDatabase sql=((android.database.sqlite.SQLiteOpenHelper)store).getWritableDatabase();
   sql.execSQL("WITH RECURSIVE sequence(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM sequence WHERE n<115000) "+
       "INSERT INTO track_points(trip,history,at,lat,lon,segment,source,unit,altitude,accuracy,speed,instantFuel,fuelRate,rpm,coolant,torque,estimatedTorque) "+
@@ -43,8 +57,17 @@ public final class BackupTests extends Instrumentation {
   check(file.length()>32L*1024*1024,"fixture exceeds earlier size cap");
   sql.execSQL("DELETE FROM track_points");
   prefs.edit().putInt("interval",888).commit();
+  refills.edit().clear().commit();
+  sessions.edit().clear().commit();
+  scans.edit().clear().commit();
   call(backup,"restoreFile",arg,file);
   check(prefs.getInt("interval",0)==555,"large preferences restore");
+  check(receipt.toString().equals(refills.getString("synthetic","")),"refill, odometer, price and station restored");
+  check(session.equals(sessions.getString("synthetic","")),"OBD history restored");
+  check(scan.equals(scans.getString("synthetic","")),"pre-clear history restored");
+  getTargetContext().deleteSharedPreferences("backup-test-obd-sessions-v1");
+  getTargetContext().deleteSharedPreferences("backup-test-fault-scans-v1");
+  getTargetContext().deleteSharedPreferences("backup-test-fuel-journal-v1");
   check(android.database.DatabaseUtils.longForQuery(sql,"SELECT COUNT(*) FROM track_points WHERE at>=1710000000000",null)==115000,"all large route points restored");
   Class<?>[] routeArgs={String.class,String.class};
   List<?> preview=(List<?>)call(store,"track",routeArgs,"A","");

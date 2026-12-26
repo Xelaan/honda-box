@@ -13,6 +13,7 @@ public final class VehicleDataAccess {
                 Class<?> provider=Class.forName("com.crewbeat.obd.android.AndroidObdClient");
                 client=(VehicleDataClient)provider.getConstructor(Context.class).newInstance(context.getApplicationContext());
             } catch(ReflectiveOperationException|LinkageError unavailable) { client=new MissingProvider(); }
+            client.setHistorySink(DriveLog.get(context));
         }
         Set<String> background=DashboardFields.read(context,"overview");
         MiniWidget.includeSensors(context,background);

@@ -1,6 +1,6 @@
 # Honda Box
 
-**[0.9 Beta 20](https://github.com/Xelaan/honda-box/releases/tag/v0.9-beta.20)** adds an experimental fuel level card to Overview and [logs three signals alongside the calculated tank](docs/fuel-tests.md#periodic-logging) every five minutes when enabled. [Beta notes](docs/releases/v0.9-beta.20.md) · [Build details](docs/obd-integration.md). The full beta includes a separately maintained OBD provider. Its source and research data stay private.
+**[0.9 Beta 21](https://github.com/Xelaan/honda-box/releases/tag/v0.9-beta.21)** improves fuel calibration, range estimates, trip dates, route loading and large backups. [Beta notes](docs/releases/v0.9-beta.21.md) · [Fuel logging](docs/fuel-tests.md#periodic-logging) · [Build details](docs/obd-integration.md). The full beta includes a separately maintained OBD provider. Its source and research data stay private.
 
 An Android companion for Honda's original audio and climate system on FYT head units, with profile-specific BSJ/XBS and LZ/HZ support. Native Java, built without Gradle or a cloud service. [Русский](README.ru.md).
 

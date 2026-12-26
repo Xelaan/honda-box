@@ -104,9 +104,9 @@ final class MiniWidgetData {
         if(id.startsWith("calc:")){
             Calculated c=calculated.get(id.substring(5));
             if(c!=null){n=number(c);unit=c.unit;}
-            if(id.equals("calc:consumption")&&n==null){
-                Reading speed=reading("speed");
-                if(speed!=null&&speed.value<=1){n=number(calculated.get("fuel_rate"));unit="L/h";}
+            if(id.equals("calc:consumption")){
+                Calculated instant=FuelDisplay.instant(snapshot,c,calculated.get("fuel_rate"),now);
+                n=instant.value;unit=instant.unit;
             }
         }else{
             Reading r=reading(id);

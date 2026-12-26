@@ -22,7 +22,7 @@ Use **Show / hide request and response** to inspect each exchange. **Export resu
 
 On the full beta, tap **Car Info → Overview → Possible fuel level** to open Fuel check. Enable **Log every 5 minutes** for the selected adapter. This option starts off and persists across restarts. The service can collect readings with the screen closed. It waits for a live 29-bit protocol 7 session with primary ECU `18DAF111`, a short settling period, and fresh speed and positive RPM readings. A stopped car with its engine running qualifies.
 
-Each cycle reads DA11 `22 2613` once, lets regular speed and RPM polling resume, then listens silently in protocol 6 for up to 3 seconds or 16 KiB. It skips `22 2623`. Five consecutive incomplete samples or transport failures pause automatic checks. Turn the switch off and on to retry.
+Before each step the app looks for a fuel-rate or MAF reading no older than 400 ms and speed and RPM no older than 800 ms. It gives the required trip inputs priority and defers the optional check if it cannot refresh them. Each cycle reads DA11 `22 2613` once with a 2.1-second response timeout, resumes trip polling, then listens silently in protocol 6 for up to 1.1 seconds or 16 KiB. Adapter setup and recovery take additional time. Fuel polling gets priority after each step. Manual fuel checks still allow a three-second capture. It skips `22 2623`. Five consecutive incomplete samples or transport failures pause automatic checks. Turn the switch off and on to retry.
 
 | Source | Data recorded |
 | --- | --- |

@@ -262,6 +262,9 @@ public interface VehicleDataClient {
     default void clearTripTracks(String trip){}
     default List<TripRecord> tripHistory(String trip){return java.util.Collections.emptyList();}
     default void clearTripHistory(String trip){}
+    /** Streaming equivalents for the full logical backup. No Android classes cross this boundary. */
+    default void writeTripHistory(java.io.Writer writer)throws java.io.IOException{throw new UnsupportedOperationException();}
+    default int readTripArchive(java.io.File file,boolean replace)throws java.io.IOException{throw new UnsupportedOperationException();}
     default String backupTripHistory(){throw new UnsupportedOperationException();}
     default int validateTripHistoryBackup(String json){throw new UnsupportedOperationException();}
     default void restoreTripHistory(String json){throw new UnsupportedOperationException();}
@@ -269,7 +272,11 @@ public interface VehicleDataClient {
     default double calculatedTankCapacity(){return profile().tankLitres;}
     final class TankCalibration {
         public final double factor,lastActual,lastRaw;public final Double candidate;public final int samples;public final boolean active;public final String outcome;
-        public TankCalibration(double factor,Double candidate,int samples,boolean active,String outcome,double lastActual,double lastRaw){this.factor=factor;this.candidate=candidate;this.samples=samples;this.active=active;this.outcome=outcome;this.lastActual=lastActual;this.lastRaw=lastRaw;}
+        public final boolean complete;
+        public TankCalibration(double factor,Double candidate,int samples,boolean active,String outcome,double lastActual,double lastRaw){
+            this(factor,candidate,samples,active,outcome,lastActual,lastRaw,true);
+        }
+        public TankCalibration(double factor,Double candidate,int samples,boolean active,String outcome,double lastActual,double lastRaw,boolean complete){this.complete=complete;this.factor=factor;this.candidate=candidate;this.samples=samples;this.active=active;this.outcome=outcome;this.lastActual=lastActual;this.lastRaw=lastRaw;}
     }
     default TankCalibration tankCalibration(){return new TankCalibration(1,null,0,false,"RESET",0,0);}
     default void fillCalculatedTank(double litres,boolean completeHistory){throw new UnsupportedOperationException();}

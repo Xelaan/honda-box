@@ -13,6 +13,8 @@ The app looks for any of these signs that a new drive is starting.
 
 A screen wake, app restart, missing data, change of ECU, Bluetooth reconnect or stationary idle alone preserves the trip. If the engine stopped out of view and there is no reliable restart evidence, recording continues on the existing trip. The OBD trace records the reason for a detected stop or restart.
 
+Beta 21 saves the last confirmed activity time and the stop time across head-unit sleep. This Trip still archives on the next start. Its end date follows the previous drive, even when the next start is on a different day. Existing archived dates stay unchanged.
+
 Trip totals are saved on a stop or restart transition, on disconnect and periodically during recording. Confirmed restarts break distance and fuel interpolation. See [trip calculations](obd-integration.md) for how gaps within a drive are handled. Demo trip totals are illustrative.
 
 ## Trip summary

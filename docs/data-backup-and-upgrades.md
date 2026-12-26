@@ -14,9 +14,11 @@ Settings → System → Backup and restore. Android's document picker supports l
 
 The JSON envelope identifies `honda-box-backup`, format version, data version, app version and creation time. It includes typed preferences (settings including climate panels/compact strip/auto-hide/buttons, service records, dashboard choices, calculation parameters, fuel calibration, current trip totals, adapter configuration) plus the complete SQLite trip archive. Internal migration bookkeeping, diagnostic logs, Android permissions and in-memory demo archives are excluded. Bluetooth pairing itself remains owned by Android.
 
-Restore validates the complete document, setting types, trip fields and versions before applying changes. SQLite archive replacement is transactional; if settings application fails, the implementation attempts to roll back both preferences and history from an in-memory snapshot. It is not a single cross-store transaction against sudden power loss. Export a backup before replacing data.
+Restore validates the complete document, setting types, trip fields and versions before applying changes. SQLite replaces the archive in a transaction. If applying settings or importing history fails, Honda Box attempts to restore the previous preferences. A sudden power loss can still interrupt the operation between stores. Export a backup before replacing data.
 
-Restore replaces current saved data; it does not merge. Confirmation explains that the app will close; reopening loads restored preferences and calculations. File reads are capped at 32 MiB, and history imports at 100,000 records. Unsupported versions and malformed data are rejected without applying changes.
+Beta 21 streams trip records and route points through a temporary file in private app storage. Export validates that file with the restore reader before copying it to the selected destination. Both directions support up to 512 MiB, 100,000 trips and 1,000,000 route rows. Settings have a separate memory budget. Allow enough space for the temporary file and restored database. Earlier betas can reject files larger than 32 MiB. Use Beta 21 or later for those files.
+
+Restore replaces saved data. Reopen Honda Box after confirmation to load restored preferences and calculations. Unsupported versions and malformed data are rejected before confirmation.
 
 ## Future release checklist
 

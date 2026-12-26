@@ -171,7 +171,7 @@ speed readings in a live session. GPS tracks and instantaneous readings stay raw
 Reset buttons affect only local app counters. No OEM Trip A/B or Maintenance
 Minder values are changed.
 
-The complete local build is version **0.9 Beta 20** (`0.9-beta.20`, Android versionCode 72). `build_beta.py` requires and bundles the ignored provider and its attributed OBDb data. A plain `build.py` remains the public, provider-free build. Neither build packages the research database.
+The complete local build is version **0.9 Beta 21** (`0.9-beta.21`, Android versionCode 73). `build_beta.py` requires and bundles the ignored provider and its attributed OBDb data. A plain `build.py` remains the public, provider-free build. Neither build packages the research database.
 
 ## Fuel experiments
 

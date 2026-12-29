@@ -167,6 +167,19 @@ public interface VehicleDataClient {
         }
         public long totalMs(){return enterMs+monitorMs+restoreMs;}
     }
+    /** Repeated payload byte. Only bits stable throughout the capture can be compared. */
+    final class CanByte {
+        public final int canId,position,value,mask;
+        public CanByte(int id,int position,int value,int mask){
+            this.canId=id;this.position=position;this.value=value;this.mask=mask;
+        }
+    }
+    final class CanChange {
+        public final int canId,position,from,to,mask;
+        CanChange(CanByte a,CanByte b,int mask){
+            canId=b.canId;position=b.position;from=a.value;to=b.value;this.mask=mask;
+        }
+    }
     /** An immutable point-in-time record. Wall-clock time is independent of the adapter's uptime. */
     final class CanCapture {
         public final long capturedAtMs;
@@ -174,16 +187,48 @@ public interface VehicleDataClient {
         public final CanTiming timing;
         public final int frames, identifiers;
         public final Map<String,CanReading> readings;
+        public final String label;
+        private final Map<Integer,CanByte> comparable;
         public CanCapture(long at,FuelResult monitor,int frames,int identifiers,Map<String,CanReading> readings,CanTiming timing){
+            this(at,monitor,frames,identifiers,readings,timing,Collections.emptyList(),"");
+        }
+        public CanCapture(long at,FuelResult monitor,int frames,int identifiers,Map<String,CanReading> readings,
+                          CanTiming timing,List<CanByte> bytes,String label){
+            Map<Integer,CanByte> byPosition=new LinkedHashMap<>();
+            for(CanByte b:bytes)byPosition.put((b.canId<<8)|b.position,b);
+            comparable=Collections.unmodifiableMap(byPosition);
+            this.label=label;
             this.timing=timing;
             capturedAtMs=at;this.monitor=monitor;this.frames=frames;this.identifiers=identifiers;
             this.readings=Collections.unmodifiableMap(new LinkedHashMap<>(readings));
+        }
+        public boolean canCompare(CanCapture previous,int... ids){
+            if(previous==null||previous==this)return false;
+            for(Map.Entry<Integer,CanByte> e:comparable.entrySet()){
+                CanByte old=previous.comparable.get(e.getKey());
+                if(old==null||(old.mask&e.getValue().mask)==0)continue;
+                if(ids.length==0)return true;
+                for(int id:ids)if(id==old.canId)return true;
+            }
+            return false;
+        }
+        public List<CanChange> changesSince(CanCapture previous){
+            List<CanChange> diff=new ArrayList<>();
+            if(previous!=null)for(Map.Entry<Integer,CanByte> e:comparable.entrySet()){
+                CanByte old=previous.comparable.get(e.getKey()),now=e.getValue();
+                if(old==null)continue;
+                int bits=(old.value^now.value)&old.mask&now.mask;
+                if(bits!=0)diff.add(new CanChange(old,now,bits));
+            }
+            return diff;
         }
     }
     default boolean canCaptureAvailable(){return false;}
     default boolean canCaptureRunning(){return false;}
     /** One passive read on the visible CAN page, on demand or by an explicitly selected interval. */
     default boolean requestCanCapture(){return false;}
+    /** Optional diagnostic label for one manually requested snapshot. */
+    default boolean requestCanCapture(String label){return requestCanCapture();}
     default void setCanScreenActive(boolean active){}
     /** Oldest first. Never mix devices, demo and real data. */
     default List<CanCapture> canCaptures(){return Collections.emptyList();}

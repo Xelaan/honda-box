@@ -171,13 +171,17 @@ speed readings in a live session. GPS tracks and instantaneous readings stay raw
 Reset buttons affect only local app counters. No OEM Trip A/B or Maintenance
 Minder values are changed.
 
-The complete local build is version **0.9 Beta 22.2** (`0.9-beta.22.2`, Android versionCode 76). `build_beta.py` requires and bundles the ignored provider and its attributed OBDb data. A plain `build.py` remains the public, provider-free build. Neither build packages the research database.
+The complete local build is version **0.9 Beta 22.4** (`0.9-beta.22.4`, Android versionCode 78). `build_beta.py` requires and bundles the ignored provider and its attributed OBDb data. A plain `build.py` remains the public, provider-free build. Neither build packages the research database.
 
 ## CAN snapshots in Car Info
 
 On an Accord CU2, open **Car Info → CAN** and tap **Refresh** to read one passive 11-bit CAN snapshot. The adapter pauses ordinary OBD polling, listens for up to 1.1 seconds or 16 KiB of traffic, then restores the polling context. The switch and stop handshake add time to the capture window. The timer button shows these timings for the last completed capture. An optional 30 or 60 second interval lasts only while this screen is active. The separate fuel logger keeps its own schedule.
 
-A card shows the last valid value in the snapshot, the CAN ID and a confidence label. Tap for the previous reading, sample count, raw bytes and the range of values if they changed. A dash means the capture lacks a usable reading for that field. The app keeps the last eight snapshots in memory. Save the diagnostic JSON before changing adapters or exiting the app.
+Cluster, Driving, Body and Fuel show up to 59 distinct readings. Most cards show the last valid value, the CAN ID and a confidence label. The hazard card checks for simultaneous turn signals at any point in the capture. Instant fuel use estimates a rate from the counter change during one capture. It uses L/h at low speed and L/100 km when the speed stays at or above 5 km/h. Short samples, counter resets or missing speed readings can leave it blank. Tap for the previous reading, sample count, raw bytes and the range of values if they changed. A dash means the capture lacks a usable reading for that field. The app keeps the last eight snapshots in memory. Save the diagnostic JSON before changing adapters or exiting the app.
+
+In **Compare**, choose a test while parked, tap **Capture and label**, change one condition, then repeat with the same label. The screen compares the last two consecutive snapshots, regardless of label. Taking a labeled snapshot stops the CAN timer. Each count is the number of changed bytes in the selected CAN IDs. A change only qualifies when a bit stays stable across repeated frames in each capture. Multiple cards may cover the same ID. A change alone cannot identify the function of that bit.
+
+The optional `comparisonTest` records the chosen label. For comparable pairs, `comparedToMs` identifies the preceding snapshot and `stableChanges` records the hex ID, one-based byte position, raw values and `changedMask`. Use the mask to isolate the stable bits from any other differences between the raw bytes.
 
 The export includes raw captures under `obd.canSnapshots`, decoded `fields` and, when measured, `timingMs`. The flag `obd.usbHostDeclared` reports the Android system feature. It cannot establish whether a particular USB adapter works. Demo snapshots stay out of the log. CAN values are for comparison and do not update the app's odometer, trip history or fuel calculations.
 

@@ -16,24 +16,7 @@ final class ObdDiagnostics {
         out.put("usbHostDeclared",context.getPackageManager().hasSystemFeature(
                 android.content.pm.PackageManager.FEATURE_USB_HOST));
         out.put("accordCU2Tests",probeResults(client.cu2Log()));
-        JSONArray captures=new JSONArray();
-        if(!s.demo)for(VehicleDataClient.CanCapture capture:client.canCaptures()){
-            if("DEMO".equals(capture.monitor.ecu))continue;
-            JSONObject fields=new JSONObject();
-            for(java.util.Map.Entry<String,VehicleDataClient.CanReading> entry:capture.readings.entrySet()){
-                VehicleDataClient.CanReading reading=entry.getValue();
-                fields.put(entry.getKey(),new JSONObject().put("id",Integer.toHexString(reading.canId).toUpperCase(java.util.Locale.US))
-                        .put("value",reading.value).put("samples",reading.samples)
-                        .put("min",reading.minimum).put("max",reading.maximum).put("lastFrame",reading.lastFrame));
-            }
-            JSONObject item=probeResult(capture.monitor).put("capturedAtMs",capture.capturedAtMs)
-                    .put("frames",capture.frames).put("identifiers",capture.identifiers).put("fields",fields);
-            VehicleDataClient.CanTiming timing=capture.timing;
-            if(timing!=null)item.put("timingMs",new JSONObject().put("enter",timing.enterMs)
-                    .put("monitor",timing.monitorMs).put("restore",timing.restoreMs).put("total",timing.totalMs()));
-            captures.put(item);
-        }
-        out.put("canSnapshots",captures);
+        out.put("canSnapshots",s.demo?new JSONArray():canSnapshots(client.canCaptures()));
         VehicleDataClient.FuelSampling sampling=client.fuelSampling();
         out.put("fuelSampling",new JSONObject().put("version",1).put("enabled",sampling.enabled)
                 .put("paused",sampling.paused).put("writeFailed",sampling.writeFailed)
@@ -60,6 +43,38 @@ final class ObdDiagnostics {
         return out;
     }
     private ObdDiagnostics(){}
+    static JSONArray canSnapshots(java.util.List<VehicleDataClient.CanCapture> snapshots)throws JSONException{
+        JSONArray captures=new JSONArray();
+        VehicleDataClient.CanCapture previous=null;
+        for(VehicleDataClient.CanCapture capture:snapshots){
+            if("DEMO".equals(capture.monitor.ecu))continue;
+            JSONObject fields=new JSONObject();
+            for(java.util.Map.Entry<String,VehicleDataClient.CanReading> entry:capture.readings.entrySet()){
+                VehicleDataClient.CanReading reading=entry.getValue();
+                fields.put(entry.getKey(),new JSONObject().put("id",Integer.toHexString(reading.canId).toUpperCase(java.util.Locale.US))
+                        .put("value",reading.value).put("samples",reading.samples)
+                        .put("min",reading.minimum).put("max",reading.maximum).put("lastFrame",reading.lastFrame));
+            }
+            JSONObject item=probeResult(capture.monitor).put("capturedAtMs",capture.capturedAtMs)
+                    .put("frames",capture.frames).put("identifiers",capture.identifiers).put("fields",fields);
+            VehicleDataClient.CanTiming timing=capture.timing;
+            if(timing!=null)item.put("timingMs",new JSONObject().put("enter",timing.enterMs)
+                    .put("monitor",timing.monitorMs).put("restore",timing.restoreMs).put("total",timing.totalMs()));
+            if(!capture.label.isEmpty())item.put("comparisonTest",capture.label);
+            if(capture.canCompare(previous)){
+                JSONArray changes=new JSONArray();
+                for(VehicleDataClient.CanChange change:capture.changesSince(previous)){
+                    changes.put(new JSONObject().put("id",String.format(java.util.Locale.ROOT,"%03X",change.canId))
+                            .put("byte",change.position).put("from",change.from).put("to",change.to)
+                            .put("changedMask",change.mask));
+                }
+                item.put("comparedToMs",previous.capturedAtMs).put("stableChanges",changes);
+            }
+            previous=capture;
+            captures.put(item);
+        }
+        return captures;
+    }
     private static JSONArray probeResults(java.util.List<VehicleDataClient.FuelResult> results)throws JSONException{
         JSONArray array=new JSONArray();
         for(VehicleDataClient.FuelResult result:results)array.put(probeResult(result));

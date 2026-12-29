@@ -149,6 +149,45 @@ public interface VehicleDataClient {
     default List<TripRecord> monthlyTrips(){return tripHistory("CURRENT");}
     default Diagnostics diagnostics(){return new Diagnostics("","",0,Collections.emptyList());}
     /** Fixed, user-triggered diagnostic experiments. Never scheduled as normal sensors. */
+    /** A single field from a validated CAN frame. Numeric values are in display units. */
+    final class CanReading {
+        public final int canId, samples;
+        public final String lastFrame;
+        public final double value, minimum, maximum;
+        public CanReading(int canId,String hex,int samples,double value,double minimum,double maximum){
+            this.canId=canId;lastFrame=hex;this.samples=samples;this.value=value;
+            this.minimum=minimum;this.maximum=maximum;
+        }
+    }
+    /** Adapter timings measured with the monotonic clock. Includes prompt handling. */
+    final class CanTiming {
+        public final long enterMs,monitorMs,restoreMs;
+        public CanTiming(long enter,long monitor,long restore){
+            enterMs=enter;monitorMs=monitor;restoreMs=restore;
+        }
+        public long totalMs(){return enterMs+monitorMs+restoreMs;}
+    }
+    /** An immutable point-in-time record. Wall-clock time is independent of the adapter's uptime. */
+    final class CanCapture {
+        public final long capturedAtMs;
+        public final FuelResult monitor;
+        public final CanTiming timing;
+        public final int frames, identifiers;
+        public final Map<String,CanReading> readings;
+        public CanCapture(long at,FuelResult monitor,int frames,int identifiers,Map<String,CanReading> readings,CanTiming timing){
+            this.timing=timing;
+            capturedAtMs=at;this.monitor=monitor;this.frames=frames;this.identifiers=identifiers;
+            this.readings=Collections.unmodifiableMap(new LinkedHashMap<>(readings));
+        }
+    }
+    default boolean canCaptureAvailable(){return false;}
+    default boolean canCaptureRunning(){return false;}
+    /** One passive read on the visible CAN page, on demand or by an explicitly selected interval. */
+    default boolean requestCanCapture(){return false;}
+    default void setCanScreenActive(boolean active){}
+    /** Oldest first. Never mix devices, demo and real data. */
+    default List<CanCapture> canCaptures(){return Collections.emptyList();}
+
     enum FuelTest { STANDARD, ENGINE_11, ENGINE_10, ENGINE_ALT_11, ENGINE_ALT_10,
         DIESEL_11, DIESEL_10, CLUSTER, RANGE, CONSUMPTION, PASSIVE_CAN, STANDARD_DA11,
         CU2_PRESSURE("1D","222203",10), CU2_GEAR("1D","222221",24),
@@ -206,6 +245,13 @@ public interface VehicleDataClient {
         public FuelObservation(long at,Integer k,Integer level,Integer sender,Integer cluster,Double percent,String state){
             elapsedMs=at;this.k=k;this.level=level;this.sender=sender;this.cluster=cluster;
             this.percent=percent;this.state=state;
+        }
+        public String quality(){
+            return "held".equals(state)||"projected".equals(state)?state:"experimental";
+        }
+        /** Tentative CU2 interpretation of 0x378. For comparison with the dashboard only. */
+        public Integer rangeCandidateKm(){
+            return cluster!=null&&cluster>0&&cluster<65535&&(cluster&31)==0?cluster/32:null;
         }
     }
     final class FuelSampling {

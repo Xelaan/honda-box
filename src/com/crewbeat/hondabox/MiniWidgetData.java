@@ -97,7 +97,12 @@ final class MiniWidgetData {
     String value(String id){
         if(id.equals("clock"))return android.text.format.DateFormat.format("HH:mm",System.currentTimeMillis()).toString();
         Point point=point(id);
-        return format(id,point.number,point.unit);
+        String value=format(id,point.number,point.unit);
+        if(id.equals("calc:fuel_possible")&&point.number!=null){
+            Calculated fuel=calculated.get("fuel_possible");
+            if(fuel!=null&&"held".equals(fuel.quality))return value+" · "+t(R.string.obd_quality_held);
+        }
+        return value;
     }
     Point point(String id){
         Double n=null;String unit=defaultUnit(id);
@@ -120,6 +125,7 @@ final class MiniWidgetData {
     }
     static String format(String id,Double n,String unit){
         if(id.equals("calc:gps_compass"))return CompassDisplay.format(n,I18n.russian());
+        if(id.equals("calc:fuel_possible"))return n==null?"—":String.format(Locale.getDefault(),"≈%.0f%%",n);
         if(unit.equals("bool")||unit.equals("yesno")||unit.equals("noyes")){
             if(n==null)return "—";
             boolean yes=unit.equals("yesno")?n==0:n!=0;

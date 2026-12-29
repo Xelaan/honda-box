@@ -1,6 +1,6 @@
 # Honda Box
 
-**[0.9 Beta 22](https://github.com/Xelaan/honda-box/releases/tag/v0.9-beta.22)** adds a fuel journal, monthly driving and fuel totals, OBD connection history and fault snapshots before clearing. [Beta notes](docs/releases/v0.9-beta.22.md) · [Fuel logging](docs/fuel-tests.md#periodic-logging) · [Build details](docs/obd-integration.md). The full beta includes a separately maintained OBD provider. Its source and research data stay private.
+**[0.9 Beta 22.2](https://github.com/Xelaan/honda-box/releases/tag/v0.9-beta.22.2)** adds a CAN screen for the Accord CU2 with 41 signals, timed captures and log export. It also improves the experimental fuel level estimate. [Beta notes](docs/releases/v0.9-beta.22.2.md) · [Fuel logging](docs/fuel-tests.md#periodic-logging) · [Build details](docs/obd-integration.md). The full beta includes a separately maintained OBD provider. Its source and research data stay private.
 
 An Android companion for Honda's original audio and climate system on FYT head units, with profile-specific BSJ/XBS and LZ/HZ support. Native Java, built without Gradle or a cloud service. [Русский](README.ru.md).
 

@@ -89,6 +89,9 @@
     <string name="obd_fuel_value_vtc">Нагрузка VTC</string>
     <string name="obd_calc_fuel_possible">Возможный уровень топлива</string>
     <string name="obd_quality_experimental">Эксперимент</string>
+    <string name="obd_quality_projected">Экстраполяция</string>
+    <string name="obd_quality_held">Последний замер</string>
+    <string name="obd_fuel_possible_range">Возможный запас хода</string>
     <string name="obd_requires_fuel_check">Проверьте топливо</string>
     <string name="obd_fuel_auto_record">Запись каждые 5 минут</string>
     <string name="obd_fuel_auto_help">Для этого адаптера сравниваем три сигнала с расчётным баком при работающем двигателе. Опрос ненадолго прерывается. В лог входят замеры и заправки.</string>

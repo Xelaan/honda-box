@@ -12,7 +12,28 @@ final class ObdDiagnostics {
         JSONObject out=new JSONObject().put("phase",s.phase.name()).put("problem",s.problem.name()).put("device",s.deviceName).put("transport",client.selectedDeviceId().startsWith("ble:")?"BLE":"Classic").put("protocol",s.protocol).put("enhanced",s.enhanced).put("demo",s.demo).put("stage",d.stage).put("lastError",d.lastError).put("connectionAttempts",d.connectionAttempts);
         JSONArray trace=new JSONArray();for(VehicleDataClient.DiagnosticEntry e:d.entries)trace.put(new JSONObject().put("atMs",e.atMs).put("kind",e.kind).put("detail",e.detail));out.put("trace",trace);
         VehicleDataClient.FuelReport fuel=client.fuelReport();
+        // Device capability only. Do not enumerate USB devices or ask for USB access.
+        out.put("usbHostDeclared",context.getPackageManager().hasSystemFeature(
+                android.content.pm.PackageManager.FEATURE_USB_HOST));
         out.put("accordCU2Tests",probeResults(client.cu2Log()));
+        JSONArray captures=new JSONArray();
+        if(!s.demo)for(VehicleDataClient.CanCapture capture:client.canCaptures()){
+            if("DEMO".equals(capture.monitor.ecu))continue;
+            JSONObject fields=new JSONObject();
+            for(java.util.Map.Entry<String,VehicleDataClient.CanReading> entry:capture.readings.entrySet()){
+                VehicleDataClient.CanReading reading=entry.getValue();
+                fields.put(entry.getKey(),new JSONObject().put("id",Integer.toHexString(reading.canId).toUpperCase(java.util.Locale.US))
+                        .put("value",reading.value).put("samples",reading.samples)
+                        .put("min",reading.minimum).put("max",reading.maximum).put("lastFrame",reading.lastFrame));
+            }
+            JSONObject item=probeResult(capture.monitor).put("capturedAtMs",capture.capturedAtMs)
+                    .put("frames",capture.frames).put("identifiers",capture.identifiers).put("fields",fields);
+            VehicleDataClient.CanTiming timing=capture.timing;
+            if(timing!=null)item.put("timingMs",new JSONObject().put("enter",timing.enterMs)
+                    .put("monitor",timing.monitorMs).put("restore",timing.restoreMs).put("total",timing.totalMs()));
+            captures.put(item);
+        }
+        out.put("canSnapshots",captures);
         VehicleDataClient.FuelSampling sampling=client.fuelSampling();
         out.put("fuelSampling",new JSONObject().put("version",1).put("enabled",sampling.enabled)
                 .put("paused",sampling.paused).put("writeFailed",sampling.writeFailed)

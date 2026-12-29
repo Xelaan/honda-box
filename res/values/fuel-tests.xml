@@ -89,6 +89,9 @@
     <string name="obd_fuel_value_vtc">VTC duty</string>
     <string name="obd_calc_fuel_possible">Possible fuel level</string>
     <string name="obd_quality_experimental">Experimental</string>
+    <string name="obd_quality_projected">Extrapolated</string>
+    <string name="obd_quality_held">Last reading</string>
+    <string name="obd_fuel_possible_range">Possible range</string>
     <string name="obd_requires_fuel_check">Run fuel check</string>
     <string name="obd_fuel_auto_record">Log every 5 minutes</string>
     <string name="obd_fuel_auto_help">For this adapter, compare three signals with the calculated tank while the engine runs. Polling pauses briefly. Save log includes recent samples and refills.</string>

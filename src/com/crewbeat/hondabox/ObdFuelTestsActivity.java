@@ -162,11 +162,14 @@ public final class ObdFuelTestsActivity extends Activity {
     private String raw(Integer v){return v==null?"—":String.valueOf(v);}
     private void updateSample(FuelSampling status){
         FuelObservation sample=status.current;
-        String label=status.busy?t("sampling"):status.paused?t("auto_paused"):
-                sample==null?t(status.enabled?"waiting":"auto_off"):
-                sample.percent!=null?String.format(Locale.getDefault(),"≈ %.0f%%",sample.percent):t("state_"+sample.state);
-        if(sample!=null&&sample.percent!=null&&!status.busy&&!status.paused)
-            label+=" · "+t("experimental_short");
+        String label;
+        if(sample!=null&&sample.percent!=null){
+            String quality="held".equals(sample.state)?I18n.t(R.string.obd_quality_held):
+                    "projected".equals(sample.state)?I18n.t(R.string.obd_quality_projected):t("experimental_short");
+            label=String.format(Locale.getDefault(),"≈ %.0f%%",sample.percent)+" · "+quality;
+            if(status.busy)label+=" · "+t("sampling");
+        }else label=status.busy?t("sampling"):status.paused?t("auto_paused"):
+                sample==null?t(status.enabled?"waiting":"auto_off"):t("state_"+sample.state);
         sampleInfo.setText(label);
         Double litres=client.calculatedFuel();
         double capacity=client.calculatedTankCapacity();
@@ -177,6 +180,8 @@ public final class ObdFuelTestsActivity extends Activity {
             long mins=Math.max(0,(SystemClock.elapsedRealtime()-sample.elapsedMs)/60000);
             raw+="\nDA11 K   "+raw(sample.k)+"   ·   0x1A6   "+raw(sample.level)+" / "+raw(sample.sender)
                     +"   ·   0x378   "+raw(sample.cluster)+"   ·   "+mins+" "+t("minutes");
+            Integer range=sample.rangeCandidateKm();
+            if(range!=null)raw+="\n"+t("possible_range")+"   "+range+" "+I18n.t(R.string.mini_km);
         }
         rawInfo.setText(raw);
     }

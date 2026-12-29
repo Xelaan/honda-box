@@ -8,6 +8,7 @@ import java.util.*;import java.io.*;import java.lang.reflect.*;
 public final class ObdFuelTests extends Instrumentation {
     int checks;Activity activity;Fake fake;void check(boolean ok,String why){checks++;if(!ok)throw new AssertionError(why);}
     View tag(String tag){return activity.findViewById(android.R.id.content).findViewWithTag(tag);}
+    String summaryText(){return ((TextView)tag("fuel-sample-summary")).getText().toString();}
     void refresh(){try{Method m=ObdFuelTestsActivity.class.getDeclaredMethod("render");m.setAccessible(true);m.invoke(activity);}catch(Exception e){throw new RuntimeException(e);}}
     static void set(Object o,String field,Object value)throws Exception{Field f=o.getClass().getDeclaredField(field);f.setAccessible(true);f.set(o,value);}
     void screenshot(String name)throws Exception{File dir=new File(getTargetContext().getExternalFilesDir(null),"fuel-preview");dir.mkdirs();Bitmap image=getUiAutomation().takeScreenshot();try(FileOutputStream out=new FileOutputStream(new File(dir,name+".png"))){image.compress(Bitmap.CompressFormat.PNG,100,out);}image.recycle();}
@@ -56,6 +57,9 @@ public final class ObdFuelTests extends Instrumentation {
                 TextView value=(TextView)tag("overview-value-calc:fuel_possible");
                 check(value!=null&&value.getText().toString().equals("≈ 80%"),"Overview estimate");
                 check(tag("overview-card-calc:fuel_possible").isClickable(),"fuel details link");
+                TextView caption=(TextView)((ViewGroup)value.getParent()).getChildAt(1);
+                check(caption.getText().toString().contains(I18n.t(R.string.obd_fuel_minutes))
+                        &&caption.getLayout()!=null&&caption.getLayout().getEllipsisCount(caption.getLineCount()-1)==0,"sample age fits");
             });
             Thread.sleep(500);
             screenshot("possible-level");
@@ -86,7 +90,16 @@ public final class ObdFuelTests extends Instrumentation {
                     check(!tag("fuel-auto").isEnabled()&&!tag("fuel-run-all").isEnabled(),"no interleaving during scheduled sample");
                     fake.busy=false;fake.stored=true;refresh();
                     check(tag("fuel-export").isEnabled()&&((TextView)tag("fuel-sample-raw")).getText().toString().contains("17664"),"export without a manual run");
-                    check(((TextView)tag("fuel-sample-summary")).getText().toString().contains("80%"),"possible percent");
+                    TextView summary=(TextView)tag("fuel-sample-summary");
+                    check(summary.getText().toString().contains("80%"),"possible percent");
+                    check(((TextView)tag("fuel-sample-raw")).getText().toString().contains(I18n.t(R.string.obd_fuel_possible_range)+"   552"),"separate range candidate");
+                    fake.busy=true;refresh();
+                    check(summaryText().contains("80%")&&summaryText().contains(I18n.t(R.string.obd_fuel_sampling)),"retain estimate while checking");
+                    fake.busy=false;fake.state="held";refresh();
+                    check(summaryText().contains(I18n.t(R.string.obd_quality_held)),"old sample labelled");
+                    fake.state="projected";refresh();
+                    check(summaryText().contains(I18n.t(R.string.obd_quality_projected)),"extrapolation labelled");
+                    fake.state="estimate";refresh();
                     tag("fuel-auto").performClick();
                     check(!fake.automatic&&tag("fuel-export").isEnabled(),"turning logging off keeps history");
                     tag("fuel-auto").performClick();
@@ -173,9 +186,10 @@ public final class ObdFuelTests extends Instrumentation {
     }
     static final class Fake implements VehicleDataClient {
         boolean automatic,stored,busy;
+        String state="estimate";
         public FuelSampling fuelSampling(){
             return new FuelSampling(automatic,busy,false,stored,false,automatic&&stored?
-                    new FuelObservation(SystemClock.elapsedRealtime(),60,90,62,17664,80.15,"estimate"):null);
+                    new FuelObservation(SystemClock.elapsedRealtime(),60,90,62,17664,80.15,state):null);
         }
         public boolean setFuelSampling(boolean on){automatic=on;return true;}
         public String fuelSamplingLog(){

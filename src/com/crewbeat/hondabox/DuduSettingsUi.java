@@ -321,6 +321,19 @@ final class DuduSettingsUi {
                 case "calculate":c.drawRoundRect(6,2,26,30,3,3,p);c.drawLine(10,10,22,10,p);for(int y=16;y<=25;y+=9)for(int x=11;x<=21;x+=10)c.drawCircle(x,y,1.2f,p);break;
                 case "check":p.setStrokeWidth(2.2f);path.moveTo(5,17);path.lineTo(12,24);path.lineTo(28,7);c.drawPath(path,p);break;
                 case "delete":c.drawLine(5,8,27,8,p);c.drawRoundRect(10,3,22,8,2,2,p);path.moveTo(8,8);path.lineTo(9,29);path.lineTo(23,29);path.lineTo(24,8);c.drawPath(path,p);c.drawLine(13,13,13,24,p);c.drawLine(19,13,19,24,p);break;
+                case "can":
+                    c.drawRoundRect(2,5,30,27,4,4,p);
+                    path.moveTo(6,17);path.lineTo(11,17);path.lineTo(14,10);
+                    path.lineTo(18,22);path.lineTo(21,15);path.lineTo(26,15);
+                    c.drawPath(path,p);break;
+                case "can-timer":
+                    c.drawCircle(16,18,11,p);c.drawLine(13,3,19,3,p);c.drawLine(16,3,16,7,p);
+                    c.drawLine(16,18,21,13,p);c.drawLine(24,10,27,7,p);break;
+                case "can-save":
+                    c.drawLine(16,3,16,20,p);path.moveTo(9,13);path.lineTo(16,20);path.lineTo(23,13);
+                    c.drawPath(path,p);path.reset();path.moveTo(4,20);path.lineTo(4,26);
+                    path.quadTo(4,28,7,28);path.lineTo(25,28);path.quadTo(28,28,28,26);
+                    path.lineTo(28,20);c.drawPath(path,p);break;
                 case "monthly":
                     c.drawRoundRect(4,5,28,28,4,4,p);
                     c.drawLine(4,11,28,11,p);

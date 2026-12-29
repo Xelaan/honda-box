@@ -128,7 +128,9 @@ final class OverviewCards extends LinearLayout {
  private void build(){warningShown=activeEngineWarning();serviceShown=serviceCount();lowRangeShown=lowRange();removeAllViews();engineStatusImages.clear();sensorCards.clear();values.clear();notes.clear();List<String> ids=CheckEngineCardPolicy.displayed(selected,warningShown);if(lowRangeShown){ids.remove("calc:tank_range");ids.add(0,"calc:tank_range");}if(serviceShown>0)ids.add(0,"service-required");if(ids.isEmpty()){addView(ui.text(I18n.language(activity).equals("ru")?"Выберите показатели кнопкой справа сверху":"Choose fields using the top-right button",20,ui.muted));return;}for(int start=0;start<ids.size();start+=columns){LinearLayout row=ui.row();for(int col=0;col<columns;col++){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,ui.dp(150),1);if(col>0)lp.leftMargin=ui.dp(14);if(start+col>=ids.size()){row.addView(new View(activity),lp);continue;}String id=ids.get(start+col);if(id.equals("service-required")){row.addView(serviceCard(),lp);continue;}FrameLayout card=new FrameLayout(activity);card.setTag("overview-card-"+id);card.setBackground(ui.shape(ui.card,10));card.setClipChildren(true);
  int resource=getResources().getIdentifier("overview_"+art(id),"drawable",activity.getPackageName());if(resource!=0){ImageView image=new ImageView(activity);image.setImageResource(resource);if(art(id).equals("check_engine"))engineStatusImages.put(id,image);image.setScaleType(ImageView.ScaleType.FIT_CENTER);image.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);FrameLayout.LayoutParams ip=new FrameLayout.LayoutParams(ui.dp(136),ui.dp(120),Gravity.RIGHT|Gravity.BOTTOM);ip.rightMargin=ui.dp(2);ip.bottomMargin=ui.dp(2);card.addView(image,ip);}
  TextView title=ui.text(names.get(id),18,ui.text);title.setMaxLines(3);title.setEllipsize(android.text.TextUtils.TruncateAt.END);FrameLayout.LayoutParams tp=new FrameLayout.LayoutParams(-1,-2,Gravity.TOP);tp.setMargins(ui.dp(14),ui.dp(12),ui.dp(12),0);card.addView(title,tp);
- LinearLayout text=ui.column();TextView value=ui.text("—",23,ui.text);value.setMaxLines(2);value.setFontFeatureSettings("tnum");value.setTag("overview-value-"+id);text.addView(value);TextView note=ui.text("",12,ui.muted);note.setSingleLine(true);note.setEllipsize(android.text.TextUtils.TruncateAt.END);text.addView(note);FrameLayout.LayoutParams vp=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM);vp.setMargins(ui.dp(14),0,ui.dp(104),ui.dp(12));card.addView(text,vp);values.put(id,value);notes.put(id,note);
+ LinearLayout text=ui.column();TextView value=ui.text("—",23,ui.text);value.setMaxLines(2);value.setFontFeatureSettings("tnum");value.setTag("overview-value-"+id);text.addView(value);TextView note=ui.text("",12,ui.muted);
+ if(id.equals("calc:fuel_possible"))note.setMaxLines(2);else note.setSingleLine(true);
+ note.setEllipsize(android.text.TextUtils.TruncateAt.END);text.addView(note);FrameLayout.LayoutParams vp=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM);vp.setMargins(ui.dp(14),0,ui.dp(104),ui.dp(12));card.addView(text,vp);values.put(id,value);notes.put(id,note);
  if(!id.startsWith("calc:")){
     sensorCards.put(id,card);
     card.setOnClickListener(v->SensorPolling.showDashboardFailure(ui,client,id,names.get(id),this::render));
@@ -157,13 +159,16 @@ final class OverviewCards extends LinearLayout {
    VehicleDataClient.FuelSampling sampling=client.fuelSampling();
    if(number!=null){
     value.setText(String.format(Locale.getDefault(),"≈ %.0f%%",number));
-    if(sampling.current!=null)note+=" · "+Math.max(0,(now-sampling.current.elapsedMs)/60000)+" "+t("fuel_minutes");
+    if(sampling.current!=null){
+     String age=Math.max(0,(now-sampling.current.elapsedMs)/60000)+" "+t("fuel_minutes");
+     boolean wrap=caption.getWidth()>0&&caption.getPaint().measureText(note+" · "+age)>caption.getWidth();
+     note+=(wrap?"\n":" · ")+age;
+    }
    }else if(sampling.paused)note=t("fuel_auto_paused");
    else if(sampling.current!=null){
     if("below".equals(sampling.current.state))value.setText("< 60%");
     else note=t("fuel_state_"+sampling.current.state);
    }else note=t(sampling.enabled?"fuel_waiting":"fuel_enable_hint");
-   value.setContentDescription(names.get(id)+" "+value.getText()+" "+note);
  }
- caption.setText(snapshot.demo?t("simulated"):note);if(number!=null&&unit.equals("s"))value.setText(String.format(Locale.getDefault(),"%d:%02d",number.longValue()/60,number.longValue()%60));if(id.equals("calc:gps_compass"))value.setText(CompassDisplay.format(number,I18n.language(activity).equals("ru")));value.setContentDescription(names.get(id)+": "+value.getText());}}
+ caption.setText(snapshot.demo?t("simulated"):note);if(number!=null&&unit.equals("s"))value.setText(String.format(Locale.getDefault(),"%d:%02d",number.longValue()/60,number.longValue()%60));if(id.equals("calc:gps_compass"))value.setText(CompassDisplay.format(number,I18n.language(activity).equals("ru")));value.setContentDescription(names.get(id)+": "+value.getText()+(id.equals("calc:fuel_possible")?" "+note:""));}}
 }

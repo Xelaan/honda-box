@@ -55,6 +55,13 @@ public final class CanViewTests extends Instrumentation {
             check(turn.contentEquals(((TextView)find("can-value-turns")).getText()),"turn signal "+turn);
         });
     }
+    private void checkFrontFog(String value){
+        runOnMainSync(()->{
+            check(value.contentEquals(((TextView)find("can-value-front_fog")).getText()),"front fog "+value);
+            check(find("can-card-front_fog").getContentDescription().toString().contains("Вероятно · 0x374"),
+                    "front fog confidence and source");
+        });
+    }
     private void checkConfidence(){
         runOnMainSync(()->{
             android.widget.ListView list=panel().list;
@@ -64,12 +71,16 @@ public final class CanViewTests extends Instrumentation {
                     View card=row.getChildAt(j);
                     if(card.getTag()==null)continue;
                     String id=card.getTag().toString().substring("can-card-".length());
-                    boolean likely=Arrays.asList("cruise_button","wheels_moving","dash_fine","rolling_distance","hazards").contains(id);
-                    boolean candidate=Arrays.asList("vtec","pressure_raw","illumination_raw","alert_raw","washer_low",
-                            "steering_rate","eps_raw","cruise_active","door_fl","door_fr","door_rl","door_rr",
+                    boolean likely=Arrays.asList("cruise_button","wheels_moving","dash_fine","rolling_distance","hazards","front_fog").contains(id);
+                    boolean candidate=Arrays.asList("vtec","pressure_raw","washer_low",
+                            "steering_rate","eps_raw","cruise_active",
                             "trunk","instant","instant_raw").contains(id);
                     String expected=likely?"Вероятно":candidate?"Проверить":"Проверено";
                     check(card.getContentDescription().toString().contains(expected+" · "),id+" "+expected);
+                    if(id.equals("alert_raw"))
+                        check(card.getContentDescription().toString().contains("Двери закрыты"),"closed doors in cluster");
+                    if(id.equals("illumination_raw"))
+                        check(card.getContentDescription().toString().contains("21 / 150"),"cluster brightness scale");
                 }
             }
         });
@@ -116,6 +127,10 @@ public final class CanViewTests extends Instrumentation {
         boolean demo=false;int code=Activity.RESULT_CANCELED;
         try{
             check(Build.HARDWARE.contains("ranchu")||Build.HARDWARE.contains("goldfish"),"emulator only");
+            check("1 / 150".equals(CanView.brightnessLevel(1))&&"150 / 150".equals(CanView.brightnessLevel(150)),
+                    "inclusive cluster brightness limits");
+            check(CanView.brightnessLevel(0)==null&&CanView.brightnessLevel(151)==null&&CanView.brightnessLevel(255)==null,
+                    "unverified brightness codes stay raw");
             client=VehicleDataAccess.get(c);
             demo=client.snapshot().demo;
             client.setDemo(true);
@@ -127,7 +142,7 @@ public final class CanViewTests extends Instrumentation {
             tap("can-refresh");
             List<VehicleDataClient.CanCapture> runs=client.canCaptures();
             check(runs.size()==Math.min(8,size+1),"single capture");
-            check(runs.get(runs.size()-1).readings.size()==59,"all demo fields");
+            check(runs.get(runs.size()-1).readings.size()==60,"all demo fields");
             runOnMainSync(()->{
                 check(!find("can-export").isEnabled(),"no demo export");
                 check(((TextView)find("can-value-odometer")).getText().toString().contains("120864"),"odometer");
@@ -138,16 +153,38 @@ public final class CanViewTests extends Instrumentation {
             tap("can-tab-1");checkConfidence();
             preview("can-steering-ru");
             tap("can-tab-2");checkConfidence();
+            checkFrontFog("Выкл.");
             checkControls("AUTO","Выкл.","Выкл.","Выкл.","Вкл.");
             tap("can-refresh");
             runOnMainSync(()->check(((TextView)find("can-value-lights")).getText().toString().equals("Ближний"),"lights updated"));
+            checkFrontFog("Вкл.");
             checkControls("LO","Левый","Вкл.","Вкл.","Вкл.");
             preview("can-body-ru");
+            tap("can-card-front_fog");preview("can-front-fog-ru");
+            runOnMainSync(()->style().close());waitForIdleSync();
             tap("can-card-lights");
             runOnMainSync(()->check(!style().dialogs.isEmpty(),"details"));
             preview("can-details-ru");
             runOnMainSync(()->style().close());
             waitForIdleSync();
+            runOnMainSync(()->panel().list.setSelection(panel().list.getCount()-1));
+            waitForIdleSync();
+            runOnMainSync(()->{
+                check("Открыта".contentEquals(((TextView)find("can-value-door_fl")).getText()),"front left door open");
+                for(String id:new String[]{"door_fr","door_rl","door_rr"})
+                    check("Закрыта".contentEquals(((TextView)find("can-value-"+id)).getText()),id+" still closed");
+            });
+            preview("can-body-doors-ru");
+            tap("can-tab-0");
+            runOnMainSync(()->panel().list.setSelection(panel().list.getCount()-1));
+            waitForIdleSync();
+            runOnMainSync(()->{
+                check("Открыта дверь".contentEquals(((TextView)find("can-value-alert_raw")).getText()),"any door open");
+                check(find("can-card-alert_raw").getContentDescription().toString().contains("Проверено"),"door alert verified");
+                for(int other:new int[]{1,0x25,0x87,0xA3,0xFF})
+                    check(panel().clusterDoorStatus(other)==null,"unmapped cluster alert "+other);
+            });
+            preview("can-doors-ru");
             tap("can-tab-3");
             checkConfidence();preview("can-fuel-ru");
             org.json.JSONObject report=ObdDiagnostics.export(c);
@@ -172,10 +209,19 @@ public final class CanViewTests extends Instrumentation {
                 check(client.canCaptures().size()==3&&!find("can-interval").isSelected(),"manual again");
             });
             tap("can-tab-2");
+            checkFrontFog("Выкл.");
             checkControls("HI","Правый","Выкл.","Вкл.","Выкл.");
             tap("can-card-wipers");preview("can-wipers-ru");
             runOnMainSync(()->style().close());waitForIdleSync();
             tap("can-tab-4");preview("can-compare-ru");
+            runOnMainSync(()->{
+                String doors=find("can-card-doors").getContentDescription().toString();
+                check(doors.contains("0x374 · 0x405"),"door comparison includes cluster alert and body flags");
+                check("Изменено байтов · 5".contentEquals(((TextView)find("can-value-doors")).getText()),
+                        "cluster code, front fog and three changed body bytes");
+                check(find("can-card-front_fog").getContentDescription().toString().contains("0x374"),
+                        "front fog comparison includes candidate frame");
+            });
             tap("can-card-doors");preview("can-compare-details-ru");
             tap("can-labeled-capture");
             runs=client.canCaptures();
@@ -199,6 +245,9 @@ public final class CanViewTests extends Instrumentation {
             waitForIdleSync();
             runOnMainSync(()->check(find("can-card-reverse").getContentDescription().toString().contains("Verified"),
                     "reverse signal verified independently of selector"));
+            tap("can-tab-2");
+            runOnMainSync(()->check(find("can-card-front_fog").getContentDescription().toString()
+                    .contains("Front fog lights, Off, Likely · 0x374"),"English front fog card"));
             check(client.canCaptures().size()==8,"last snapshot retained");
             result.putString("passed",checks+" CAN checks");code=Activity.RESULT_OK;
         }catch(Throwable error){

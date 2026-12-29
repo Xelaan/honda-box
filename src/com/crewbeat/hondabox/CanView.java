@@ -25,6 +25,7 @@ final class CanView extends HistoryPanel {
             return ids.length==0;
         }
     }
+    private static final Field BRIGHTNESS=new Field("illumination_raw","Яркость приборки","Cluster brightness","brightness",T);
     private static final Field[][] GROUPS={
         {
             new Field("odometer","Пробег","Odometer","odo",V),
@@ -39,8 +40,8 @@ final class CanView extends HistoryPanel {
             new Field("rpm","Обороты","Engine speed","rpm",V),
             new Field("coolant","Охлаждающая жидкость","Coolant","temp",V),
             new Field("intake","Воздух на впуске","Intake air","temp",V),
-            new Field("illumination_raw","Яркость · код","Brightness code","hex",T),
-            new Field("alert_raw","Предупреждение","Cluster alert","hex",T),
+            BRIGHTNESS,
+            new Field("alert_raw","Предупреждение","Cluster alert","alert",T),
             new Field("washer_low","Мало омывайки?","Washer fluid low?","flag",T)
         },{
             new Field("speed","Скорость","Vehicle speed","speed",V),
@@ -66,6 +67,7 @@ final class CanView extends HistoryPanel {
             new Field("reverse","Задний ход","Reverse","bool",V)
         },{
             new Field("lights","Свет","Lights","lights",V),
+            new Field("front_fog","Передние ПТФ","Front fog lights","bool",L),
             new Field("turns","Поворотники","Turn signals","turns",V),
             new Field("wipers","Дворники","Wipers","wipers",T),
             new Field("belt_lamp","Индикатор ремня","Seat belt light","bool",V),
@@ -76,13 +78,13 @@ final class CanView extends HistoryPanel {
             new Field("cruise_button","Кнопка круиза","Cruise button","button",L),
             new Field("hazards","Аварийка","Hazards","hazard",L),
             new Field("cruise_active","Круиз активен","Cruise active","flag",T),
-            new Field("trunk","Багажник","Trunk","door",T),
-            new Field("door_fl","Передняя левая","Front left door","door",T),
-            new Field("door_fr","Передняя правая","Front right door","door",T),
+            new Field("trunk","Багажник","Trunk","trunk",T),
+            new Field("door_fl","Передняя левая","Front left door","door",V),
+            new Field("door_fr","Передняя правая","Front right door","door",V),
             new Field("washer_low","Мало омывайки?","Washer fluid low?","flag",T),
-            new Field("door_rl","Задняя левая","Rear left door","door",T),
-            new Field("door_rr","Задняя правая","Rear right door","door",T),
-            new Field("illumination_raw","Яркость · код","Brightness code","hex",T)
+            new Field("door_rl","Задняя левая","Rear left door","door",V),
+            new Field("door_rr","Задняя правая","Rear right door","door",V),
+            BRIGHTNESS
         },{
             new Field("tank","Оценка уровня","Fuel estimate","pct",V),
             new Field("range","Запас хода","Range","odo",V),
@@ -95,9 +97,9 @@ final class CanView extends HistoryPanel {
             new Field("rolling_distance","Счётчик пути","Distance counter","metres",L)
         },{
             test("all","Все изменения","All changes"),
-            test("doors","Двери и багажник","Doors and trunk",0x405),
+            test("doors","Двери и багажник","Doors and trunk",0x374,0x405),
             test("brightness","Яркость","Brightness",0x294),
-            test("front_fog","Передние ПТФ","Front fog lights",0x1A6,0x294),
+            test("front_fog","Передние ПТФ","Front fog lights",0x374,0x1A6,0x294),
             test("rear_fog","Задний ПТФ","Rear fog light",0x1A6,0x294),
             test("rear_belts","Задние ремни","Rear seat belts",0x305,0x374,0x405),
             test("washer","Омывайка","Washer fluid",0x405),
@@ -250,8 +252,24 @@ final class CanView extends HistoryPanel {
             default:return null;
         }
     }
+    // CU2 cluster dimmer codes. The scale has no confirmed percentage conversion.
+    static String brightnessLevel(int code){
+        return code>=1&&code<=150?code+" / 150":null;
+    }
+    // This is a cluster message code, not a door bitmask. Other alerts have distinct codes.
+    String clusterDoorStatus(int code){
+        switch(code){
+            case 0x00:return tr("Двери закрыты","Doors closed");
+            case 0x57:return tr("Открыта дверь","Door open");
+            default:return null;
+        }
+    }
     private Evidence evidence(Field field,CanReading reading){
-        if("wipers".equals(field.id)&&reading!=null&&verifiedWiperMode((int)reading.value)!=null)return V;
+        if(reading==null)return field.evidence;
+        int code=(int)reading.value;
+        if(field==BRIGHTNESS&&brightnessLevel(code)!=null)return V;
+        if("alert_raw".equals(field.id)&&clusterDoorStatus(code)!=null)return V;
+        if("wipers".equals(field.id)&&verifiedWiperMode(code)!=null)return V;
         return field.evidence;
     }
     private String confidence(Evidence evidence){
@@ -302,7 +320,7 @@ final class CanView extends HistoryPanel {
     }
     private View card(Field field){
         boolean test="test".equals(field.format);
-        CanReading r=reading(current,field);
+        CanReading r=test?null:reading(current,field);
         String title=tr(field.ru,field.en),text=r==null?"—":display(current,field,r);
         if(test)text=comparable&&current.canCompare(previous,field.ids)
                 ?tr("Изменено байтов · ","Changed bytes · ")+changedCount(field):tr("Сравнить","Compare");
@@ -339,8 +357,17 @@ final class CanView extends HistoryPanel {
             case "angle":return "≈ "+(x<0?"→ ":x>0?"← ":"")+number(Math.abs(x),1)+"°";
             case "rate":return number(x,0)+"°"+tr("/с","/s");
             case "metres":return n+tr(" м"," m");
+            case "brightness":
+                String level=brightnessLevel(n);
+                if(level!=null)return level;
+                break;
+            case "alert":
+                String doors=clusterDoorStatus(n);
+                if(doors!=null)return doors;
+                // Fall through to the raw code for other cluster messages.
             case "hex":return String.format(Locale.ROOT,"0x%02X · %d",n,n);
-            case "door":return n==1?tr("Открыто","Open"):tr("Закрыто","Closed");
+            case "door":return n==1?tr("Открыта","Open"):tr("Закрыта","Closed");
+            case "trunk":return n==1?tr("Открыт","Open"):tr("Закрыт","Closed");
             case "flag":return n==1?tr("Да","Yes"):tr("Нет","No");
             case "hazard":return n==1?tr("Оба сигнала","Both sides"):tr("Не замечена","Not seen");
             case "odo":return n+tr(" км"," km");
@@ -415,19 +442,20 @@ final class CanView extends HistoryPanel {
                     "Detects both turn signals on together during the capture. A short capture may miss a flash.");
             case "cruise_active":return tr("Предполагаемый сигнал удержания скорости. Переключатель MAIN показан отдельно.",
                     "Possible speed hold signal. The MAIN switch has a separate card.");
-            case "illumination_raw":return tr("Байт 2. Сравните при разной яркости с неизменным положением переключателя света.",
-                    "Byte 2. Compare different dimmer settings with the light switch unchanged.");
-            case "alert_raw":return tr("Код байта 5. Сравните при появлении и исчезновении сообщения на приборке.",
-                    "Byte 5. Compare with a cluster message visible and cleared.");
+            case "illumination_raw":return tr("Байт 2. Подтверждённый диапазон яркости приборки — 1–150. За его пределами показан исходный код.",
+                    "Byte 2. The verified cluster brightness range is 1–150. Values outside this range appear as raw codes.");
+            case "alert_raw":return tr("Байт 5. При закрытых дверях код 0x00 (0). При открытии любой двери — 0x57 (87). На вкладке «Кузов» видно, какая дверь открыта. Другие значения требуют проверки.",
+                    "Byte 5 reads 0x00 (0) with all doors closed and 0x57 (87) when any door opens. See Body to identify the open door. Other values need verification.");
             case "washer_low":return tr("Бит 0 байта 5 может относиться к другому предупреждению. Сравните до доливки и после исчезновения сообщения на приборке.",
                     "Byte 5, bit 0 may reflect a different warning. Compare before refilling and after the message clears on the cluster.");
-            case "trunk":case "door_fl":case "door_fr":case "door_rl":case "door_rr":
-                return tr("Предварительная расшифровка. Проверьте на стоянке, открывая по одной двери или багажник.",
-                        "Provisional mapping. Check one door or the trunk at a time while parked.");
+            case "trunk":return tr("Проверьте на стоянке, открывая и закрывая только багажник.",
+                    "While parked, compare with just the trunk open and closed.");
             case "instant":return tr("Оценка по изменению счётчика за один снимок. Шаг 0,1 мл и время между кадрами приблизительны. До 5 км/ч показываем л/ч. Короткие и неполные серии могут дать прочерк.",
                     "Estimate from the counter during one snapshot. The 0.1 mL step and frame spacing are approximate. Uses L/h below 5 km/h. Short or incomplete samples can leave a dash.");
             case "instant_raw":return tr("Байт 6 менялся на ходу. Его связь с расходом пока не подтверждена.",
                     "Byte 6 changed while moving. Its relation to fuel use is unconfirmed.");
+            case "front_fog":return tr("Байт 3, бит 0 (маска 0x01). Сверьте с индикатором на приборке при выключенной задней ПТФ.",
+                    "Byte 3, bit 0 (mask 0x01). Check against the cluster indicator with the rear fog light off.");
             case "lights":return tr("Код света не позволяет отдельно распознать режим AUTO.",
                     "The lighting code cannot distinguish AUTO.");
             case "selector":return tr("Положение селектора передаётся отдельно от сигнала «Задний ход».",
@@ -456,12 +484,12 @@ final class CanView extends HistoryPanel {
     }
     private String testHint(String test){
         switch(test){
-            case "doors":return tr("Откройте одну дверь или багажник и повторите снимок после закрытия.",
-                    "Open one door or the trunk. Repeat after closing it.");
+            case "doors":return tr("На стоянке сделайте снимок с закрытыми дверями. Откройте одну дверь или багажник и повторите. Сравните код приборки в 0x374 с битами 0x405.",
+                    "While parked, capture with all doors closed. Open one door or the trunk and capture again. Compare the cluster code in 0x374 with the bits in 0x405.");
             case "brightness":return tr("Измените только яркость приборки, оставив свет включённым.",
                     "Leave the lights on and change only the instrument brightness.");
-            case "front_fog":return tr("Сравните с передними противотуманными фарами и без них.",
-                    "Compare front fog lights on and off.");
+            case "front_fog":return tr("Переключите только передние ПТФ. Проверьте бит 0 байта 3 в 0x374 (маска 0x01).",
+                    "Toggle only the front fog lights. Check byte 3, bit 0 of 0x374 (mask 0x01).");
             case "rear_fog":return tr("Переключите только задний противотуманный фонарь.",
                     "Change only the rear fog light.");
             case "rear_belts":return tr("Измените состояние одного заднего ремня на стоянке.",
